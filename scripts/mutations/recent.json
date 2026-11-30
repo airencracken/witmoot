@@ -1,5 +1,13 @@
 [
   {
+    "name": "bookmarks follow board access",
+    "file": "internal/forum/bookmarks.go",
+    "before": "FROM reading_bookmarks b JOIN visible_topics t",
+    "after": "FROM reading_bookmarks b JOIN topics t",
+    "package": "./internal/forum",
+    "run": "^TestReadingBookmarksArePrivateAndRespectBoardAccess$"
+  },
+  {
     "name": "feed conversation audience",
     "file": "internal/forum/recent.go",
     "before": "SELECT p.id,p.topic_id FROM posts p JOIN visible_topics t ON t.id=p.topic_id",

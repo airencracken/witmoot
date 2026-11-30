@@ -81,6 +81,8 @@ type requestState struct {
 type stateKey struct{}
 
 type Page struct {
+	Bookmarks       []readingBookmark
+	ResumeURL       string
 	FactorEnabled   bool
 	FactorContent   template.HTML
 	TimezoneControl displaytime.Preference
@@ -155,7 +157,7 @@ type Page struct {
 var pageTemplates = map[string]string{
 	"about": "about", "account": "account", "two-factor": "two-factor", "album-preview": "album-preview", "archive": "archive",
 	"avatar-library": "avatar-library", "board": "board", "board-action": "board-action",
-	"board-settings": "board-settings", "boards": "boards", "compose": "compose",
+	"board-settings": "board-settings", "boards": "boards", "bookmarks": "bookmarks", "compose": "compose",
 	"delete-account": "delete-account", "discussion-done": "discussion-done", "edit-post": "edit-post",
 	"group-delete": "group-delete", "group-settings": "group-settings", "groups": "groups",
 	"home": "home", "image-account": "image-account", "invites": "invites", "join": "join",
@@ -268,6 +270,9 @@ func New(store *Store, config Config) (*App, error) {
 	mux.HandleFunc("GET /boards/{id}", a.readable(a.board))
 	mux.HandleFunc("GET /boards/{id}/new", a.private(a.newTopic))
 	mux.HandleFunc("POST /boards/{id}/new", a.private(a.createTopic))
+	mux.HandleFunc("GET /bookmarks", a.private(a.showBookmarks))
+	mux.HandleFunc("POST /posts/{id}/bookmark", a.private(a.saveReadingPlace))
+	mux.HandleFunc("POST /topics/{id}/bookmark/remove", a.private(a.removeReadingPlace))
 	mux.HandleFunc("GET /topics/{id}", a.readable(a.topic))
 	mux.HandleFunc("POST /topics/{id}/replies", a.private(a.reply))
 	mux.HandleFunc("GET /posts/{id}/edit", a.private(a.editPostForm))
@@ -789,6 +794,11 @@ func (a *App) showTopic(w http.ResponseWriter, r *http.Request, status int, mess
 	}
 	a.postReferences(posts)
 	p := Page{View: "topic", Title: topic.Title, Topic: topic, Posts: posts, Error: message, BodyInput: body}
+	p.ResumeURL, err = a.resumeLink(r, topic.ID)
+	if err != nil {
+		a.serverError(w, r, err)
+		return
+	}
 	pagination(r, &p, page, more)
 	a.render(w, r, status, p)
 }

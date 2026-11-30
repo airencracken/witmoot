@@ -1,0 +1,16 @@
+{{define "bookmarks"}}
+<div class="page-heading"><h1>Bookmarks</h1></div>
+<section class="stack" aria-label="Bookmarked conversations">
+{{range .Bookmarks}}
+<article class="paper">
+	<h2><a href="/topics/{{.TopicID}}">{{.Title}}</a></h2>
+	<p><a href="{{.URL}}" hx-boost="false">Resume reading at post {{.Number}}</a></p>
+	<form action="/topics/{{.TopicID}}/bookmark/remove" method="post">
+		{{template "csrf" $}}
+		<button type="submit" class="button secondary">Remove bookmark</button>
+	</form>
+</article>
+{{else}}<p>Use Bookmark here on a post to save your place.</p>{{end}}
+</section>
+{{template "pager" .}}
+{{end}}

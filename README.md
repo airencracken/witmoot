@@ -169,6 +169,9 @@ Set `WITMOOT_BASE_URL` to your public address, such as
 - **Recent** shows each new post and reply from boards you can read, newest
   first. **Read in conversation** takes you to that exact post.
 - **Search** finds conversations by title or post text, archived ones too.
+- **Bookmark here** saves your place in a conversation. Open **Bookmarks**
+  or use **Resume reading** in the conversation to return to that post.
+  Bookmarks are private and follow your current access to each board.
 - **Edit** your own posts while you can post. Edits show a timestamp and do
   not bump the conversation.
 - **Your account** holds your profile (name, bio, and up to five links), your
