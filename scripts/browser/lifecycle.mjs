@@ -36,7 +36,8 @@ export async function checkLifecycle({ owner, reader, outsider, guest, origin, b
 	await reader.goto(origin + '/recent');
 	assert.equal(await reader.getByRole('link', { name: 'A surprise for our friends', exact: true }).count(), 0);
 	await reader.goto(origin + '/search?q=surprise');
-	const archivedTopic = reader.locator('.topic-row').filter({ has: reader.locator(`a[href="${new URL(topicURL).pathname}"]`) });
+	const topicID = new URL(topicURL).pathname.split('/').at(-1);
+	const archivedTopic = reader.locator(`#topic-${topicID}`);
 	assert.match(await archivedTopic.innerText(), /Archived/);
 	for (const denied of [outsider, guest]) {
 		await denied.goto(origin + '/archive');

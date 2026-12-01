@@ -1,5 +1,5 @@
 import { findBrowser, reservePort, waitForHTTP, stopProcess } from '../browser-runtime.mjs';
-import { act, checkSuiteControls } from '../browser-controls.mjs';
+import { act, assertReadingPosition, checkSuiteControls } from '../browser-controls.mjs';
 import assert from 'node:assert/strict';
 import { spawn, execFileSync } from 'node:child_process';
 import { mkdtemp, mkdir, rm } from 'node:fs/promises';
@@ -77,9 +77,17 @@ async function flow(javaScriptEnabled) {
 	assert.match(await feedPosts.first().locator('.post-body').innerText(), /bring bread/);
 	assert.match(await feedPosts.last().locator('.post-body').innerText(), /bring soup/);
 	await feedPosts.first().getByRole('link', { name: 'Read in conversation', exact: true }).click();
-	await page.waitForURL(/\?page=1#post-/);
+	await page.waitForURL(/\?page=1&return_to=[^#]+#post-/);
 	assert.equal(await page.locator('h1').innerText(), title);
 	assert.match(await page.locator(':target .post-body').innerText(), /bring bread/);
+	const recentBack = page.getByRole('link', { name: 'Back to list', exact: true });
+	const recentAnchor = new URL(await recentBack.getAttribute('href'), origin).hash;
+	assert.match(recentAnchor, /^#recent-post-\d+$/);
+	await recentBack.click();
+	await page.waitForURL(origin + '/recent' + recentAnchor);
+	await page.locator(recentAnchor).waitFor();
+	await page.goto(topicURL);
+
 	if (javaScriptEnabled) {
 		// Trigger server-side validation and verify HTMX displays the error and keeps the form usable.
 		await act(page.getByLabel('Your reply'), 'fill', '   ');
@@ -99,7 +107,7 @@ async function flow(javaScriptEnabled) {
 		assert.equal(await page.locator('.recent-post').count(), 20);
 		assert.match(await page.locator('.recent-post').first().locator('.post-body').innerText(), /Feed pagination reply 18/);
 		const latestLink = await page.locator('.recent-post').first().getByRole('link', { name: 'Read in conversation', exact: true }).getAttribute('href');
-		assert.match(latestLink, /\?page=2#post-/);
+		assert.match(latestLink, /\?page=2&return_to=[^#]+#post-/);
 		if (process.env.WITMOOT_SCREENSHOT_DIR) {
 			await mkdir(process.env.WITMOOT_SCREENSHOT_DIR, { recursive: true });
 			await page.screenshot({ path: join(process.env.WITMOOT_SCREENSHOT_DIR, 'recent-desktop.png'), fullPage: true });
@@ -119,13 +127,23 @@ async function flow(javaScriptEnabled) {
 		await page.waitForURL(/\/recent\?page=1$/);
 		await page.locator('.recent-post').first().getByText('Feed pagination reply 18', { exact: true }).waitFor();
 		await act(page.locator('.recent-post').first().getByRole('link', { name: 'Read in conversation', exact: true }), 'click');
-		await page.waitForURL(/\?page=2#post-/);
+		await page.waitForURL(/\?page=2&return_to=[^#]+#post-/);
 		assert.match(await page.locator(':target .post-body').innerText(), /Feed pagination reply 18/);
+		await recentBack.click();
+		await page.waitForURL(url => url.pathname === '/recent' && url.searchParams.get('page') === '1' && url.hash.startsWith('#recent-post-'));
+		const row = page.locator('.recent-post').nth(8);
+		const rowID = await row.getAttribute('id');
+		await row.getByRole('link', { name: 'Read in conversation', exact: true }).click();
+		await recentBack.click();
+		await assertReadingPosition(page, '#' + rowID);
+
 	}
 	await act(page.getByRole('link', { name: 'Search', exact: true }), 'click');
 	await act(page.getByLabel('Search conversations and posts'), 'fill', title);
 	await act(page.getByRole('button', { name: 'Search', exact: true }), 'click');
-	await page.getByRole('link', { name: title, exact: true }).waitFor();
+	await page.getByRole('link', { name: title, exact: true }).click();
+	await recentBack.click();
+	await page.waitForURL(url => url.pathname === '/search' && url.searchParams.get('q') === title && /^#topic-/.test(url.hash));
 	await act(page.getByRole('link', { name: 'Invites', exact: true }), 'click');
 	const inviteLabel = javaScriptEnabled ? 'Sunday guests' : 'Garden guests';
 	await act(page.getByLabel('Label (optional)', { exact: true }), 'fill', inviteLabel);

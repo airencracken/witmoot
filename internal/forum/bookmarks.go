@@ -111,7 +111,7 @@ func (a *App) removeReadingPlace(w http.ResponseWriter, r *http.Request) {
 		a.serverError(w, r, err)
 		return
 	}
-	a.redirect(w, r, "/bookmarks")
+	a.redirect(w, r, bookmarkListReturn(r.PostForm.Get("return_to")))
 }
 
 func (a *App) resumeLink(r *http.Request, topicID int64) (string, error) {

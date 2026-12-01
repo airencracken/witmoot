@@ -1,5 +1,21 @@
 [
   {
+    "name": "Recent links preserve the originating row",
+    "file": "internal/forum/reading_position.go",
+    "before": "navigation.Anchor(origin, row)",
+    "after": "origin",
+    "package": "./internal/forum",
+    "run": "^TestRecentReturnPreservesListPageAndThreadAnchor$"
+  },
+  {
+    "name": "removing a bookmark returns to its page",
+    "file": "internal/forum/bookmarks.go",
+    "before": "bookmarkListReturn(r.PostForm.Get(\"return_to\"))",
+    "after": "\"/bookmarks\"",
+    "package": "./internal/forum",
+    "run": "^TestRemovingBookmarkKeepsItsListPosition$"
+  },
+  {
     "name": "bookmarks follow board access",
     "file": "internal/forum/bookmarks.go",
     "before": "FROM reading_bookmarks b JOIN visible_topics t",

@@ -1,12 +1,13 @@
 {{define "bookmarks"}}
 <div class="page-heading"><h1>Bookmarks</h1></div>
-<section class="stack" aria-label="Bookmarked conversations">
-{{range .Bookmarks}}
-<article class="paper">
-	<h2><a href="/topics/{{.TopicID}}">{{.Title}}</a></h2>
-	<p><a href="{{.URL}}" hx-boost="false">Resume reading at post {{.Number}}</a></p>
-	<form action="/topics/{{.TopicID}}/bookmark/remove" method="post">
+<section id="bookmarks" class="stack" aria-label="Bookmarked conversations">
+{{range $i, $item := .Bookmarks}}{{$row := printf "bookmark-%d" $item.TopicID}}
+<article class="paper" id="{{$row}}">
+	<h2><a href="{{readingLink (printf "/topics/%d" .TopicID) $.ReadingList $row}}" hx-boost="false">{{.Title}}</a></h2>
+	<p><a href="{{readingLink .URL $.ReadingList $row}}" hx-boost="false">Resume reading at post {{.Number}}</a></p>
+	<form action="/topics/{{.TopicID}}/bookmark/remove" method="post" hx-boost="false">
 		{{template "csrf" $}}
+		<input type="hidden" name="return_to" value="{{bookmarkReturn $.Bookmarks $i $.ReadingList}}">
 		<button type="submit" class="button secondary">Remove bookmark</button>
 	</form>
 </article>

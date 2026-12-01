@@ -25,7 +25,7 @@ func TestReadingBookmarksArePrivateAndRespectBoardAccess(t *testing.T) {
 	for _, target := range []string{"/bookmarks", topic} {
 		got := reader.request("GET", target, nil, nil)
 		requireStatus(t, got, http.StatusOK)
-		if !strings.Contains(got.Body.String(), fmt.Sprintf("%s?page=1#post-%d", topic, f.postID)) {
+		if !strings.Contains(got.Body.String(), fmt.Sprintf("%s?page=1", topic)) || !strings.Contains(got.Body.String(), fmt.Sprintf("#post-%d", f.postID)) {
 			t.Fatal("resume link did not point to the bookmarked post")
 		}
 		if got = other.request("GET", target, nil, nil); strings.Contains(got.Body.String(), "Resume reading") {

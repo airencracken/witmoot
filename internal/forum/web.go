@@ -12,6 +12,7 @@ import (
 	"github.com/airencracken/comfylib/analytics"
 	"github.com/airencracken/comfylib/autobackup"
 	"github.com/airencracken/comfylib/displaytime"
+	"github.com/airencracken/comfylib/navigation"
 	"github.com/airencracken/comfylib/problem"
 	"github.com/airencracken/comfylib/suite"
 	"github.com/airencracken/comfylib/twofactor"
@@ -93,7 +94,7 @@ type Page struct {
 	Biography                                                   memberprofile.Profile
 	ProfileMember                                               MemberProfile
 	SharedSource, AlbumTitle                                    string
-	DiscussionReturn                                            string
+	DiscussionReturn, ReadingList, ReadingBack                  string
 	AlbumCount                                                  int
 	Version, FooterVersion                                      string
 	ShowVersion                                                 bool
@@ -209,13 +210,16 @@ func New(store *Store, config Config) (*App, error) {
 			err := tmpl.ExecuteTemplate(&page, pageTemplate(p.View), p)
 			return template.HTML(page.String()), err // already escaped by html/template
 		}, "timezonePreference": displaytime.RenderPreference, "adminSummary": admin.Render, "linkNumber": func(i int) int { return i + 1 },
-		"add":         func(a, b int) int { return a + b },
-		"access":      accessLabel,
-		"iso":         func(unix int64) string { return time.Unix(unix, 0).UTC().Format(time.RFC3339) },
-		"initial":     func(name string) string { r, _ := utf8.DecodeRuneInString(name); return strings.ToUpper(string(r)) },
-		"audience":    func(a string) string { return Audience(a).Label() },
-		"segments":    segments,
-		"resetExpiry": func() string { return HumanDuration(ResetLinkTTL) },
+		"add":            func(a, b int) int { return a + b },
+		"access":         accessLabel,
+		"iso":            func(unix int64) string { return time.Unix(unix, 0).UTC().Format(time.RFC3339) },
+		"initial":        func(name string) string { r, _ := utf8.DecodeRuneInString(name); return strings.ToUpper(string(r)) },
+		"audience":       func(a string) string { return Audience(a).Label() },
+		"segments":       segments,
+		"readingLink":    readingLink,
+		"returnLink":     navigation.Link,
+		"bookmarkReturn": bookmarkReturn,
+		"resetExpiry":    func() string { return HumanDuration(ResetLinkTTL) },
 	}).ParseFS(assets, "templates/*.html")
 	if err != nil {
 		return nil, err
@@ -521,6 +525,10 @@ func (a *App) renderPage(w http.ResponseWriter, r *http.Request, status int, p P
 		p.Overview = admin.WithOperations(p.Overview, a.config.Version, a.config.Backups.Status(), "WITMOOT_")
 	}
 	p.Version = a.config.Version
+	p.ReadingList = readingList(navigation.Local(r.URL.RequestURI()))
+	if p.View == "topic" {
+		p.ReadingBack = readingList(navigation.Return(r.URL.Query()))
+	}
 	// Rendering a refused upload must never parse or drain its multipart body.
 	p.DiscussionReturn = r.PostForm.Get("return_to")
 	if r.Method == http.MethodGet {
@@ -914,5 +922,5 @@ func (a *App) reply(w http.ResponseWriter, r *http.Request) {
 	if a.completeDiscussion(w, r, fmt.Sprintf("/topics/%d", topic.ID)) {
 		return
 	}
-	a.redirect(w, r, fmt.Sprintf("/topics/%d?page=%d#post-%d", topic.ID, (count-1)/pageSize+1, id))
+	a.redirect(w, r, navigation.Link(fmt.Sprintf("/topics/%d?page=%d#post-%d", topic.ID, (count-1)/pageSize+1, id), readingList(navigation.Return(r.URL.Query()))))
 }
