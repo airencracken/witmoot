@@ -1,5 +1,13 @@
 [
   {
+    "name": "reading progress cannot move backwards",
+    "file": "internal/forum/reading_progress.go",
+    "before": "post_id=max(reading_progress.post_id,excluded.post_id)",
+    "after": "post_id=excluded.post_id",
+    "package": "./internal/forum",
+    "run": "^TestReadingProgressIsPrivateAndMonotonic$"
+  },
+  {
     "name": "Recent links preserve the originating row",
     "file": "internal/forum/reading_position.go",
     "before": "navigation.Anchor(origin, row)",

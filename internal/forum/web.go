@@ -84,6 +84,7 @@ type stateKey struct{}
 type Page struct {
 	Bookmarks       []readingBookmark
 	ResumeURL       string
+	ReadThroughID   int64
 	FactorEnabled   bool
 	FactorContent   template.HTML
 	TimezoneControl displaytime.Preference
@@ -276,6 +277,7 @@ func New(store *Store, config Config) (*App, error) {
 	mux.HandleFunc("POST /boards/{id}/new", a.private(a.createTopic))
 	mux.HandleFunc("GET /bookmarks", a.private(a.showBookmarks))
 	mux.HandleFunc("POST /posts/{id}/bookmark", a.private(a.saveReadingPlace))
+	mux.HandleFunc("POST /topics/{id}/reading-position", a.private(a.rememberReadingPosition))
 	mux.HandleFunc("POST /topics/{id}/bookmark/remove", a.private(a.removeReadingPlace))
 	mux.HandleFunc("GET /topics/{id}", a.readable(a.topic))
 	mux.HandleFunc("POST /topics/{id}/replies", a.private(a.reply))
@@ -802,10 +804,21 @@ func (a *App) showTopic(w http.ResponseWriter, r *http.Request, status int, mess
 	}
 	a.postReferences(posts)
 	p := Page{View: "topic", Title: topic.Title, Topic: topic, Posts: posts, Error: message, BodyInput: body}
-	p.ResumeURL, err = a.resumeLink(r, topic.ID)
-	if err != nil {
-		a.serverError(w, r, err)
-		return
+	if reader := state(r).User; reader != nil {
+		post, err := a.store.readingProgress(r.Context(), reader, topic.ID)
+		switch {
+		case err == nil:
+			p.ReadThroughID, p.ResumeURL = post.ID, post.URL()
+		case errors.Is(err, sql.ErrNoRows):
+			p.ResumeURL, err = a.resumeLink(r, topic.ID)
+			if err != nil {
+				a.serverError(w, r, err)
+				return
+			}
+		default:
+			a.serverError(w, r, err)
+			return
+		}
 	}
 	pagination(r, &p, page, more)
 	a.render(w, r, status, p)

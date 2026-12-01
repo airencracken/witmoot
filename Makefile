@@ -31,6 +31,7 @@ test: ## Run Go tests with the race detector
 
 test-js: ## Check the JavaScript syntax (needs Node)
 	node --check internal/forum/static/app.js
+	node --check internal/forum/static/reading-progress.js
 
 test-browser: build ## Run browser checks (needs Node and Playwright; see README)
 	node scripts/browser/check.mjs

@@ -69,6 +69,29 @@ async function flow(javaScriptEnabled) {
 	await page.waitForURL(/#post-/);
 	assert.equal(await page.locator('.post').count(), 2);
 	assert.match(await page.locator('.post-body').last().innerText(), /bring bread/);
+	assert.equal(await page.getByText('Bookmark here', { exact: true }).count(), 0);
+	assert.equal(await page.locator('.post form[action$="/bookmark"]').count(), 0);
+	const resume = page.getByRole('link', { name: 'Resume reading', exact: true });
+	if (javaScriptEnabled) {
+		// Put the second post on the reading line and return to the thread after it is saved.
+		await page.setViewportSize({ width: 1100, height: 480 });
+		await page.goto(topicURL);
+		const secondPost = page.locator('.post').last();
+		const anchor = await secondPost.getAttribute('id');
+		if (await resume.count() === 0) {
+			const saved = page.waitForResponse(response => response.url() === `${topicURL}/reading-position` && response.status() === 204);
+			await secondPost.evaluate(post => scrollTo(0, post.getBoundingClientRect().top + scrollY - innerHeight * .42 + 10));
+			await saved;
+		}
+		await page.setViewportSize({ width: 1280, height: 900 });
+		await page.goto(topicURL);
+		assert.equal(await resume.getAttribute('href'), new URL(topicURL).pathname + `?page=1#${anchor}`);
+		await act(resume, 'click');
+		await page.waitForURL(`${topicURL}?page=1#${anchor}`);
+		if (process.env.WITMOOT_SCREENSHOT_DIR) await page.screenshot({ path: join(process.env.WITMOOT_SCREENSHOT_DIR, 'thread-resume.png') });
+	} else {
+		assert.equal(await resume.count(), 0);
+	}
 	await act(page.getByRole('link', { name: 'Recent', exact: true }), 'click');
 	await page.getByRole('heading', { name: 'Recent posts', exact: true }).waitFor();
 	const feedPosts = page.locator('.recent-post').filter({ has: page.getByRole('heading', { name: title, exact: true }) });
