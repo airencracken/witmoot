@@ -129,7 +129,22 @@ func runServer() error {
 	}()
 	defer func() { cancelBackups(); <-backupsDone }()
 	warnUntrustedProxy(server.Addr, config.TrustedProxies)
-	done := make(chan error, 1)
+	done := make(chan error, 2)
+	if addr := os.Getenv("WITMOOT_SSH_ADDR"); addr != "" {
+		hostKey := env("WITMOOT_SSH_HOST_KEY", filepath.Join(dataDir, "ssh-host-ed25519"))
+		terminal, err := app.SSHServer(os.Getenv("WITMOOT_SSH_KEYS_FILE"), hostKey)
+		if err != nil {
+			return fmt.Errorf("configure Witmoot SSH: %w", err)
+		}
+		sshListener, err := net.Listen("tcp", addr)
+		if err != nil {
+			return fmt.Errorf("listen for Witmoot SSH: %w", err)
+		}
+		defer sshListener.Close()
+		defer terminal.Close()
+		go func() { done <- terminal.Serve(sshListener) }()
+		slog.Info("Witmoot SSH is ready", "address", sshListener.Addr().String())
+	}
 	go func() {
 		slog.Info("Witmoot is ready", "version", buildVersion(), "address", server.Addr)
 		done <- server.ListenAndServe()
@@ -143,17 +158,17 @@ func runServer() error {
 			slog.Warn("save site health counts", "error", err)
 		}
 	}()
+	var serveErr error
 	select {
-	case err := <-done:
-		if errors.Is(err, http.ErrServerClosed) {
-			return nil
+	case serveErr = <-done:
+		if errors.Is(serveErr, http.ErrServerClosed) {
+			serveErr = nil
 		}
-		return err
 	case <-ctx.Done():
-		shutdown, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-		defer cancel()
-		return server.Shutdown(shutdown)
 	}
+	shutdown, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	return errors.Join(serveErr, server.Shutdown(shutdown))
 }
 
 // loadImageKey returns the key that encrypts members' Imvault tokens, creating

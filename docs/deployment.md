@@ -304,3 +304,8 @@ settings. The
 covers quoting and escaping.
 
 For optional Bubblewrap confinement, see [Linux confinement](sandbox.md).
+
+## SSH dashboard
+
+You can run a separate, optional SSH listener in the same service.
+See the [SSH setup guide](ssh.md).

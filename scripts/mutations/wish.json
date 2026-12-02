@@ -1,0 +1,10 @@
+[
+  {
+    "name": "SSH public key authenticates for the wrong account",
+    "file": "internal/forum/wish.go",
+    "before": "keys[cryptossh.FingerprintSHA256(key)] == name",
+    "after": "keys[cryptossh.FingerprintSHA256(key)] != \"\"",
+    "package": "./internal/forum",
+    "run": "^TestWishSSHAuthenticatesAndNavigates$"
+  }
+]

@@ -38,6 +38,9 @@ Commands:
 
 Server configuration uses environment variables:
   WITMOOT_ADDR            Listen address (default: 127.0.0.1:8082).
+  WITMOOT_SSH_ADDR        Optional SSH listen address.
+  WITMOOT_SSH_KEYS_FILE   Account-to-public-key associations.
+  WITMOOT_SSH_HOST_KEY    Optional persistent SSH host key path.
   WITMOOT_DATA_DIR        Database directory (default: ./data).
   WITMOOT_NAME            Board name (default: Witmoot).
   WITMOOT_SOURCE_URL      Footer source link (default: upstream repository).

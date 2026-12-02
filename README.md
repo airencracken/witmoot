@@ -291,6 +291,12 @@ server, run `IMVAULT_BINARY=/path/to/imvault make test-imvault`.
 
 The product direction lives in [docs/product.md](docs/product.md).
 
+
+## Read over SSH
+
+Enable the optional Wish terminal interface with an existing account and an
+OpenSSH public key. See the [SSH setup guide](docs/ssh.md).
+
 ## License
 
 Copyright (C) 2026 Marcus J. Hildum.
