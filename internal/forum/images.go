@@ -196,29 +196,34 @@ func (a *App) libraryImage(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *App) image(w http.ResponseWriter, r *http.Request) {
-	if a.vault == nil {
+	img, token, err := a.attachmentSource(r.Context(), pathID(r), state(r).User)
+	if err != nil {
 		http.NotFound(w, r)
 		return
 	}
-	img, err := a.store.Attachment(r.Context(), pathID(r), state(r).User)
+	a.serveImage(w, r, token, img.RemoteID, img.Rendition)
+}
+
+func (a *App) attachmentSource(ctx context.Context, id int64, reader *User) (Attachment, string, error) {
+	if a.vault == nil {
+		return Attachment{}, "", sql.ErrNoRows
+	}
+	img, err := a.store.Attachment(ctx, id, reader)
 	if err != nil || img.Server != a.vault.Base {
-		http.NotFound(w, r)
-		return
+		return Attachment{}, "", sql.ErrNoRows
 	}
 	token := ""
 	if img.CredentialUserID.Valid {
-		token, err = a.imageToken(r.Context(), img.CredentialUserID.Int64)
+		token, err = a.imageToken(ctx, img.CredentialUserID.Int64)
 		if err != nil {
-			http.NotFound(w, r)
-			return
+			return Attachment{}, "", err
 		}
 		// Reconnecting with another imvault account must not turn old image IDs into grants.
-		if _, err := a.vault.CachedFile(r.Context(), token, img.RemoteID); err != nil {
-			http.NotFound(w, r)
-			return
+		if _, err := a.vault.CachedFile(ctx, token, img.RemoteID); err != nil {
+			return Attachment{}, "", err
 		}
 	}
-	a.serveImage(w, r, token, img.RemoteID, img.Rendition)
+	return img, token, nil
 }
 
 func (a *App) serveImage(w http.ResponseWriter, r *http.Request, token, id, rendition string) {

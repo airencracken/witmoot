@@ -6,5 +6,37 @@
     "after": "keys[cryptossh.FingerprintSHA256(key)] != \"\"",
     "package": "./internal/forum",
     "run": "^TestWishSSHAuthenticatesAndNavigates$"
+  },
+  {
+    "name": "SSH composer opens for a read-only account",
+    "file": "internal/forum/wish_view.go",
+    "before": "if m.topicID != 0 && m.canPost {",
+    "after": "if m.topicID != 0 {",
+    "package": "./internal/forum",
+    "run": "^TestWishReadOnlyAccountCannotOpenComposer$"
+  },
+  {
+    "name": "SSH new-thread submission uses the current audience without review",
+    "file": "internal/forum/wish_compose.go",
+    "before": "return wishPosted{audience: newAudience, audienceLabel: boardAudienceLabel(current, newAudience),\n\t\t\t\t\t\tnotice: \"The audience changed. Review who can read this thread, then post again.\"}",
+    "after": "id, err := m.app.store.CreateTopic(ctx, board, user.ID, title, body, newAudience)\n\t\t\t\t\treturn wishPosted{topicID: id, notice: wishPostProblem(err)}",
+    "package": "./internal/forum",
+    "run": "^TestWishChangedAudienceMustBeReviewedBeforePublishing$"
+  },
+  {
+    "name": "SSH image preview skips the access check after fetching",
+    "file": "internal/forum/wish_images.go",
+    "before": "m.app.store.Attachment(check, id, &current); err != nil {",
+    "after": "m.app.store.Attachment(check, id, &current); err != nil && id == 0 {",
+    "package": "./internal/forum",
+    "run": "^TestWishAttachmentPreviewHonorsImageRoutePermissions$"
+  },
+  {
+    "name": "SSH image decoder drops the pixel count bound",
+    "file": "internal/forum/wish_images.go",
+    "before": " || cfg.Width > wishImagePixels/cfg.Height",
+    "after": "",
+    "package": "./internal/forum",
+    "run": "^TestWishAttachmentPreviewBounds$"
   }
 ]

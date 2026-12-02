@@ -4,8 +4,11 @@ package forum
 
 import (
 	"crypto/ed25519"
+	"fmt"
 	"io"
 	"net"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
@@ -13,11 +16,25 @@ import (
 	"time"
 
 	"golang.org/x/crypto/ssh"
+	"witmoot/internal/imvault"
 )
 
 func TestWishSSHAuthenticatesAndNavigates(t *testing.T) {
 	fixture := privateBoardFixture(t)
 	app := fixture.app
+	vault, err := imvault.New("https://images.example")
+	if err != nil {
+		t.Fatal(err)
+	}
+	app.vault = vault
+	previewRequested := make(chan string, 1)
+	previewPNG := pngAvatarFixture(t, 48, 36)
+	vault.HTTP.Transport = vaultTransport(func(r *http.Request) (*http.Response, error) {
+		previewRequested <- r.URL.Path
+		response := httptest.NewRecorder()
+		writeResponse(t, response, string(previewPNG))
+		return response.Result(), nil
+	})
 	if _, err := app.store.db.Exec("UPDATE boards SET position=-1 WHERE id=?", fixture.boardID); err != nil {
 		t.Fatal(err)
 	}
@@ -32,7 +49,7 @@ func TestWishSSHAuthenticatesAndNavigates(t *testing.T) {
 	dir := t.TempDir()
 	keyFile := filepath.Join(dir, "keys")
 	key := strings.TrimSpace(string(ssh.MarshalAuthorizedKey(signer.PublicKey())))
-	if err := os.WriteFile(keyFile, []byte("reader "+key+"\n"), 0600); err != nil {
+	if err := os.WriteFile(keyFile, []byte("writer "+key+"\n"), 0600); err != nil {
 		t.Fatal(err)
 	}
 	server, err := app.SSHServer(keyFile, filepath.Join(dir, "host-key"))
@@ -56,7 +73,7 @@ func TestWishSSHAuthenticatesAndNavigates(t *testing.T) {
 		denied.Close()
 		t.Fatal("key worked for the wrong account")
 	}
-	client, err := dial("reader")
+	client, err := dial("writer")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -89,20 +106,70 @@ func TestWishSSHAuthenticatesAndNavigates(t *testing.T) {
 	if err := session.Shell(); err != nil {
 		t.Fatal(err)
 	}
+	send := func(keys string) {
+		t.Helper()
+		if _, err := io.WriteString(input, keys); err != nil {
+			t.Fatal(err)
+		}
+	}
 	awaitWishOutput(t, output, "> Hidden planning room")
 	if err := session.WindowChange(13, 64); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := io.WriteString(input, "\r"); err != nil {
+	send("\r")
+	awaitWishOutput(t, output, "Secret party plans")
+	send("\r")
+	awaitWishOutput(t, output, "Original message")
+	send("i")
+	awaitWishOutput(t, output, "secret.png")
+	send("\r")
+	awaitWishOutput(t, output, "/images/1")
+	select {
+	case path := <-previewRequested:
+		if path != "/f/example/thumb" {
+			t.Fatalf("unexpected preview source %q", path)
+		}
+	default:
+		t.Fatal("the color terminal did not request its attachment thumbnail")
+	}
+	send("\x1b")
+	awaitWishOutput(t, output, "Esc: thread")
+	send("\x1b")
+	awaitWishOutput(t, output, "a: reply")
+	send("a")
+	awaitWishOutput(t, output, "F2 or Ctrl+S: post")
+	if err := session.WindowChange(20, 95); err != nil {
 		t.Fatal(err)
 	}
-	awaitWishOutput(t, output, "Secret party plans")
+	send("\x1b[200~A reply with a quiet question.\r\nOn a second line.\x1b[201~")
+	awaitWishOutput(t, output, "On a second line.")
+	send("\x13\x13")
+	awaitWishOutput(t, output, "Posted.")
+	web := sessionClient(t, app, fixture.writer)
+	reply := web.request("GET", fmt.Sprintf("/topics/%d", fixture.topicID), nil, nil)
+	requireStatus(t, reply, 200)
+	if strings.Count(reply.Body.String(), "A reply with a quiet question.") != 1 || !strings.Contains(reply.Body.String(), "On a second line.") {
+		t.Fatal("the reply was missing or was published more than once")
+	}
+
+	send("\x1b")
+	awaitWishOutput(t, output, "n: new thread")
+	send("n")
+	awaitWishOutput(t, output, "Tab: switch fields")
+	send("\x1b[200~New over SSH\x1b[201~\r\x1b[200~First text from the terminal.\x1b[201~")
+	awaitWishOutput(t, output, "First text from the terminal.")
+	send("\x1bOQ")
+	awaitWishOutput(t, output, "Posted.")
+	board := web.request("GET", fmt.Sprintf("/boards/%d", fixture.boardID), nil, nil)
+	requireStatus(t, board, 200)
+	if !strings.Contains(board.Body.String(), "New over SSH") {
+		t.Fatal("thread created in SSH was missing from the web board")
+	}
+
 	if err := os.WriteFile(keyFile, []byte("# account key revoked\n"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := io.WriteString(input, "r"); err != nil {
-		t.Fatal(err)
-	}
+	send("r")
 	closed := make(chan error, 1)
 	go func() { closed <- session.Wait() }()
 	select {
@@ -113,7 +180,7 @@ func TestWishSSHAuthenticatesAndNavigates(t *testing.T) {
 	case <-time.After(5 * time.Second):
 		t.Fatal("an open session continued after key revocation")
 	}
-	if reconnect, err := dial("reader"); err == nil {
+	if reconnect, err := dial("writer"); err == nil {
 		reconnect.Close()
 		t.Fatal("revoked key could reconnect")
 	}

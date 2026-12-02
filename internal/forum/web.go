@@ -851,6 +851,28 @@ func validText(value string, min, max int) bool {
 	return utf8.ValidString(value) && !strings.ContainsRune(value, '\x00') && n >= min && n <= max
 }
 
+const (
+	topicTitleLimit = 160
+	postBodyLimit   = 20000
+)
+
+func topicTextProblem(title, body string) string {
+	if !validText(title, 3, topicTitleLimit) {
+		return "Give your conversation a title between 3 and 160 characters."
+	}
+	if !validText(body, 1, postBodyLimit) {
+		return "Write a post between 1 and 20,000 characters."
+	}
+	return ""
+}
+
+func replyTextProblem(body string) string {
+	if !validText(body, 1, postBodyLimit) {
+		return "Write a reply between 1 and 20,000 characters."
+	}
+	return ""
+}
+
 func (a *App) createTopic(w http.ResponseWriter, r *http.Request) {
 	b, err := a.store.Board(r.Context(), pathID(r), state(r).User)
 	if err != nil {
@@ -871,13 +893,7 @@ func (a *App) createTopic(w http.ResponseWriter, r *http.Request) {
 		renderDraft(200, "")
 		return
 	}
-	message := ""
-	if !validText(title, 3, 160) {
-		message = "Give your conversation a title between 3 and 160 characters."
-	} else if !validText(body, 1, 20000) {
-		message = "Write a post between 1 and 20,000 characters."
-	}
-	if message != "" {
+	if message := topicTextProblem(title, body); message != "" {
 		renderDraft(422, message)
 		return
 	}
@@ -935,8 +951,8 @@ func (a *App) reply(w http.ResponseWriter, r *http.Request) {
 		a.showTopic(w, r, 200, "", body)
 		return
 	}
-	if !validText(body, 1, 20000) {
-		a.showTopic(w, r, 422, "Write a reply between 1 and 20,000 characters.", body)
+	if message := replyTextProblem(body); message != "" {
+		a.showTopic(w, r, 422, message, body)
 		return
 	}
 	images, cleanup, err := a.prepareImages(r)

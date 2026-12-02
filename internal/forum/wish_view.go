@@ -10,6 +10,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
+	"github.com/charmbracelet/colorprofile"
 	"github.com/charmbracelet/x/ansi"
 )
 
@@ -29,6 +30,14 @@ type wishModel struct {
 	more, loading                                       bool
 	generation                                          uint64
 	message                                             string
+	notice                                              string
+	targetPost                                          int64
+	audience                                            Audience
+	audienceLabel                                       string
+	canPost                                             bool
+	draft                                               *wishDraft
+	images                                              *wishImagePanel
+	profile                                             colorprofile.Profile
 }
 
 type wishResult struct {
@@ -37,6 +46,9 @@ type wishResult struct {
 	topics        []Topic
 	posts         []Post
 	title         string
+	audience      Audience
+	audienceLabel string
+	canPost       bool
 	more, revoked bool
 	err           error
 }
@@ -61,7 +73,12 @@ func (m wishModel) load() tea.Cmd {
 				return result
 			}
 			result.title = topic.Title
+			result.canPost = boardWriteError(topic.BoardAccess, topic.BoardArchived) == nil
+			result.audienceLabel = topic.AudienceLabel()
 			result.posts, result.more, result.err = m.app.store.Posts(ctx, m.topicID, wishPageSize, m.postPage*wishPageSize, &user)
+			if result.err == nil && m.app.vault != nil {
+				result.err = m.app.store.PostImages(ctx, result.posts)
+			}
 		case m.boardID != 0:
 			board, err := m.app.store.Board(ctx, m.boardID, &user)
 			if err != nil {
@@ -69,6 +86,14 @@ func (m wishModel) load() tea.Cmd {
 				return result
 			}
 			result.title = board.Name
+			result.canPost = boardWriteError(board.Access, board.Archived) == nil
+			mode, err := m.app.store.Mode(ctx)
+			if err != nil {
+				result.err = err
+				return result
+			}
+			result.audience = board.Audience(mode)
+			result.audienceLabel = boardAudienceLabel(board, result.audience)
 			result.topics, result.more, result.err = m.app.store.Topics(ctx, m.boardID, "", wishPageSize, m.topicPage*wishPageSize, &user)
 		default:
 			result.boards, result.err = m.app.store.Boards(ctx, &user)
@@ -81,11 +106,49 @@ func (m wishModel) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := message.(type) {
 	case tea.WindowSizeMsg:
 		m.width, m.height = msg.Width, msg.Height
+		if m.draft != nil {
+			m.draft.resize(m.width, m.height)
+		}
+	case tea.ColorProfileMsg:
+		m.profile = msg.Profile
 	case wishCheck:
-		if _, err := m.account(); err != nil {
+		user, err := m.account()
+		if err != nil {
 			return m, tea.Quit
 		}
+		if m.images != nil && m.images.id != 0 && !m.images.loading {
+			if _, err := m.app.store.Attachment(m.ctx, m.images.id, &user); err != nil {
+				m.images.result = wishImageResult{}
+			}
+		}
 		return m, wishTick()
+	case wishPosted:
+		if msg.revoked {
+			return m, tea.Quit
+		}
+		if m.draft == nil || !m.draft.submitting {
+			return m, nil
+		}
+		if msg.notice != "" {
+			m.draft.submitting, m.draft.notice = false, msg.notice
+			if msg.audience != "" {
+				m.draft.audience, m.draft.audienceLabel = msg.audience, msg.audienceLabel
+			}
+			return m, nil
+		}
+		m.draft = nil
+		m.topicID, m.postPage, m.targetPost = msg.topicID, msg.postPage, msg.postID
+		m.generation++
+		m.canPost = false
+		m.loading, m.scroll, m.message, m.notice = true, 0, "", "Posted."
+		return m, m.load()
+	case wishImageResult:
+		if msg.revoked {
+			return m, tea.Quit
+		}
+		if m.images != nil && msg.generation == m.generation {
+			m.images.loading, m.images.cancel, m.images.result = false, nil, msg
+		}
 	case wishResult:
 		if msg.revoked {
 			return m, tea.Quit
@@ -94,6 +157,8 @@ func (m wishModel) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 			return m, nil
 		}
 		m.loading = false
+		m.canPost = msg.canPost && msg.err == nil
+		m.audience, m.audienceLabel = msg.audience, msg.audienceLabel
 		if msg.err != nil {
 			m.message = "This view is unavailable. Press Esc to go back."
 			m.posts, m.topics, m.boards = nil, nil, nil
@@ -113,13 +178,37 @@ func (m wishModel) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 		}
 	case tea.KeyPressMsg:
 		key := msg.String()
-		if key == "q" || key == "ctrl+c" {
+		if key == "ctrl+c" {
 			return m, tea.Quit
+		}
+		if m.draft != nil {
+			return m.updateDraft(msg)
+		}
+		if key == "q" {
+			return m, tea.Quit
+		}
+		if m.images != nil {
+			return m.updateImagePanel(key)
 		}
 		if m.loading && key != "esc" {
 			return m, nil
 		}
 		switch key {
+		case "n":
+			if m.boardID != 0 && m.topicID == 0 && m.canPost {
+				return m.compose()
+			}
+			return m, nil
+		case "a":
+			if m.topicID != 0 && m.canPost {
+				return m.compose()
+			}
+			return m, nil
+		case "i":
+			if m.topicID != 0 && len(m.attachments()) > 0 {
+				m.images = &wishImagePanel{}
+			}
+			return m, nil
 		case "esc", "left":
 			if m.topicID != 0 {
 				m.topicID = 0
@@ -146,6 +235,10 @@ func (m wishModel) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 			}
 			switch {
 			case m.topicID != 0:
+				if m.targetPost != 0 {
+					m.scroll = m.threadScroll(max(1, min(m.width, 240)), max(0, min(m.height, 200)-m.viewRows()))
+					m.targetPost = 0
+				}
 				m.scroll = max(0, m.scroll+step)
 			case m.boardID != 0:
 				m.topicIndex = max(0, min(len(m.topics)-1, m.topicIndex+step))
@@ -176,24 +269,44 @@ func (m wishModel) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 			return m, nil
 		}
 		m.generation++
-		m.loading, m.scroll, m.message = true, 0, ""
+		m.canPost = false
+		m.loading, m.scroll, m.targetPost, m.message, m.notice = true, 0, 0, "", ""
 		return m, m.load()
+	default:
+		if m.draft != nil {
+			return m.updateDraft(msg)
+		}
 	}
 	return m, nil
 }
 
 func (m wishModel) View() tea.View {
 	width, height := max(1, min(m.width, 240)), max(1, min(m.height, 200))
+	if m.draft != nil {
+		return m.draftView(width, height)
+	}
+	if m.images != nil {
+		return m.imageView(width, height)
+	}
 	title, help := "Witmoot  /  Boards", "j/k: move  Enter: board  r: refresh  q: quit"
 	switch {
 	case m.topicID != 0:
 		title = "Witmoot  /  " + wishText(m.topicTitle, false)
-		help = fmt.Sprintf("Page %d  j/k: scroll  PgUp/PgDn: page  Esc: back  q: quit", m.postPage+1)
+		help = fmt.Sprintf("Page %d  j/k: scroll  PgUp/PgDn: page  Esc: back", m.postPage+1)
+		if !m.loading && len(m.attachments()) > 0 {
+			help = "i: images  " + help
+		}
+		if m.canPost {
+			help = "a: reply  " + help
+		}
 	case m.boardID != 0:
 		title = "Witmoot  /  " + wishText(m.boardTitle, false)
-		help = fmt.Sprintf("Page %d  j/k: move  Enter: thread  PgUp/PgDn: page  Esc: back  q: quit", m.topicPage+1)
+		help = fmt.Sprintf("Page %d  j/k: move  Enter: thread  PgUp/PgDn: page  Esc: back", m.topicPage+1)
+		if m.canPost {
+			help = "n: new thread  " + help
+		}
 	}
-	room := max(0, height-2)
+	room := max(0, height-m.viewRows())
 	var content []string
 	switch {
 	case m.loading:
@@ -201,14 +314,8 @@ func (m wishModel) View() tea.View {
 	case m.message != "":
 		content = []string{m.message}
 	case m.topicID != 0:
-		var body strings.Builder
-		for _, post := range m.posts {
-			text := wishText(postBody(post.Body, post.Removed, post.Author), true)
-			fmt.Fprintf(&body, "#%d  %s\n%s\n\n", post.Number, wishText(post.Author, false), text)
-		}
-		lines := strings.Split(ansi.Hardwrap(body.String(), width, true), "\n")
-		start := min(m.scroll, max(0, len(lines)-room))
-		content = lines[start:]
+		lines, target := m.threadLines(width)
+		content = lines[min(max(m.scroll, target), max(0, len(lines)-room)):]
 	case m.boardID != 0:
 		start := max(0, m.topicIndex-room+1)
 		for i, topic := range m.topics[min(start, len(m.topics)):] {
@@ -220,9 +327,46 @@ func (m wishModel) View() tea.View {
 			content = append(content, wishSelection(i+start == m.boardIndex, wishText(board.Name, false)))
 		}
 	}
+	if m.notice != "" {
+		content = append([]string{m.notice}, content...)
+	}
+	return wishView(title, help, content, width, height)
+}
+
+func (m wishModel) viewRows() int {
+	if m.notice != "" {
+		return 3
+	}
+	return 2
+}
+
+func (m wishModel) threadScroll(width, room int) int {
+	lines, target := m.threadLines(width)
+	return min(max(m.scroll, target), max(0, len(lines)-room))
+}
+
+func (m wishModel) threadLines(width int) ([]string, int) {
+	var lines []string
+	target := 0
+	for _, post := range m.posts {
+		if post.ID == m.targetPost {
+			target = len(lines)
+		}
+		header := fmt.Sprintf("#%d  %s", post.Number, wishText(post.Author, false))
+		if !post.Removed && len(post.Images) > 0 {
+			header += fmt.Sprintf("  [%d image(s)]", len(post.Images))
+		}
+		text := header + "\n" + wishText(postBody(post.Body, post.Removed, post.Author), true) + "\n"
+		lines = append(lines, strings.Split(ansi.Hardwrap(text, width, true), "\n")...)
+	}
+	return lines, target
+}
+
+func wishView(title, help string, content []string, width, height int) tea.View {
 	if len(content) == 0 {
 		content = []string{"Nothing to show."}
 	}
+	room := max(0, height-2)
 	lines := []string{lipgloss.NewStyle().Bold(true).Render(ansi.Truncate(title, width, ""))}
 	for _, line := range content[:min(len(content), room)] {
 		lines = append(lines, ansi.Truncate(line, width, ""))

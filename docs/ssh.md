@@ -1,4 +1,4 @@
-# Read Witmoot over SSH
+# Use Witmoot over SSH
 
 Enable the Wish listener in your service configuration.
 
@@ -18,8 +18,8 @@ alice ssh-ed25519 PUBLIC_KEY_DATA laptop
 Replace `PUBLIC_KEY_DATA` with the copied data from the member's `.pub` file.
 Use mode 0600 for a service-owned roster or 0640 for a roster readable by
 the service group. You can enroll multiple keys for the same account.
-Changes to the roster apply to new connections and to active readers on
-their next refresh or authorization check.
+Changes to the roster apply to new connections and active sessions on their
+next refresh, post, or authorization check.
 
 The SSH address above accepts loopback connections. To connect remotely,
 bind to an appropriate interface and allow its TCP port in the firewall.
@@ -30,5 +30,21 @@ directory. To supply another private host key, set `WITMOOT_SSH_HOST_KEY`.
 ssh -t -p 2224 alice@witmoot.example.org
 ```
 
-Use j/k or Up/Down to move between boards and threads, Enter to open a selection, and Esc to go back. Page Up and Page Down change pages. In an open thread, j/k scroll the posts. This is a reading view with the same board and audience permissions as the browser. Use the browser to post, view attachments, or vote.
-Press r to refresh and q to quit.
+Use `j` / `k` or the arrow keys to navigate, `Enter` to open a selection,
+and `Esc` to go back. Page Up and Page Down change pages. In an open thread,
+`j` and `k` scroll the posts. Press `r` to refresh and `q` to quit.
+
+Press `n` from a writable board to start a thread, or `a` from a thread to
+reply. In the new thread editor, use Tab to switch between the title and body.
+Press F2 or Ctrl+S to post. The editor shows who can read the post. If that
+audience changes while you write a new thread, the editor keeps your draft
+and asks you to review the audience before posting again. Browser and SSH
+posts use the same board permissions and show up in the same conversations.
+
+In a thread, press `i` to list images attached to posts on the current page.
+Choose one with `Enter` to see its thumbnail. Color terminals render the
+thumbnail with character cells. When a thumbnail is unavailable or your
+terminal cannot show it, open the attachment in your browser using the
+displayed link. Set `WITMOOT_BASE_URL` to show a full link. The image route
+uses your browser login to check access to the attachment. The browser also
+handles attaching images and creating and voting in polls.

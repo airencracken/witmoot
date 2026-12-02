@@ -92,7 +92,7 @@ func (s *Store) Attachment(ctx context.Context, id int64, reader *User) (Attachm
 
 func (s *Store) PostImages(ctx context.Context, posts []Post) error {
 	for i := range posts {
-		images, err := collect(ctx, s.db, "SELECT id, name FROM attachments WHERE post_id = ? ORDER BY id", []any{posts[i].ID}, func(rows *sql.Rows) (img Attachment, err error) {
+		images, err := collect(ctx, s.db, "SELECT a.id, a.name FROM attachments a JOIN posts p ON p.id = a.post_id WHERE a.post_id = ? AND p.removed = 0 ORDER BY a.id", []any{posts[i].ID}, func(rows *sql.Rows) (img Attachment, err error) {
 			return img, rows.Scan(&img.ID, &img.Name)
 		})
 		if err != nil {

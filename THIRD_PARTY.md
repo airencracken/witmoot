@@ -11,8 +11,9 @@ retain their upstream licenses.
   sandbox, service configuration, mail, key file, token, client address and
   proxy configuration packages shared with Imvault. It uses only the Go
   standard library.
-- The interactive `witmoot admin` view uses Charm's Bubble Tea, Bubbles, and
-  Lip Gloss (all MIT). They are Go dependencies pinned in `go.mod`.
+- The interactive `witmoot admin` and SSH views use Charm's Bubble Tea,
+  Bubbles, and Lip Gloss (MIT). The SSH view also uses Wish and Mosaic (MIT).
+  These Go dependencies are pinned in `go.mod`.
 - Playwright is a development-only browser testing dependency under
   `scripts/browser/`.
 
