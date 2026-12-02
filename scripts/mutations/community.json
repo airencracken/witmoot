@@ -1,5 +1,13 @@
 [
   {
+    "name": "closed polls refuse new votes",
+    "file": "internal/forum/polls.go",
+    "before": "if closed {",
+    "after": "if !closed && choice < 0 {",
+    "package": "./internal/forum",
+    "run": "^TestTopicPollAuthorizationAndVotes$"
+  },
+  {
     "name": "active account guard",
     "file": "internal/forum/community_store.go",
     "before": "if suspended {",

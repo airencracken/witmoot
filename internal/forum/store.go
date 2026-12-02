@@ -277,8 +277,12 @@ func (s *Store) Topics(ctx context.Context, boardID int64, query string, limit, 
 }
 
 func (s *Store) Topic(ctx context.Context, id int64, reader *User) (Topic, error) {
+	return readTopic(ctx, s.db, id, reader)
+}
+
+func readTopic(ctx context.Context, db rowQuerier, id int64, reader *User) (Topic, error) {
 	var t Topic
-	err := s.db.QueryRowContext(ctx, topicSelect+" WHERE t.id = ?", append(readerArgs(reader), id)...).Scan(&t.ID, &t.BoardID, &t.Title, &t.Author, &t.BoardName, &t.CreatedAt, &t.UpdatedAt, &t.Replies, &t.Audience, &t.BoardRestricted, &t.BoardAccess, &t.BoardArchived)
+	err := db.QueryRowContext(ctx, topicSelect+" WHERE t.id = ?", append(readerArgs(reader), id)...).Scan(&t.ID, &t.BoardID, &t.Title, &t.Author, &t.BoardName, &t.CreatedAt, &t.UpdatedAt, &t.Replies, &t.Audience, &t.BoardRestricted, &t.BoardAccess, &t.BoardArchived)
 	return t, err
 }
 
@@ -305,6 +309,10 @@ func (s *Store) Posts(ctx context.Context, topicID int64, limit, offset int, rea
 }
 
 func (s *Store) CreateTopic(ctx context.Context, boardID, authorID int64, title, body string, audience Audience, images ...Attachment) (int64, error) {
+	return s.createTopic(ctx, boardID, authorID, title, body, audience, nil, images)
+}
+
+func (s *Store) createTopic(ctx context.Context, boardID, authorID int64, title, body string, audience Audience, poll *pollSpec, images []Attachment) (int64, error) {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return 0, err
@@ -335,6 +343,9 @@ func (s *Store) CreateTopic(ctx context.Context, boardID, authorID int64, title,
 		return 0, err
 	}
 	if err := attachImages(ctx, tx, postID, images); err != nil {
+		return 0, err
+	}
+	if err := addTopicPoll(ctx, tx, id, postID, poll); err != nil {
 		return 0, err
 	}
 	return id, tx.Commit()

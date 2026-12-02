@@ -82,6 +82,8 @@ type requestState struct {
 type stateKey struct{}
 
 type Page struct {
+	Poll            *topicPoll
+	PollDraft       pollDraft
 	Bookmarks       []readingBookmark
 	ResumeURL       string
 	ReadThroughID   int64
@@ -275,6 +277,8 @@ func New(store *Store, config Config) (*App, error) {
 	mux.HandleFunc("GET /boards/{id}", a.readable(a.board))
 	mux.HandleFunc("GET /boards/{id}/new", a.private(a.newTopic))
 	mux.HandleFunc("POST /boards/{id}/new", a.private(a.createTopic))
+	mux.HandleFunc("POST /topics/{id}/poll/vote", a.private(a.vote))
+	mux.HandleFunc("POST /topics/{id}/poll/close", a.private(a.closePoll))
 	mux.HandleFunc("GET /bookmarks", a.private(a.showBookmarks))
 	mux.HandleFunc("POST /posts/{id}/bookmark", a.private(a.saveReadingPlace))
 	mux.HandleFunc("POST /topics/{id}/reading-position", a.private(a.rememberReadingPosition))
@@ -804,6 +808,11 @@ func (a *App) showTopic(w http.ResponseWriter, r *http.Request, status int, mess
 	}
 	a.postReferences(posts)
 	p := Page{View: "topic", Title: topic.Title, Topic: topic, Posts: posts, Error: message, BodyInput: body}
+	p.Poll, err = a.store.poll(r.Context(), topic.ID, state(r).User)
+	if err != nil {
+		a.serverError(w, r, err)
+		return
+	}
 	if reader := state(r).User; reader != nil {
 		post, err := a.store.readingProgress(r.Context(), reader, topic.ID)
 		switch {
@@ -853,8 +862,13 @@ func (a *App) createTopic(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	title, body := strings.TrimSpace(r.PostForm.Get("title")), strings.TrimSpace(r.PostForm.Get("body"))
+	draft := pollDraft{Question: r.PostForm.Get("poll_question"), Options: r.PostForm.Get("poll_choices")}
+	renderDraft := func(status int, message string) {
+		a.render(w, r, status, Page{View: "compose", Title: "Start a conversation", Board: b, Error: message,
+			TitleInput: title, BodyInput: body, PollDraft: draft})
+	}
 	if r.PostForm.Get("load_images") == "1" {
-		a.render(w, r, 200, Page{View: "compose", Title: "Start a conversation", Board: b, TitleInput: title, BodyInput: body})
+		renderDraft(200, "")
 		return
 	}
 	message := ""
@@ -864,7 +878,16 @@ func (a *App) createTopic(w http.ResponseWriter, r *http.Request) {
 		message = "Write a post between 1 and 20,000 characters."
 	}
 	if message != "" {
-		a.render(w, r, 422, Page{View: "compose", Title: "Start a conversation", Board: b, Error: message, TitleInput: title, BodyInput: body})
+		renderDraft(422, message)
+		return
+	}
+	if len(r.PostForm["poll_question"]) > 1 || len(r.PostForm["poll_choices"]) > 1 {
+		renderDraft(422, "Provide one poll question and list of choices.")
+		return
+	}
+	poll, err := parsePoll(draft)
+	if err != nil {
+		renderDraft(422, err.Error())
 		return
 	}
 	audience := Audience(r.PostForm.Get("audience"))
@@ -872,20 +895,20 @@ func (a *App) createTopic(w http.ResponseWriter, r *http.Request) {
 		audience = AudienceMembers
 	} // Forms from before this feature remain members-only.
 	if audience != b.Audience(state(r).Mode) {
-		a.render(w, r, 422, Page{View: "compose", Title: "Start a conversation", Board: b, Error: errAudienceChanged.Error(), TitleInput: title, BodyInput: body})
+		renderDraft(422, errAudienceChanged.Error())
 		return
 	}
 	images, cleanup, err := a.prepareImages(r)
 	if err != nil {
 		cleanup()
-		a.render(w, r, 422, Page{View: "compose", Title: "Start a conversation", Board: b, Error: err.Error(), TitleInput: title, BodyInput: body})
+		renderDraft(422, err.Error())
 		return
 	}
-	id, err := a.store.CreateTopic(r.Context(), b.ID, state(r).User.ID, title, body, audience, images...)
+	id, err := a.store.createTopic(r.Context(), b.ID, state(r).User.ID, title, body, audience, poll, images)
 	if err != nil {
 		cleanup()
 		if errors.Is(err, errAudienceChanged) || errors.Is(err, errPersonal) {
-			a.render(w, r, 422, Page{View: "compose", Title: "Start a conversation", Board: b, Error: err.Error(), TitleInput: title, BodyInput: body})
+			renderDraft(422, err.Error())
 			return
 		}
 		a.storeError(w, r, err)

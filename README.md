@@ -104,6 +104,11 @@ invitations work again when you leave it.
 If the audience changes while someone is writing, Witmoot keeps the draft and
 asks them to check who will read it.
 
+When starting a conversation, choose **Add a poll** to ask a question with
+two to eight choices. Anyone who can post there can vote once and change
+their answer while the poll is open. Readers see vote totals. The author or
+an owner can close the poll.
+
 Accounts are created as members. Make owners on the command line with
 `witmoot create-owner`.
 

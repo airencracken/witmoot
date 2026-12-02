@@ -122,7 +122,7 @@ func TestReadingProgressMigrationKeepsExistingBookmarks(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer old.Close()
-	for i, name := range migrationFiles[:len(migrationFiles)-1] {
+	for i, name := range migrationFiles[:24] {
 		body, err := migrations.ReadFile("migrations/" + name)
 		if err != nil {
 			t.Fatal(err)

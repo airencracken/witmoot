@@ -1,0 +1,39 @@
+{{define "poll-fields"}}
+<details{{if or .PollDraft.Question .PollDraft.Options}} open{{end}}>
+	<summary>Add a poll</summary>
+	<label for="poll-question">Poll question</label>
+	<input id="poll-question" name="poll_question" maxlength="160" value="{{.PollDraft.Question}}">
+	<label for="poll-choices">Choices</label>
+	<textarea id="poll-choices" name="poll_choices" rows="4" maxlength="1024" aria-describedby="poll-help">{{.PollDraft.Options}}</textarea>
+	<p class="muted" id="poll-help">Enter two to eight choices, one per line. Members can change their vote until the poll closes.</p>
+</details>
+{{end}}
+
+{{define "poll"}}
+<section class="paper topic-poll" id="poll" aria-labelledby="poll-title">
+	<h2 id="poll-title">{{.Poll.Question}}</h2>
+	<p class="muted">{{.Poll.Total}} {{if eq .Poll.Total 1}}vote{{else}}votes{{end}}{{if .Poll.Closed}} · Poll closed{{end}}</p>
+	{{if and .CanPost (not .Poll.Closed)}}
+	<form method="post" action="{{returnLink (printf "/topics/%d/poll/vote" .Topic.ID) .ReadingBack}}" hx-boost="false">
+		{{template "csrf" .}}
+		<fieldset>
+			<legend>Choose one answer</legend>
+			{{range .Poll.Choices}}
+			<label class="checkbox"><input type="radio" name="choice" value="{{.Position}}" required{{if .Selected}} checked{{end}}> {{.Label}} ({{.Votes}})</label>
+			{{end}}
+		</fieldset>
+		<button type="submit">Save vote</button>
+	</form>
+	{{if .Poll.CanClose}}
+	<form method="post" action="{{returnLink (printf "/topics/%d/poll/close" .Topic.ID) .ReadingBack}}" hx-boost="false">
+		{{template "csrf" .}}
+		<button class="button secondary" type="submit">Close poll</button>
+	</form>
+	{{end}}
+	{{else}}
+	<ul>
+		{{range .Poll.Choices}}<li>{{.Label}} · {{.Votes}}{{if .Selected}} · Your vote{{end}}</li>{{end}}
+	</ul>
+	{{end}}
+</section>
+{{end}}
