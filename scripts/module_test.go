@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"os"
 	"os/exec"
+	"regexp"
 	"strings"
 	"testing"
 )
@@ -59,23 +60,38 @@ func TestReplaceCheckSeesEveryForm(t *testing.T) {
 	}
 }
 
-// Each app pins an exact comfylib release, never a pseudo-version of an
-// unreleased commit.
+var stableModuleVersion = regexp.MustCompile(`^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$`)
+
+// Each app pins a stable Comfylib release. Release preflight verifies the
+// immutable workflow revision against the exact module version in go.mod.
 func TestComfylibIsPinnedToARelease(t *testing.T) {
-	expected := map[string]string{
-		"github.com/airencracken/comfylib":      "v0.10.1",
-		"github.com/airencracken/comfylib/oidc": "v0.1.0",
+	expected := map[string]bool{
+		"github.com/airencracken/comfylib":      true,
+		"github.com/airencracken/comfylib/oidc": true,
 	}
 	for _, req := range readGoMod(t, "../go.mod").Require {
-		if version, ok := expected[req.Path]; ok {
-			if req.Version != version {
-				t.Fatalf("%s is pinned to %s, want %s", req.Path, req.Version, version)
+		if expected[req.Path] {
+			if !stableModuleVersion.MatchString(req.Version) {
+				t.Fatalf("%s is pinned to %s, want a stable release version", req.Path, req.Version)
 			}
 			delete(expected, req.Path)
 		}
 	}
 	if len(expected) != 0 {
 		t.Fatalf("missing shared module requirements: %v", expected)
+	}
+}
+
+func TestStableModuleVersionBoundaries(t *testing.T) {
+	for _, version := range []string{"v0.1.0", "v0.11.0", "v12.34.56"} {
+		if !stableModuleVersion.MatchString(version) {
+			t.Errorf("stable tag refused: %s", version)
+		}
+	}
+	for _, version := range []string{"latest", "v0.11", "v00.11.0", "v0.11.0-rc.1", "v0.11.1-0.20261202025422-dc0f6f61097c", "v0.11.0\n"} {
+		if stableModuleVersion.MatchString(version) {
+			t.Errorf("non-stable version accepted: %q", version)
+		}
 	}
 }
 
