@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/airencracken/comfylib/invitation"
 	"github.com/airencracken/comfylib/token"
 )
 
@@ -88,7 +89,7 @@ func (a *App) renderInvites(w http.ResponseWriter, r *http.Request, status int, 
 
 func (a *App) invites(w http.ResponseWriter, r *http.Request) {
 	if a.mayInvite(w, r) {
-		a.renderInvites(w, r, 200, Page{InviteUses: "1", InviteDays: "7", Saved: r.URL.Query().Get("saved") == "1"})
+		a.renderInvites(w, r, 200, Page{InviteUses: "1", InviteDays: strconv.Itoa(invitation.DefaultLifetimeDays), Saved: r.URL.Query().Get("saved") == "1"})
 	}
 }
 
@@ -98,7 +99,7 @@ func invitationForm(r *http.Request) (Page, InvitationOptions, error) {
 		p.InviteUses = "1"
 	}
 	if _, present := r.PostForm["expires_days"]; !present {
-		p.InviteDays = "7"
+		p.InviteDays = strconv.Itoa(invitation.DefaultLifetimeDays)
 	}
 	opts := InvitationOptions{Label: p.InviteLabel}
 	if !validText(opts.Label, 0, 64) || strings.ContainsAny(opts.Label, "\r\n") {
@@ -109,16 +110,11 @@ func invitationForm(r *http.Request) (Page, InvitationOptions, error) {
 		return p, opts, userError("Uses must be a whole number from 0 to 10000; 0 means no limit.")
 	}
 	opts.MaxUses = uses
-	if p.InviteDays != "" {
-		days, err := strconv.Atoi(p.InviteDays)
-		if err != nil || days < 0 || days > 3650 {
-			return p, opts, userError("Expiry must be a whole number from 0 to 3650 days; blank or 0 means never.")
-		}
-		if days > 0 {
-			expires := time.Now().AddDate(0, 0, days)
-			opts.ExpiresAt = &expires
-		}
+	days, err := invitation.ParseLifetimeDays(p.InviteDays, 0, invitation.MaxLifetimeDays)
+	if err != nil {
+		return p, opts, userError("Expiry must be a whole number from 0 to 3650 days; blank or 0 means never.")
 	}
+	opts.ExpiresAt = invitation.ExpiresAt(time.Now(), days)
 	return p, opts, nil
 }
 
