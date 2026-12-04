@@ -27,6 +27,9 @@ archives:
       - README.md
       - docs/*
       - docs/**/*
+      - src: .release/witmoot.info
+        dst: docs
+        strip_parent: true
       - contrib/**/*
       - src: .release/THIRD_PARTY_NOTICES.txt
         dst: .
@@ -71,6 +74,10 @@ nfpms:
         dst: /usr/share/doc/witmoot/LICENSE
       - src: README.md
         dst: /usr/share/doc/witmoot/README.md
+      - src: docs/witmoot.1
+        dst: /usr/share/man/man1/witmoot.1
+      - src: .release/witmoot.info
+        dst: /usr/share/info/witmoot.info
       - src: docs/
         dst: /usr/share/doc/witmoot/docs
         type: tree

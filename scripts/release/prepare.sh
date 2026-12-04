@@ -9,4 +9,5 @@ printf '%s\n' "$modules" | sha256sum --check --status || exit 1
 if git ls-files --error-unmatch -- go.mod go.sum >/dev/null 2>&1; then
     git diff --exit-code -- go.mod go.sum || exit 1
 fi
-exec python3 scripts/comfy.py prepare-release "$@"
+python3 scripts/comfy.py prepare-release "$@" || exit 1
+makeinfo --no-split -o .release/witmoot.info docs/witmoot.texi

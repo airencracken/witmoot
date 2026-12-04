@@ -1,5 +1,8 @@
 # Use Witmoot over SSH
 
+Use `man witmoot` or `info witmoot` for local setup examples. Gentoo builds
+include the SSH listener when the `ssh` USE flag is enabled.
+
 Enable the Wish listener in your service configuration.
 
 ```ini

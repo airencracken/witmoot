@@ -70,7 +70,7 @@ jobs:
         run: |
           sudo apt-get update || exit 1
           sudo systemctl mask --runtime caddy.service nginx.service apache2.service || exit 1
-          sudo apt-get install -y bubblewrap zstd logrotate caddy nginx apache2 || exit 1
+          sudo apt-get install -y bubblewrap zstd logrotate caddy nginx apache2 texinfo || exit 1
       - name: Allow test namespaces on the disposable runner
         run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || exit 1
       # Installed before the checks, which validate the release configuration;
