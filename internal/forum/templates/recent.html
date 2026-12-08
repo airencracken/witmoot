@@ -1,6 +1,7 @@
 {{define "recent"}}
 {{template "crumb" .}}
 <div class="page-heading"><div><h1>Recent posts</h1><p class="lede">Posts and replies from your boards, newest first. Catch up in your own time.</p></div></div>
+{{template "recent-views" .}}
 {{template "pager" .}}
 <section class="recent-posts" aria-label="Recent posts">
 {{range .Posts}}{{$row := printf "recent-post-%d" .ID}}
@@ -15,6 +16,30 @@
 	<footer><a href="{{readingLink .URL $.ReadingList $row}}" hx-boost="false">Read in conversation</a></footer>
 </article>
 {{else}}<div class="paper empty-state"><span class="empty-mark" aria-hidden="true">w</span><h2>No posts yet</h2><p>When someone starts a conversation or replies, it will appear here.</p><a href="/">Find a place to start</a></div>{{end}}
+</section>
+{{template "pager" .}}
+{{end}}
+
+{{define "recent-views"}}
+{{if .User}}<nav class="thread-jumps" aria-label="Recent activity">
+	<a href="/recent"{{if eq .View "recent"}} aria-current="page"{{end}}>All recent posts</a>
+	<a href="/recent/unread"{{if eq .View "unread"}} aria-current="page"{{end}}>Unread replies</a>
+</nav>{{end}}
+{{end}}
+
+{{define "unread"}}
+{{template "crumb" .}}
+<div class="page-heading"><div><h1>Unread replies</h1><p class="lede">Pick up where you left off in conversations you’ve read.</p></div></div>
+{{template "recent-views" .}}
+<section class="paper topic-list" aria-label="Conversations with unread replies">
+	{{range .Unread}}{{$row := printf "topic-%d" .First.TopicID}}
+	<article class="topic-row" id="{{$row}}">
+		<div><h2><a href="{{readingLink .First.URL $.ReadingList $row}}" hx-boost="false">{{.First.Topic.Title}}</a></h2>
+			<p class="muted"><a href="/boards/{{.First.Topic.BoardID}}">{{.First.Topic.BoardName}}</a></p></div>
+		<span>{{.Count}} unread</span>
+		<a href="{{readingLink .First.URL $.ReadingList $row}}" hx-boost="false">First unread reply</a>
+	</article>
+	{{else}}<p class="empty-state">No unread replies in conversations where you have a reading position.</p>{{end}}
 </section>
 {{template "pager" .}}
 {{end}}

@@ -1,5 +1,29 @@
 [
   {
+    "name": "thread search excludes removed posts",
+    "file": "internal/forum/thread_search.go",
+    "before": "AND p.removed=0 AND found>0",
+    "after": "AND found>0",
+    "package": "./internal/forum",
+    "run": "^TestThreadSearchLinksToExactVisiblePosts$"
+  },
+  {
+    "name": "unread replies exclude the reader's own posts",
+    "file": "internal/forum/unread.go",
+    "before": "AND p.author_id<>?",
+    "after": "AND p.author_id>0*?",
+    "package": "./internal/forum",
+    "run": "^TestUnreadRepliesUsePrivateReadingPositionAndBoardAccess$"
+  },
+  {
+    "name": "latest post link skips removed messages",
+    "file": "internal/forum/store.go",
+    "before": "WHERE p.topic_id=? AND p.removed=0 ORDER BY p.id DESC LIMIT 1",
+    "after": "WHERE p.topic_id=? ORDER BY p.id DESC LIMIT 1",
+    "package": "./internal/forum",
+    "run": "^TestTopicJumpUsesNewestReadablePostAndPreservesBackLink$"
+  },
+  {
     "name": "reading progress cannot move backwards",
     "file": "internal/forum/reading_progress.go",
     "before": "post_id=max(reading_progress.post_id,excluded.post_id)",

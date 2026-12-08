@@ -103,7 +103,23 @@ async function flow(javaScriptEnabled) {
 	} else {
 		assert.equal(await resume.count(), 0);
 	}
+	const lastPost = await page.locator('.post').last().getAttribute('id');
+	await act(page.getByRole('link', { name: 'Jump to latest post', exact: true }), 'click');
+	await page.waitForURL(`${topicURL}?page=1#${lastPost}`);
+	assert.match(await page.locator(':target').innerText(), /bring bread/);
+	await act(page.getByRole('link', { name: 'Find in conversation', exact: true }), 'click');
+	await page.getByLabel('Words in a post or reply', { exact: true }).fill('bring bread');
+	await act(page.getByRole('button', { name: 'Search', exact: true }), 'click');
+	await page.getByRole('region', { name: 'Matching posts' }).getByRole('link').click();
+	await page.locator(':target').filter({ hasText: 'bring bread' }).waitFor();
+	await page.getByRole('link', { name: 'Back to list', exact: true }).click();
+	await page.waitForURL(url => url.pathname.endsWith('/search') && url.searchParams.get('q') === 'bring bread' && /^#post-match-\d+$/.test(url.hash));
 	await act(page.getByRole('link', { name: 'Recent', exact: true }), 'click');
+	await page.getByRole('heading', { name: 'Recent posts', exact: true }).waitFor();
+	await act(page.getByRole('link', { name: 'Unread replies', exact: true }), 'click');
+	await page.getByRole('heading', { name: 'Unread replies', exact: true }).waitFor();
+	await page.getByText('No unread replies in conversations where you have a reading position.', { exact: true }).waitFor();
+	await act(page.getByRole('link', { name: 'All recent posts', exact: true }), 'click');
 	await page.getByRole('heading', { name: 'Recent posts', exact: true }).waitFor();
 	const feedPosts = page.locator('.recent-post').filter({ has: page.getByRole('heading', { name: title, exact: true }) });
 	await feedPosts.first().waitFor();
@@ -297,11 +313,27 @@ async function modeFlow(javaScriptEnabled) {
 	await act(guest.getByRole('button', { name: 'Create account' }), 'click');
 	await guest.waitForURL(origin + '/');
 	assert.equal(await guest.getByRole('link', { name: 'Settings', exact: true }).count(), 0);
+	if (javaScriptEnabled) {
+		await page.goto(publicURL);
+		const posts = page.locator('#posts');
+		if (await posts.getAttribute('data-read-through') === '0') {
+			await page.waitForResponse(response => response.url() === `${publicURL}/reading-position` && response.status() === 204);
+		}
+		assert.equal(await page.getByRole('link', { name: 'Resume reading', exact: true }).count(), 0);
+	}
 	await guest.goto(publicURL);
 	await act(guest.getByLabel('Your reply'), 'fill', 'Count me in.');
 	await act(guest.getByRole('button', { name: 'Post reply' }), 'click');
 	await guest.waitForURL(/#post-/);
 	assert.match(await guest.locator('.post-body').last().innerText(), /Count me in/);
+	if (javaScriptEnabled) {
+		await page.goto(origin + '/recent/unread');
+		const conversation = page.locator('.topic-row').filter({ has: page.getByRole('heading', { name: title, exact: true }) });
+		await conversation.getByRole('link', { name: 'First unread reply', exact: true }).click();
+		await page.locator(':target .post-body').filter({ hasText: 'Count me in.' }).waitFor();
+		await page.getByRole('link', { name: 'Back to list', exact: true }).click();
+		await page.waitForURL(/\/recent\/unread#topic-\d+$/);
+	}
 	await choose('Personal');
 	const response = await guest.goto(publicURL);
 	assert.equal(response.status(), 403);

@@ -14,6 +14,48 @@ import (
 	"testing"
 )
 
+func TestTopicJumpUsesNewestReadablePostAndPreservesBackLink(t *testing.T) {
+	f := privateBoardFixture(t)
+	store := f.app.store
+	var last, previous int64
+	for i := range pageSize {
+		id, _, err := store.Reply(t.Context(), f.topicID, f.writer.ID, fmt.Sprintf("Reply %d", i+1))
+		if err != nil {
+			t.Fatal(err)
+		}
+		previous, last = last, id
+	}
+	path := fmt.Sprintf("/topics/%d", f.topicID)
+	reader, outsider := sessionClient(t, f.app, f.reader), sessionClient(t, f.app, f.outsider)
+	if page := reader.request(http.MethodGet, path, nil, nil); page.Code != 200 ||
+		!strings.Contains(page.Body.String(), "Jump to latest post") {
+		t.Fatal("thread does not offer a link to the latest post")
+	}
+	back := "/recent?page=2#recent-post-1"
+	target := path + "/latest?" + url.Values{"return_to": {back}}.Encode()
+	jump := reader.request(http.MethodGet, target, nil, nil)
+	destination, err := url.Parse(jump.Header().Get("Location"))
+	if jump.Code != http.StatusSeeOther || err != nil || destination.Path != path ||
+		destination.Query().Get("page") != "2" || destination.Query().Get("return_to") != back ||
+		destination.Fragment != fmt.Sprintf("post-%d", last) {
+		t.Fatalf("latest jump did not reach page two with its origin: %d %v", jump.Code, destination)
+	}
+	if page := reader.request(http.MethodGet, destination.RequestURI(), nil, nil); page.Code != 200 ||
+		!strings.Contains(page.Body.String(), "First post") || !strings.Contains(page.Body.String(), "#posts") {
+		t.Fatal("subsequent page does not link back to the start")
+	}
+	requireStatus(t, outsider.request(http.MethodGet, target, nil, nil), http.StatusNotFound)
+	requireStatus(t, reader.post(path+"/latest", url.Values{}), http.StatusMethodNotAllowed)
+	if _, err := store.RemovePost(t.Context(), f.owner.ID, last, 0, false); err != nil {
+		t.Fatal(err)
+	}
+	unsafeBack := path + "/latest?" + url.Values{"return_to": {"//example.org/elsewhere"}}.Encode()
+	jump = reader.request(http.MethodGet, unsafeBack, nil, nil)
+	if got := jump.Header().Get("Location"); got != fmt.Sprintf("%s?page=1#post-%d", path, previous) {
+		t.Fatalf("jump accepted a forged origin or targeted a removed post: %q", got)
+	}
+}
+
 func TestReadingProgressIsPrivateAndMonotonic(t *testing.T) {
 	f := privateBoardFixture(t)
 	store := f.app.store

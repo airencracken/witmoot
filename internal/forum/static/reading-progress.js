@@ -49,7 +49,7 @@
 			if (candidate === post) return;
 			candidate = post;
 			clearTimeout(timer);
-			if (!post || post.dataset.readingNumber === '1') return;
+			if (!post) return;
 			const id = BigInt(post.dataset.readingPost);
 			if (id <= saved || id <= sending) return;
 			timer = setTimeout(() => {

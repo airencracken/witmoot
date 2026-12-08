@@ -314,3 +314,4 @@ input::placeholder, textarea::placeholder { color: var(--comfy-muted); }
 .account-section h2 + h3, .account-section h2 + p + h3 { margin-top: 16px; }
 .account-section form { margin-bottom: 14px; }
 .account-sections .comfy-timezone { margin-top: 23px; background: var(--comfy-raised); border: 1px solid var(--comfy-border); border-radius: 10px; padding: 28px; }
+.thread-jumps { display: flex; flex-wrap: wrap; gap: .5rem 1rem; margin-block: .8rem; }

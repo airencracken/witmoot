@@ -25,7 +25,7 @@ table with a book, a quill, and room for your people.
 
 *A test instance with sample conversations.*
 
-**Current release:** [0.27.2](docs/release-notes/0.27.2.md). Older versions are in the [release notes](docs/releases.md).
+**Current release:** [0.28.0](docs/release-notes/0.28.0.md). Older versions are in the [release notes](docs/releases.md).
 
 ## Come on in
 
@@ -173,7 +173,13 @@ Set `WITMOOT_BASE_URL` to your public address, such as
 
 - **Recent** shows each new post and reply from boards you can read, newest
   first. **Read in conversation** takes you to that exact post.
+- In **Recent → Unread replies**, resume conversations from the first reply by
+  someone else since your last reading position or bookmark. Only conversations
+  you can still read on active boards appear there.
+- In a conversation, **Jump to latest post** opens the newest available reply. On later pages, **First post** takes you back to the start.
 - **Search** finds conversations by title or post text, archived ones too.
+- Use **Find in conversation** to search just that conversation and jump
+  to the matching post, including replies on older pages.
 - When you’re signed in, Witmoot remembers how far you’ve scrolled in a
   conversation. Use **Resume reading** to return to that post. Your position
   is private and follows your current access to each board. Earlier saved

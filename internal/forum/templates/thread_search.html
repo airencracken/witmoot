@@ -1,0 +1,16 @@
+{{define "thread-search"}}
+<p><a href="/topics/{{.Topic.ID}}">Back to conversation</a></p>
+<div class="page-heading"><div><h1>Find in conversation</h1><p>{{.Topic.Title}}</p></div></div>
+<form class="search-form" action="/topics/{{.Topic.ID}}/search" method="get">
+	<label for="thread-query">Words in a post or reply</label>
+	<div><input id="thread-query" type="search" name="q" value="{{.Query}}" maxlength="100" required><button type="submit">Search</button></div>
+</form>
+{{if .Query}}<section class="recent-posts" aria-label="Matching posts">
+	{{range .Posts}}{{$row := printf "post-match-%d" .ID}}
+	<article class="paper recent-post" id="{{$row}}">
+		<h2><a href="{{readingLink .URL $.ReadingList $row}}" hx-boost="false">Post {{.Number}} by {{.Author}}</a></h2>
+		<p class="post-body">{{.Body}}</p>
+	</article>
+	{{else}}<p>No posts in this conversation match your search.</p>{{end}}
+</section>{{template "pager" .}}{{end}}
+{{end}}

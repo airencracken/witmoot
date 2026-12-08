@@ -10,7 +10,8 @@ import (
 )
 
 var readingBoard = regexp.MustCompile(`^/boards/[1-9][0-9]{0,18}$`)
-var readingRow = regexp.MustCompile(`^(topic|recent-post|bookmark)-[1-9][0-9]{0,18}$`)
+var readingThreadSearch = regexp.MustCompile(`^/topics/[1-9][0-9]{0,18}/search$`)
+var readingRow = regexp.MustCompile(`^(topic|recent-post|bookmark|post-match)-[1-9][0-9]{0,18}$`)
 
 func readingList(u *url.URL) string {
 	if u == nil {
@@ -22,13 +23,17 @@ func readingList(u *url.URL) string {
 		prefix = "recent-post-"
 	case "/bookmarks":
 		prefix = "bookmark-"
-	case "/archive", "/search":
+	case "/archive", "/recent/unread", "/search":
 		prefix = "topic-"
 	default:
-		if !readingBoard.MatchString(u.Path) {
+		switch {
+		case readingThreadSearch.MatchString(u.Path):
+			prefix = "post-match-"
+		case readingBoard.MatchString(u.Path):
+			prefix = "topic-"
+		default:
 			return ""
 		}
-		prefix = "topic-"
 	}
 	if u.Fragment != "" && !(strings.HasPrefix(u.Fragment, prefix) && readingRow.MatchString(u.Fragment)) {
 		return ""

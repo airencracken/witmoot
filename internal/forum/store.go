@@ -280,6 +280,16 @@ func (s *Store) Topic(ctx context.Context, id int64, reader *User) (Topic, error
 	return readTopic(ctx, s.db, id, reader)
 }
 
+func (s *Store) latestTopicPost(ctx context.Context, topicID int64, reader *User) (Post, error) {
+	post := Post{TopicID: topicID}
+	err := s.db.QueryRowContext(ctx, visibleTopics+`SELECT p.id,
+		(SELECT count(*) FROM posts earlier WHERE earlier.topic_id=p.topic_id AND earlier.id<=p.id)
+		FROM posts p JOIN visible_topics t ON t.id=p.topic_id
+		WHERE p.topic_id=? AND p.removed=0 ORDER BY p.id DESC LIMIT 1`,
+		append(readerArgs(reader), topicID)...).Scan(&post.ID, &post.Number)
+	return post, err
+}
+
 func readTopic(ctx context.Context, db rowQuerier, id int64, reader *User) (Topic, error) {
 	var t Topic
 	err := db.QueryRowContext(ctx, topicSelect+" WHERE t.id = ?", append(readerArgs(reader), id)...).Scan(&t.ID, &t.BoardID, &t.Title, &t.Author, &t.BoardName, &t.CreatedAt, &t.UpdatedAt, &t.Replies, &t.Audience, &t.BoardRestricted, &t.BoardAccess, &t.BoardArchived)

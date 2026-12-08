@@ -85,6 +85,7 @@ type Page struct {
 	Poll            *topicPoll
 	PollDraft       pollDraft
 	Bookmarks       []readingBookmark
+	Unread          []unreadConversation
 	ResumeURL       string
 	ReadThroughID   int64
 	FactorEnabled   bool
@@ -169,7 +170,7 @@ var pageTemplates = map[string]string{
 	"member-profile": "member-profile", "members": "members", "metrics": "metrics",
 	"moderation": "moderation", "profile-settings": "profile-settings", "recent": "recent",
 	"remove-post": "remove-post", "reset": "reset", "search": "listing", "settings": "settings",
-	"share": "share", "topic": "topic", "welcome": "welcome",
+	"share": "share", "topic": "topic", "thread-search": "thread-search", "unread": "unread", "welcome": "welcome",
 }
 
 func pageTemplate(view string) string {
@@ -280,10 +281,13 @@ func New(store *Store, config Config) (*App, error) {
 	mux.HandleFunc("POST /topics/{id}/poll/vote", a.private(a.vote))
 	mux.HandleFunc("POST /topics/{id}/poll/close", a.private(a.closePoll))
 	mux.HandleFunc("GET /bookmarks", a.private(a.showBookmarks))
+	mux.HandleFunc("GET /recent/unread", a.private(a.unreadReplies))
 	mux.HandleFunc("POST /posts/{id}/bookmark", a.private(a.saveReadingPlace))
 	mux.HandleFunc("POST /topics/{id}/reading-position", a.private(a.rememberReadingPosition))
 	mux.HandleFunc("POST /topics/{id}/bookmark/remove", a.private(a.removeReadingPlace))
 	mux.HandleFunc("GET /topics/{id}", a.readable(a.topic))
+	mux.HandleFunc("GET /topics/{id}/latest", a.readable(a.latestTopicPost))
+	mux.HandleFunc("GET /topics/{id}/search", a.readable(a.searchThread))
 	mux.HandleFunc("POST /topics/{id}/replies", a.private(a.reply))
 	mux.HandleFunc("GET /posts/{id}/edit", a.private(a.editPostForm))
 	mux.HandleFunc("POST /posts/{id}/edit", a.private(a.editPost))
@@ -786,6 +790,16 @@ func (a *App) search(w http.ResponseWriter, r *http.Request) {
 
 func (a *App) topic(w http.ResponseWriter, r *http.Request) { a.showTopic(w, r, 200, "", "") }
 
+func (a *App) latestTopicPost(w http.ResponseWriter, r *http.Request) {
+	post, err := a.store.latestTopicPost(r.Context(), pathID(r), state(r).User)
+	if err != nil {
+		a.storeError(w, r, err)
+		return
+	}
+	target := navigation.Link(post.URL(), readingList(navigation.Return(r.URL.Query())))
+	a.redirect(w, r, target)
+}
+
 func (a *App) showTopic(w http.ResponseWriter, r *http.Request, status int, message, body string) {
 	topic, err := a.store.Topic(r.Context(), pathID(r), state(r).User)
 	if err != nil {
@@ -816,9 +830,10 @@ func (a *App) showTopic(w http.ResponseWriter, r *http.Request, status int, mess
 	if reader := state(r).User; reader != nil {
 		post, err := a.store.readingProgress(r.Context(), reader, topic.ID)
 		switch {
-		case err == nil:
+		case err == nil && post.Number > 1:
 			p.ReadThroughID, p.ResumeURL = post.ID, post.URL()
-		case errors.Is(err, sql.ErrNoRows):
+		case err == nil || errors.Is(err, sql.ErrNoRows):
+			p.ReadThroughID = post.ID
 			p.ResumeURL, err = a.resumeLink(r, topic.ID)
 			if err != nil {
 				a.serverError(w, r, err)
