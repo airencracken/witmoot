@@ -1,5 +1,13 @@
 [
   {
+    "name": "thread notes reject stale changes",
+    "file": "internal/forum/thread_notes.go",
+    "before": "if revision != note.Revision {",
+    "after": "if false && revision != note.Revision {",
+    "package": "./internal/forum",
+    "run": "^TestThreadNoteFollowsConversationPermissionsAndRevision$"
+  },
+  {
     "name": "thread search excludes removed posts",
     "file": "internal/forum/thread_search.go",
     "before": "AND p.removed=0 AND found>0",

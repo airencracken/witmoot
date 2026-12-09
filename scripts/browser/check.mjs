@@ -82,6 +82,14 @@ async function flow(javaScriptEnabled) {
 	assert.match(await page.locator('.post-body').last().innerText(), /bring bread/);
 	assert.equal(await page.getByText('Bookmark here', { exact: true }).count(), 0);
 	assert.equal(await page.locator('.post form[action$="/bookmark"]').count(), 0);
+	const replyLink = page.url();
+	await page.getByText('Add a thread note', {exact:true}).click();
+	await page.getByLabel('Note', {exact:true}).fill('Meet at the library.');
+	await page.getByLabel('Supporting post links, one per line', {exact:true}).fill(replyLink);
+	await act(page.getByRole('button', {name:'Save thread note',exact:true}), 'click');
+	await page.getByRole('heading', {name:'Thread note',exact:true}).waitFor();
+	assert.ok(await page.locator('#thread-note').getByRole('link', {name:'Post 2',exact:true}).isVisible());
+
 	const resume = page.getByRole('link', { name: 'Resume reading', exact: true });
 	if (javaScriptEnabled) {
 		// Put the second post on the reading line and return to the thread after it is saved.

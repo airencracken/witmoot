@@ -25,6 +25,20 @@
 {{template "crumb" .}}
 <div class="page-heading"><div><h1>{{.Topic.Title}}</h1><p class="muted">Started by {{.Topic.Author}} · {{$.Date .Topic.CreatedAt}} · {{.Topic.AudienceLabel}}</p></div>{{if .CanPost}}<a class="button secondary" href="#reply" hx-boost="false">Add a reply</a>{{end}}</div>
 {{if .Topic.BoardArchived}}{{template "archive-notice" .}}{{end}}
+{{if or .ThreadNote.Body .ThreadNote.CanEdit}}<section class="paper" id="thread-note">
+	{{if .ThreadNote.Body}}<h2>Thread note</h2><div class="post-body" hx-disable>{{template "body" .ThreadNote.Body}}</div>
+	{{if .ThreadNote.Posts}}<ul>{{range .ThreadNote.Posts}}<li><a href="{{.URL}}" hx-boost="false">Post {{.Number}}</a></li>{{end}}</ul>{{end}}
+	{{end}}
+	{{if .ThreadNote.CanEdit}}<details><summary>{{if .ThreadNote.Body}}Edit thread note{{else}}Add a thread note{{end}}</summary>
+		<form method="post" action="/topics/{{.Topic.ID}}/note" hx-boost="false">{{template "csrf" .}}
+			<input type="hidden" name="revision" value="{{.ThreadNote.Revision}}">
+			<label for="thread-note-body">Note</label><textarea id="thread-note-body" name="body" rows="4" maxlength="3000">{{.ThreadNote.Body}}</textarea>
+			<label for="thread-note-posts">Supporting post links, one per line</label><textarea id="thread-note-posts" name="posts" rows="3" maxlength="3000">{{.ThreadNote.PostLinks}}</textarea>
+			<p class="muted">Clear both fields to remove the note.</p><button type="submit">Save thread note</button>
+		</form>
+	</details>{{end}}
+</section>{{end}}
+
 {{if .Poll}}{{template "poll" .}}{{end}}
 {{template "pager" .}}
 <nav class="thread-jumps" aria-label="Jump in conversation">

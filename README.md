@@ -180,6 +180,7 @@ Set `WITMOOT_BASE_URL` to your public address, such as
 - **Search** finds conversations by title or post text, archived ones too.
 - Use **Find in conversation** to search just that conversation and jump
   to the matching post, including replies on older pages.
+- Conversation starters and owners can add a **Thread note** with a short explanation and up to ten links to supporting posts. The note follows the conversation’s audience and stays at the top as replies accumulate.
 - When you’re signed in, Witmoot remembers how far you’ve scrolled in a
   conversation. Use **Resume reading** to return to that post. Your position
   is private and follows your current access to each board. Earlier saved

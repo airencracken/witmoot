@@ -27,6 +27,7 @@ type wishModel struct {
 	boards                                              []Board
 	topics                                              []Topic
 	posts                                               []Post
+	note                                                threadNote
 	boardTitle, topicTitle                              string
 	boardIndex, topicIndex, topicPage, postPage, scroll int
 	more, loading                                       bool
@@ -47,6 +48,7 @@ type wishResult struct {
 	boards        []Board
 	topics        []Topic
 	posts         []Post
+	note          threadNote
 	title         string
 	audience      Audience
 	audienceLabel string
@@ -77,6 +79,11 @@ func (m wishModel) load() tea.Cmd {
 			result.title = topic.Title
 			result.canPost = boardWriteError(topic.BoardAccess, topic.BoardArchived) == nil
 			result.audienceLabel = topic.AudienceLabel()
+			result.note, err = m.app.store.threadNote(ctx, topic, &user)
+			if err != nil {
+				result.err = err
+				return result
+			}
 			result.posts, result.more, result.err = m.app.store.Posts(ctx, m.topicID, wishPageSize, m.postPage*wishPageSize, &user)
 			if result.err == nil && m.app.vault != nil {
 				result.err = m.app.store.PostImages(ctx, result.posts)
@@ -164,13 +171,14 @@ func (m wishModel) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 		if msg.err != nil {
 			m.message = "This view is unavailable. Press Esc to go back."
 			m.posts, m.topics, m.boards = nil, nil, nil
+			m.note = threadNote{}
 			m.topicTitle, m.boardTitle = "", ""
 			return m, nil
 		}
 		m.more = msg.more
 		switch {
 		case m.topicID != 0:
-			m.posts, m.topicTitle = msg.posts, msg.title
+			m.posts, m.topicTitle, m.note = msg.posts, msg.title, msg.note
 		case m.boardID != 0:
 			m.topics, m.boardTitle = msg.topics, msg.title
 			m.topicIndex = min(m.topicIndex, max(0, len(m.topics)-1))
@@ -349,6 +357,17 @@ func (m wishModel) threadScroll(width, room int) int {
 
 func (m wishModel) threadLines(width int) ([]string, int) {
 	var lines []string
+	if m.note.Body != "" {
+		text := "Thread note\n" + wishText(m.note.Body, true) + "\n"
+		if len(m.note.Posts) > 0 {
+			text += "Supporting posts"
+			for _, post := range m.note.Posts {
+				text += fmt.Sprintf(" #%d", post.Number)
+			}
+			text += "\n"
+		}
+		lines = strings.Split(ansi.Hardwrap(text, width, true), "\n")
+	}
 	target := 0
 	for _, post := range m.posts {
 		if post.ID == m.targetPost {

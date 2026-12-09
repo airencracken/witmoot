@@ -82,6 +82,7 @@ type requestState struct {
 type stateKey struct{}
 
 type Page struct {
+	ThreadNote      threadNote
 	Poll            *topicPoll
 	PollDraft       pollDraft
 	Bookmarks       []readingBookmark
@@ -288,6 +289,7 @@ func New(store *Store, config Config) (*App, error) {
 	mux.HandleFunc("GET /topics/{id}", a.readable(a.topic))
 	mux.HandleFunc("GET /topics/{id}/latest", a.readable(a.latestTopicPost))
 	mux.HandleFunc("GET /topics/{id}/search", a.readable(a.searchThread))
+	mux.HandleFunc("POST /topics/{id}/note", a.private(a.saveThreadNote))
 	mux.HandleFunc("POST /topics/{id}/replies", a.private(a.reply))
 	mux.HandleFunc("GET /posts/{id}/edit", a.private(a.editPostForm))
 	mux.HandleFunc("POST /posts/{id}/edit", a.private(a.editPost))
@@ -822,6 +824,11 @@ func (a *App) showTopic(w http.ResponseWriter, r *http.Request, status int, mess
 	}
 	a.postReferences(posts)
 	p := Page{View: "topic", Title: topic.Title, Topic: topic, Posts: posts, Error: message, BodyInput: body}
+	p.ThreadNote, err = a.store.threadNote(r.Context(), topic, state(r).User)
+	if err != nil {
+		a.storeError(w, r, err)
+		return
+	}
 	p.Poll, err = a.store.poll(r.Context(), topic.ID, state(r).User)
 	if err != nil {
 		a.serverError(w, r, err)
