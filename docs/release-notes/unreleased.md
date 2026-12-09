@@ -1,0 +1,28 @@
+# Unreleased
+
+## Polls and who's coming
+
+Polls take two to ten choices, can allow more than one answer, and can close
+at a set time as well as by hand. Results show a bar, a count and a percentage
+for each answer, with the names of the people who chose it. Votes are not
+anonymous, and the poll says so.
+
+A new conversation can also ask who's coming: pick a date and time, an
+optional place and an optional respond-by time. Members answer Yes, Maybe or
+No, with up to 10 guests on Yes, and see a headcount such as "6 coming, 2
+maybe" with everyone's names. Times appear in each reader's display time zone.
+
+Both follow the conversation's read and post permissions, pause on archived
+boards, refresh every 30 seconds with JavaScript on, and work without it. The
+SSH reader shows results and headcounts. Account and community archives
+include them, account deletion removes a member's votes and answers, and
+removing an opening post or deleting a board removes its poll and event. See
+[polls and who's coming](../polls-and-events.md).
+
+The SSH reader now uses each member's display time zone for these times.
+
+Migration 028 rebuilds the poll choice and vote tables to allow ten choices
+and multiple answers, keeping existing votes, and adds tables for events and
+answers. Startup saves a pre-migration snapshot as usual. Keep a verified
+backup before upgrading; going back to an older binary requires restoring the
+matching pre-upgrade database.

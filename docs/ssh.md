@@ -50,4 +50,9 @@ thumbnail with character cells. When a thumbnail is unavailable or your
 terminal cannot show it, open the attachment in your browser using the
 displayed link. Set `WITMOOT_BASE_URL` to show a full link. The image route
 uses your browser login to check access to the attachment. The browser also
-handles attaching images and creating and voting in polls.
+handles attaching images, creating polls and events, voting, and answering.
+
+A thread with a poll or a "who's coming" event shows it at the top: each
+answer with its votes, percentage and voters, or the headcount with everyone's
+names. Times use your display time zone from **Your account**. See
+[polls and who's coming](polls-and-events.md).

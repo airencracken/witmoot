@@ -105,9 +105,11 @@ If the audience changes while someone is writing, Witmoot keeps the draft and
 asks them to check who will read it.
 
 When starting a conversation, choose **Add a poll** to ask a question with
-two to eight choices. Anyone who can post there can vote once and change
-their answer while the poll is open. Readers see vote totals. The author or
-an owner can close the poll.
+two to ten choices, single or multiple choice, with an optional closing time.
+Choose **Ask who's coming** to plan an event: members answer Yes, Maybe or No,
+with guests, and everyone sees the headcount. Anyone who can post there can
+vote or answer and change their mind while it is open. Votes and answers show
+names, so they are not anonymous. See [polls and who's coming](docs/polls-and-events.md).
 
 Accounts are created as members. Make owners on the command line with
 `witmoot create-owner`.

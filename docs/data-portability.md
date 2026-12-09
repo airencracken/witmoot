@@ -15,6 +15,11 @@ replies are left out. A removed post keeps its place, marked
 You keep your own words from conversations you can no longer read. Those
 entries leave out the board name, conversation title and images.
 
+Polls and "who's coming" events you started or answered appear under `polls`
+and `events`, with your own votes and answers only. Choice positions start at
+1. For conversations you can no longer read, the archive keeps your vote or
+answer and leaves out the question, choices, time and place.
+
 Shared Imvault previews you attached are copied into `images/`, with links to
 their Imvault pages. A preview that cannot be fetched keeps its link and a
 note saying it is unavailable. Archives hold previews only. Download originals
@@ -27,7 +32,8 @@ Only owners can use `/community/export`. The archive holds every board and
 conversation, private and empty ones included, every post with its author,
 and available shared previews. It also records the site mode, public contact
 and house rules, board descriptions and order, restricted and archived boards,
-groups and their members, and every board grant and denial. Anyone moving the
+groups and their members, and every board grant and denial. Every poll and event is included with all
+votes and answers and the members who gave them. Anyone moving the
 material elsewhere has what they need to keep private conversations private.
 
 Passwords, sessions, email addresses, reset links and Imvault keys are left
@@ -49,7 +55,8 @@ and account deletions do not change archives or backups already made.
 
 **Delete your account** under **Your data** asks for your password and your
 typed username. It clears your sign-ins, profile, image connection,
-invitations and access grants. Your posts become anonymous placeholders and
+invitations, access grants, poll votes and event answers. Polls and events
+you started are removed. Your posts become anonymous placeholders and
 your conversation titles become "Conversation". Other people's replies stay
 where they are. Your images in Imvault are not touched.
 
