@@ -461,7 +461,7 @@ func wishExtras(event *topicEvent, poll *topicPoll, location *time.Location) str
 		if poll.Multiple {
 			kind = "any number of answers"
 		}
-		text.WriteString(fmt.Sprintf("Poll: %s (%s)\n", wishText(poll.Question, false), kind))
+		fmt.Fprintf(&text, "Poll: %s (%s)\n", wishText(poll.Question, false), kind)
 		for _, choice := range poll.Choices {
 			votes := "votes"
 			if choice.Votes == 1 {
