@@ -16,6 +16,7 @@ import { checkTimezones } from './timezones.mjs';
 import { checkAvatars } from './avatars.mjs';
 import { checkProfiles } from './profiles.mjs';
 import { checkReplies } from './replies.mjs';
+import { checkExtras } from './extras.mjs';
 
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const root = fileURLToPath(new URL('../../', import.meta.url));
@@ -68,10 +69,10 @@ async function flow(javaScriptEnabled) {
 	const topicURL = page.url();
 	assert.equal(await page.locator('h1').innerText(), title);
 	const poll = page.getByRole('region', { name: 'Where should we meet?' });
-	await poll.getByRole('radio', { name: 'The park (0)' }).check();
+	await poll.getByRole('radio', { name: 'The park', exact: true }).check();
 	await poll.getByRole('button', { name: 'Save vote', exact: true }).click();
-	await poll.getByText('1 vote', { exact: true }).waitFor();
-	assert.equal(await poll.getByRole('radio', { name: 'The park (1)' }).isChecked(), true);
+	await poll.getByText('1 vote, 100%', { exact: true }).waitFor();
+	assert.equal(await poll.getByRole('radio', { name: 'The park', exact: true }).isChecked(), true);
 	await poll.getByRole('button', { name: 'Close poll', exact: true }).click();
 	await poll.getByText('Poll closed', { exact: false }).waitFor();
 	assert.equal(await poll.getByRole('button', { name: 'Save vote' }).count(), 0);
@@ -386,6 +387,9 @@ try {
 	await startServer();
 	await checkTimezones(browser, origin, password, true);
 	await checkTimezones(browser, origin, password, false);
+	await startServer();
+	await checkExtras(browser, origin, password, true);
+	await checkExtras(browser, origin, password, false);
 	await startServer();
 	await checkAvatars(browser, origin, password, true);
  await startServer();
