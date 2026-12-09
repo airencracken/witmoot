@@ -1,39 +1,109 @@
 {{define "poll-fields"}}
-<details{{if or .PollDraft.Question .PollDraft.Options}} open{{end}}>
+<details class="topic-extra"{{if or .PollDraft.Question .PollDraft.Options .PollDraft.Closes .PollDraft.Multiple}} open{{end}}>
 	<summary>Add a poll</summary>
 	<label for="poll-question">Poll question</label>
 	<input id="poll-question" name="poll_question" maxlength="160" value="{{.PollDraft.Question}}">
 	<label for="poll-choices">Choices</label>
-	<textarea id="poll-choices" name="poll_choices" rows="4" maxlength="1024" aria-describedby="poll-help">{{.PollDraft.Options}}</textarea>
-	<p class="muted" id="poll-help">Enter two to eight choices, one per line. Members can change their vote until the poll closes.</p>
+	<textarea id="poll-choices" name="poll_choices" rows="5" maxlength="1400" aria-describedby="poll-help">{{.PollDraft.Options}}</textarea>
+	<p class="field-help" id="poll-help">Enter two to ten choices, one per line, up to 120 characters each. Members can change their vote until the poll closes.</p>
+	<label class="checkbox"><input type="checkbox" name="poll_multiple" value="1"{{if .PollDraft.Multiple}} checked{{end}}> Allow more than one answer</label>
+	<label for="poll-closes">Closes (optional)</label>
+	<input id="poll-closes" name="poll_closes" type="datetime-local" value="{{.PollDraft.Closes}}" aria-describedby="poll-closes-help">
+	<p class="field-help" id="poll-closes-help">In your display time zone, {{.TimezoneName}}. You can also close the poll yourself at any time.</p>
+	<p class="field-help">Votes are not anonymous: everyone who can read this conversation sees who chose what.</p>
 </details>
 {{end}}
 
 {{define "poll"}}
 <section class="paper topic-poll" id="poll" aria-labelledby="poll-title">
 	<h2 id="poll-title">{{.Poll.Question}}</h2>
-	<p class="muted">{{.Poll.Total}} {{if eq .Poll.Total 1}}vote{{else}}votes{{end}}{{if .Poll.Closed}} · Poll closed{{end}}</p>
+	<p class="muted">{{if .Poll.Multiple}}Choose any number of answers{{else}}Choose one answer{{end}} · {{if .Poll.Closed}}Poll closed{{else if .Poll.ClosesAt}}Closes <time datetime="{{iso .Poll.ClosesAt}}">{{$.Stamp .Poll.ClosesAt}}</time>{{else}}Open until the starter closes it{{end}}</p>
+	<p class="extra-privacy">Votes are not anonymous. Everyone who can read this conversation sees who chose what.</p>
 	{{if and .CanPost (not .Poll.Closed)}}
 	<form method="post" action="{{returnLink (printf "/topics/%d/poll/vote" .Topic.ID) .ReadingBack}}" hx-boost="false">
 		{{template "csrf" .}}
 		<fieldset>
-			<legend>Choose one answer</legend>
+			<legend>{{if .Poll.Voted}}Change your vote{{else}}Your vote{{end}}</legend>
 			{{range .Poll.Choices}}
-			<label class="checkbox"><input type="radio" name="choice" value="{{.Position}}" required{{if .Selected}} checked{{end}}> {{.Label}} ({{.Votes}})</label>
+			<label class="checkbox"><input type="{{if $.Poll.Multiple}}checkbox{{else}}radio{{end}}" name="choice" value="{{.Position}}"{{if not $.Poll.Multiple}} required{{end}}{{if .Selected}} checked{{end}}> {{.Label}}</label>
 			{{end}}
 		</fieldset>
-		<button type="submit">Save vote</button>
+		<div class="extra-actions"><button type="submit">Save vote</button></div>
 	</form>
-	{{if .Poll.CanClose}}
+	{{end}}
+	{{template "poll-results" .}}
+	{{if and .CanPost .Poll.CanClose (not .Poll.Closed)}}
 	<form method="post" action="{{returnLink (printf "/topics/%d/poll/close" .Topic.ID) .ReadingBack}}" hx-boost="false">
 		{{template "csrf" .}}
 		<button class="button secondary" type="submit">Close poll</button>
 	</form>
 	{{end}}
-	{{else}}
-	<ul>
-		{{range .Poll.Choices}}<li>{{.Label}} · {{.Votes}}{{if .Selected}} · Your vote{{end}}</li>{{end}}
-	</ul>
-	{{end}}
 </section>
+{{end}}
+
+{{define "poll-results"}}
+<div class="extra-results" id="poll-results" hx-get="/topics/{{.Topic.ID}}/poll/results" hx-trigger="every 30s" hx-swap="outerHTML">
+	<h3>Results</h3>
+	<p class="muted">{{.Poll.Voters}} {{if eq .Poll.Voters 1}}person has{{else}}people have{{end}} voted{{if .Poll.Multiple}} · Percentages are shares of voters, so they can add up to more than 100%{{end}}</p>
+	<ol class="poll-results">
+		{{range .Poll.Choices}}
+		<li>
+			<div class="poll-result-line"><span class="poll-result-label">{{.Label}}{{if .Selected}} <span class="your-choice">(your vote)</span>{{end}}</span> <span class="poll-result-count">{{.Votes}} {{if eq .Votes 1}}vote{{else}}votes{{end}}, {{.Percent}}%</span></div>
+			<meter min="0" max="100" value="{{.Percent}}" aria-hidden="true"></meter>
+			{{if .Voters}}<p class="voters">Chosen by {{.VoterList}}</p>{{end}}
+		</li>
+		{{end}}
+	</ol>
+</div>
+{{end}}
+
+{{define "event-fields"}}
+<details class="topic-extra"{{if or .EventDraft.Starts .EventDraft.Place .EventDraft.RespondBy}} open{{end}}>
+	<summary>Ask who's coming</summary>
+	<label for="event-starts">When</label>
+	<input id="event-starts" name="event_starts" type="datetime-local" value="{{.EventDraft.Starts}}" aria-describedby="event-time-help">
+	<p class="field-help" id="event-time-help">In your display time zone, {{.TimezoneName}}. Everyone sees the time in their own time zone.</p>
+	<label for="event-place">Where (optional)</label>
+	<input id="event-place" name="event_place" maxlength="160" value="{{.EventDraft.Place}}">
+	<label for="event-respond-by">Respond by (optional)</label>
+	<input id="event-respond-by" name="event_respond_by" type="datetime-local" value="{{.EventDraft.RespondBy}}" aria-describedby="event-respond-help">
+	<p class="field-help" id="event-respond-help">Without a respond-by time, members can answer until the event starts. Members answer Yes, Maybe or No and can bring up to 10 guests. Everyone who can read this conversation sees each answer.</p>
+</details>
+{{end}}
+
+{{define "event"}}
+<section class="paper topic-event" id="event" aria-labelledby="event-title">
+	<h2 id="event-title">Who's coming</h2>
+	<p class="event-when"><time datetime="{{iso .Event.StartsAt}}">{{$.Stamp .Event.StartsAt}}</time>{{if .Event.Place}} <span class="event-place">at {{.Event.Place}}</span>{{end}}</p>
+	<p class="muted">{{if .Event.Closed}}Answers are closed{{else if .Event.RespondBy}}Respond by <time datetime="{{iso .Event.RespondBy}}">{{$.Stamp .Event.RespondBy}}</time>{{else}}Answer any time before it starts{{end}}</p>
+	<p class="extra-privacy">Answers are not private. Everyone who can read this conversation sees who is coming.</p>
+	{{if and .CanPost (not .Event.Closed)}}
+	<form method="post" action="{{returnLink (printf "/topics/%d/event/respond" .Topic.ID) .ReadingBack}}" hx-boost="false">
+		{{template "csrf" .}}
+		<fieldset>
+			<legend>{{if .Event.Mine}}Change your answer{{else}}Are you coming?{{end}}</legend>
+			<label class="checkbox"><input type="radio" name="answer" value="yes" required{{if eq .Event.Mine "yes"}} checked{{end}}> Yes</label>
+			<label class="checkbox"><input type="radio" name="answer" value="maybe" required{{if eq .Event.Mine "maybe"}} checked{{end}}> Maybe</label>
+			<label class="checkbox"><input type="radio" name="answer" value="no" required{{if eq .Event.Mine "no"}} checked{{end}}> No</label>
+		</fieldset>
+		<label for="event-guests">Guests you are bringing</label>
+		<input id="event-guests" class="guest-count" name="guests" type="number" min="0" max="10" step="1" inputmode="numeric" value="{{.Event.MyGuests}}" aria-describedby="event-guests-help">
+		<p class="field-help" id="event-guests-help">Up to 10. Guests count only when you answer Yes.</p>
+		<div class="extra-actions"><button type="submit">Save answer</button></div>
+	</form>
+	{{end}}
+	{{template "event-responses" .}}
+</section>
+{{end}}
+
+{{define "event-responses"}}
+<div class="extra-results" id="event-responses" hx-get="/topics/{{.Topic.ID}}/event/responses" hx-trigger="every 30s" hx-swap="outerHTML">
+	<h3 class="headcount">{{.Event.Headcount}}</h3>
+	{{if .Event.Mine}}<p class="muted">Your answer: {{if eq .Event.Mine "yes"}}Yes{{if .Event.MyGuests}}, with {{.Event.MyGuests}} {{if eq .Event.MyGuests 1}}guest{{else}}guests{{end}}{{end}}{{else if eq .Event.Mine "maybe"}}Maybe{{else}}No{{end}}</p>{{end}}
+	<dl class="event-answers">
+		{{if .Event.Yes}}<div><dt>Coming</dt><dd>{{.Event.Names .Event.Yes}}</dd></div>{{end}}
+		{{if .Event.Maybe}}<div><dt>Maybe</dt><dd>{{.Event.Names .Event.Maybe}}</dd></div>{{end}}
+		{{if .Event.No}}<div><dt>Not coming</dt><dd>{{.Event.Names .Event.No}}</dd></div>{{end}}
+	</dl>
+</div>
 {{end}}

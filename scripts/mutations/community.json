@@ -2,10 +2,194 @@
   {
     "name": "closed polls refuse new votes",
     "file": "internal/forum/polls.go",
-    "before": "if closed {",
-    "after": "if !closed && choice < 0 {",
+    "before": "if poll.closed {",
+    "after": "if false && poll.closed {",
+    "package": "./internal/forum",
+    "run": "^(TestTopicPollAuthorizationAndVotes|TestPollClosingTimeIsEnforced)$"
+  },
+  {
+    "name": "poll closing time closes the poll",
+    "file": "internal/forum/polls.go",
+    "before": "state.closed = state.closed || closesAt.Valid && closesAt.Int64 <= time.Now().Unix()",
+    "after": "state.closed = state.closed",
+    "package": "./internal/forum",
+    "run": "^TestPollClosingTimeIsEnforced$"
+  },
+  {
+    "name": "poll votes need board write access",
+    "file": "internal/forum/polls.go",
+    "before": "return user, boardWriteError(t.BoardAccess, t.BoardArchived)",
+    "after": "return user, boardWriteError(\"write\", t.BoardArchived)",
     "package": "./internal/forum",
     "run": "^TestTopicPollAuthorizationAndVotes$"
+  },
+  {
+    "name": "poll votes need an active account",
+    "file": "internal/forum/polls.go",
+    "before": "if _, err := canWrite(ctx, tx, actor); err != nil {",
+    "after": "if _, err := canWrite(ctx, tx, actor); false && err != nil {",
+    "package": "./internal/forum",
+    "run": "^TestPollRespectsSuspensionArchivesAndRemovedPosts$"
+  },
+  {
+    "name": "poll votes need a visible conversation",
+    "file": "internal/forum/polls.go",
+    "before": "t, err := readTopic(ctx, tx, topic, &user)",
+    "after": "t, err := readTopic(ctx, tx, topic, &User{ID: user.ID, Role: \"owner\"})",
+    "package": "./internal/forum",
+    "run": "^TestTopicPollAuthorizationAndVotes$"
+  },
+  {
+    "name": "poll reads use the audience filter",
+    "file": "internal/forum/polls.go",
+    "before": "FROM visible_topics t JOIN topic_polls p",
+    "after": "FROM topics t JOIN topic_polls p",
+    "package": "./internal/forum",
+    "run": "^TestTopicPollAuthorizationAndVotes$"
+  },
+  {
+    "name": "single choice polls take one answer",
+    "file": "internal/forum/polls.go",
+    "before": " || !poll.multiple && len(choices) != 1",
+    "after": "",
+    "package": "./internal/forum",
+    "run": "^TestTopicPollAuthorizationAndVotes$"
+  },
+  {
+    "name": "ballots refuse duplicate answers",
+    "file": "internal/forum/polls.go",
+    "before": "if seen[choice] {",
+    "after": "if false && seen[choice] {",
+    "package": "./internal/forum",
+    "run": "^TestMultipleChoicePollsAndChoicesFromAnotherPoll$"
+  },
+  {
+    "name": "a changed vote replaces the old ballot",
+    "file": "internal/forum/polls.go",
+    "before": "\"DELETE FROM poll_votes WHERE topic_id=? AND user_id=?\"",
+    "after": "\"DELETE FROM poll_votes WHERE topic_id=? AND user_id=? AND 0\"",
+    "package": "./internal/forum",
+    "run": "^TestTopicPollAuthorizationAndVotes$"
+  },
+  {
+    "name": "answers must belong to this poll",
+    "file": "internal/forum/polls.go",
+    "before": "} else if n != 1 {",
+    "after": "} else if n > 1 {",
+    "package": "./internal/forum",
+    "run": "^TestMultipleChoicePollsAndChoicesFromAnotherPoll$"
+  },
+  {
+    "name": "only the starter or an owner closes a poll",
+    "file": "internal/forum/polls.go",
+    "before": "if actor != poll.author && user.Role != \"owner\" {",
+    "after": "if actor != poll.author && user.Role != \"owner\" && false {",
+    "package": "./internal/forum",
+    "run": "^TestPollCloseIsForTheStarterOrAnOwner$"
+  },
+  {
+    "name": "single choice schema trigger",
+    "file": "internal/forum/migrations/028_poll_choices_and_events.sql",
+    "before": "WHEN (SELECT multiple FROM topic_polls WHERE topic_id=NEW.topic_id)=0",
+    "after": "WHEN 0",
+    "package": "./internal/forum",
+    "run": "^TestSingleChoiceSchemaRefusesASecondBallot$"
+  },
+  {
+    "name": "event answers close in time",
+    "file": "internal/forum/events.go",
+    "before": "if eventClosed(startsAt, respondBy, time.Now().Unix()) {",
+    "after": "if false {",
+    "package": "./internal/forum",
+    "run": "^TestEventAnswersCloseAtRespondByOrStart$"
+  },
+  {
+    "name": "respond-by time closes answers",
+    "file": "internal/forum/events.go",
+    "before": "return respondBy.Int64 <= now",
+    "after": "return startsAt <= now",
+    "package": "./internal/forum",
+    "run": "^TestEventAnswersCloseAtRespondByOrStart$"
+  },
+  {
+    "name": "event answers use the reply permissions",
+    "file": "internal/forum/events.go",
+    "before": "if _, err := participantTopic(ctx, tx, topic, actor); err != nil {",
+    "after": "if _, err := participantTopic(ctx, tx, topic, actor); false && err != nil {",
+    "package": "./internal/forum",
+    "run": "^TestEventAuthorizationAndResponses$"
+  },
+  {
+    "name": "event reads use the audience filter",
+    "file": "internal/forum/events.go",
+    "before": "FROM visible_topics t JOIN topic_events e",
+    "after": "FROM topics t JOIN topic_events e",
+    "package": "./internal/forum",
+    "run": "^TestEventAuthorizationAndResponses$"
+  },
+  {
+    "name": "guest counts stay in range",
+    "file": "internal/forum/events.go",
+    "before": "guests < 0 || guests > maxEventGuests || answer != \"yes\" && guests != 0",
+    "after": "answer != \"yes\" && guests != 0",
+    "package": "./internal/forum",
+    "run": "^TestEventAdversarialAnswers$"
+  },
+  {
+    "name": "deleted accounts lose their event answers",
+    "file": "internal/forum/migrations/028_poll_choices_and_events.sql",
+    "before": "    DELETE FROM event_responses WHERE user_id=NEW.id;",
+    "after": "    SELECT 1;",
+    "package": "./internal/forum",
+    "run": "^TestAccountDeletionForgetsVotesAnswersAndStartedExtras$"
+  },
+  {
+    "name": "deleted accounts lose the events they started",
+    "file": "internal/forum/migrations/028_poll_choices_and_events.sql",
+    "before": "    DELETE FROM topic_events WHERE post_id IN (SELECT id FROM posts WHERE author_id=NEW.id);",
+    "after": "    SELECT 1;",
+    "package": "./internal/forum",
+    "run": "^TestAccountDeletionForgetsVotesAnswersAndStartedExtras$"
+  },
+  {
+    "name": "removed opening posts remove their event",
+    "file": "internal/forum/migrations/028_poll_choices_and_events.sql",
+    "before": "    DELETE FROM topic_events WHERE post_id=NEW.id;",
+    "after": "    SELECT 1;",
+    "package": "./internal/forum",
+    "run": "^TestEventRespectsSuspensionArchivesAndRemovedPosts$"
+  },
+  {
+    "name": "member archives hold only their own votes",
+    "file": "internal/forum/export_store.go",
+    "before": "(? = 0 OR v.user_id = ?)",
+    "after": "(? = 0 OR v.user_id = ? OR 1)",
+    "package": "./internal/forum",
+    "run": "^TestExportsIncludePollsAndEventsWithTheRightScope$"
+  },
+  {
+    "name": "member archives hold only their own answers",
+    "file": "internal/forum/export_store.go",
+    "before": "(? = 0 OR r.user_id = ?)",
+    "after": "(? = 0 OR r.user_id = ? OR 1)",
+    "package": "./internal/forum",
+    "run": "^TestExportsIncludePollsAndEventsWithTheRightScope$"
+  },
+  {
+    "name": "archives withhold unreadable polls",
+    "file": "internal/forum/export_store.go",
+    "before": "CASE WHEN vt.id IS NOT NULL OR post.author_id = ? THEN p.question ELSE '' END",
+    "after": "CASE WHEN 1 OR post.author_id = ? THEN p.question ELSE '' END",
+    "package": "./internal/forum",
+    "run": "^TestExportsIncludePollsAndEventsWithTheRightScope$"
+  },
+  {
+    "name": "archives withhold unreadable events",
+    "file": "internal/forum/export_store.go",
+    "before": "if !event.Readable {",
+    "after": "if false {",
+    "package": "./internal/forum",
+    "run": "^TestExportsIncludePollsAndEventsWithTheRightScope$"
   },
   {
     "name": "active account guard",

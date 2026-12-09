@@ -23,7 +23,7 @@
 {{define "topic"}}
 {{if .ReadingBack}}<p><a href="{{.ReadingBack}}" hx-boost="false">Back to list</a></p>{{end}}
 {{template "crumb" .}}
-<div class="page-heading"><div><h1>{{.Topic.Title}}</h1><p class="muted">Started by {{.Topic.Author}} · {{$.Date .Topic.CreatedAt}} · {{.Topic.AudienceLabel}}</p></div>{{if .CanPost}}<a class="button secondary" href="#reply" hx-boost="false">Add a reply</a>{{end}}</div>
+<div class="page-heading"><div><h1>{{.Topic.Title}}</h1><p class="muted">Started by {{.Topic.Author}} · {{$.Date .Topic.CreatedAt}} · {{.Topic.AudienceLabel}}</p>{{if .Event}}<p class="event-heading"><a href="#event" hx-boost="false">Event</a>: <time datetime="{{iso .Event.StartsAt}}">{{$.Stamp .Event.StartsAt}}</time>{{if .Event.Place}} at {{.Event.Place}}{{end}}</p>{{end}}</div>{{if .CanPost}}<a class="button secondary" href="#reply" hx-boost="false">Add a reply</a>{{end}}</div>
 {{if .Topic.BoardArchived}}{{template "archive-notice" .}}{{end}}
 {{if or .ThreadNote.Body .ThreadNote.CanEdit}}<section class="paper" id="thread-note">
 	{{if .ThreadNote.Body}}<h2>Thread note</h2><div class="post-body" hx-disable>{{template "body" .ThreadNote.Body}}</div>
@@ -39,6 +39,7 @@
 	</details>{{end}}
 </section>{{end}}
 
+{{if .Event}}{{template "event" .}}{{end}}
 {{if .Poll}}{{template "poll" .}}{{end}}
 {{template "pager" .}}
 <nav class="thread-jumps" aria-label="Jump in conversation">
@@ -54,7 +55,7 @@
 
 {{define "compose"}}
 {{template "crumb" .}}
-<section class="paper compose"><h1>Start a conversation</h1><p class="muted">Something on your mind? This is a good place for it.</p>{{template "error" .}}<form action="/boards/{{.Board.ID}}/new" method="post" enctype="multipart/form-data" hx-encoding="multipart/form-data" hx-disabled-elt="find button[type='submit']">{{template "csrf" .}}<input type="hidden" name="return_to" value="{{.DiscussionReturn}}"><input type="hidden" name="audience" value="{{.ComposeAudience}}"><p class="audience-note">Who can read this: <strong>{{if and .Board.Restricted (ne .ComposeAudience "owners")}}Selected board members{{else}}{{.ComposeAudience.Label}}{{end}}</strong>. Replies will have the same audience.</p><label for="title">Give it a title</label><input id="title" name="title" minlength="3" maxlength="160" value="{{.TitleInput}}" placeholder="What shall we talk about?" required><label for="body">Your post</label><textarea id="body" name="body" rows="10" maxlength="20000" required>{{.BodyInput}}</textarea><p class="muted">Plain text, with room for up to 20,000 characters. Bare web addresses become links.</p>{{template "poll-fields" .}}{{template "image-fields" .}}<div class="form-footer"><a href="/boards/{{.Board.ID}}">Back to {{.Board.Name}}</a><button type="submit">Start conversation</button></div></form></section>
+<section class="paper compose"><h1>Start a conversation</h1><p class="muted">Something on your mind? This is a good place for it.</p>{{template "error" .}}<form action="/boards/{{.Board.ID}}/new" method="post" enctype="multipart/form-data" hx-encoding="multipart/form-data" hx-disabled-elt="find button[type='submit']">{{template "csrf" .}}<input type="hidden" name="return_to" value="{{.DiscussionReturn}}"><input type="hidden" name="audience" value="{{.ComposeAudience}}"><p class="audience-note">Who can read this: <strong>{{if and .Board.Restricted (ne .ComposeAudience "owners")}}Selected board members{{else}}{{.ComposeAudience.Label}}{{end}}</strong>. Replies will have the same audience.</p><label for="title">Give it a title</label><input id="title" name="title" minlength="3" maxlength="160" value="{{.TitleInput}}" placeholder="What shall we talk about?" required><label for="body">Your post</label><textarea id="body" name="body" rows="10" maxlength="20000" required>{{.BodyInput}}</textarea><p class="muted">Plain text, with room for up to 20,000 characters. Bare web addresses become links.</p>{{template "poll-fields" .}}{{template "event-fields" .}}{{template "image-fields" .}}<div class="form-footer"><a href="/boards/{{.Board.ID}}">Back to {{.Board.Name}}</a><button type="submit">Start conversation</button></div></form></section>
 {{end}}
 
 {{define "message-content"}}

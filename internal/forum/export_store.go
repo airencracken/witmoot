@@ -43,11 +43,53 @@ type ContributionAttachment struct {
 	ID                                int64
 }
 
+// ContributionPoll is a poll the member started or voted in. Question and
+// Choices are empty when the member can no longer read the conversation and
+// did not start the poll. Votes holds only the member's own ballot in a
+// member archive, and every ballot in a community archive.
+type ContributionPoll struct {
+	TopicID          int64
+	TopicTitle       string
+	Question         string
+	Multiple, Closed bool
+	ClosesAt         int64
+	Choices          []string
+	Votes            []ContributionVote
+}
+
+// ContributionVote is one chosen answer, by position.
+type ContributionVote struct {
+	MemberID int64
+	Member   string
+	Choice   int
+}
+
+// ContributionEvent is a "who's coming" event the member started or answered,
+// with the same withholding rules as ContributionPoll.
+type ContributionEvent struct {
+	TopicID             int64
+	TopicTitle          string
+	Readable            bool
+	StartsAt, RespondBy int64
+	Place               string
+	Responses           []ContributionResponse
+}
+
+// ContributionResponse is one member's answer to an event.
+type ContributionResponse struct {
+	MemberID int64
+	Member   string
+	Answer   string
+	Guests   int
+}
+
 // Contributions is everything one member has written, gathered in one pass.
 type Contributions struct {
 	Boards  []ContributionBoard
 	Topics  []ContributionTopic
 	Posts   []ContributionPost
+	Polls   []ContributionPoll
+	Events  []ContributionEvent
 	Policy  *CommunityPolicy
 	Members []exportMember
 }
@@ -134,6 +176,9 @@ func (s *Store) contributions(ctx context.Context, member *User, authorID int64)
 	if err != nil {
 		return out, err
 	}
+	if err := collectExtras(ctx, tx, &out, reader, authorID); err != nil {
+		return out, err
+	}
 	if authorID == 0 {
 		out.Members, err = collect(ctx, tx, "SELECT id,username,role FROM users WHERE deleted=0 ORDER BY id", nil, func(rows *sql.Rows) (member exportMember, err error) {
 			return member, rows.Scan(&member.ID, &member.Username, &member.Role)
@@ -170,4 +215,60 @@ func collect[T any](ctx context.Context, db interface {
 		out = append(out, value)
 	}
 	return out, rows.Err()
+}
+
+// collectExtras adds the polls and events a member started or took part in,
+// or every poll and event for a community archive (authorID 0). Ballots and
+// answers in a member archive are the member's own.
+func collectExtras(ctx context.Context, tx *sql.Tx, out *Contributions, reader []any, authorID int64) error {
+	var err error
+	out.Polls, err = collect(ctx, tx, visibleTopics+`SELECT p.topic_id, coalesce(vt.title, ''),
+		CASE WHEN vt.id IS NOT NULL OR post.author_id = ? THEN p.question ELSE '' END,
+		p.multiple, p.closed, coalesce(p.closes_at, 0)
+		FROM topic_polls p JOIN posts post ON post.id = p.post_id LEFT JOIN visible_topics vt ON vt.id = p.topic_id
+		WHERE ? = 0 OR post.author_id = ? OR EXISTS (SELECT 1 FROM poll_votes v WHERE v.topic_id = p.topic_id AND v.user_id = ?)
+		ORDER BY p.topic_id`, append(reader, authorID, authorID, authorID, authorID), func(rows *sql.Rows) (p ContributionPoll, err error) {
+		return p, rows.Scan(&p.TopicID, &p.TopicTitle, &p.Question, &p.Multiple, &p.Closed, &p.ClosesAt)
+	})
+	if err != nil {
+		return err
+	}
+	for i := range out.Polls {
+		poll := &out.Polls[i]
+		if poll.Question != "" {
+			if poll.Choices, err = collect(ctx, tx, "SELECT label FROM poll_choices WHERE topic_id = ? ORDER BY position", []any{poll.TopicID}, func(rows *sql.Rows) (label string, err error) {
+				return label, rows.Scan(&label)
+			}); err != nil {
+				return err
+			}
+		}
+		if poll.Votes, err = collect(ctx, tx, `SELECT v.user_id, u.username, v.choice FROM poll_votes v JOIN users u ON u.id = v.user_id
+			WHERE v.topic_id = ? AND (? = 0 OR v.user_id = ?) ORDER BY v.choice, u.username COLLATE NOCASE, u.id`, []any{poll.TopicID, authorID, authorID}, func(rows *sql.Rows) (v ContributionVote, err error) {
+			return v, rows.Scan(&v.MemberID, &v.Member, &v.Choice)
+		}); err != nil {
+			return err
+		}
+	}
+	out.Events, err = collect(ctx, tx, visibleTopics+`SELECT e.topic_id, coalesce(vt.title, ''), vt.id IS NOT NULL OR post.author_id = ?, e.starts_at, e.place, coalesce(e.respond_by, 0)
+		FROM topic_events e JOIN posts post ON post.id = e.post_id LEFT JOIN visible_topics vt ON vt.id = e.topic_id
+		WHERE ? = 0 OR post.author_id = ? OR EXISTS (SELECT 1 FROM event_responses r WHERE r.topic_id = e.topic_id AND r.user_id = ?)
+		ORDER BY e.topic_id`, append(reader, authorID, authorID, authorID, authorID), func(rows *sql.Rows) (e ContributionEvent, err error) {
+		return e, rows.Scan(&e.TopicID, &e.TopicTitle, &e.Readable, &e.StartsAt, &e.Place, &e.RespondBy)
+	})
+	if err != nil {
+		return err
+	}
+	for i := range out.Events {
+		event := &out.Events[i]
+		if !event.Readable {
+			event.StartsAt, event.Place, event.RespondBy = 0, "", 0
+		}
+		if event.Responses, err = collect(ctx, tx, `SELECT r.user_id, u.username, r.answer, r.guests FROM event_responses r JOIN users u ON u.id = r.user_id
+			WHERE r.topic_id = ? AND (? = 0 OR r.user_id = ?) ORDER BY u.username COLLATE NOCASE, u.id`, []any{event.TopicID, authorID, authorID}, func(rows *sql.Rows) (r ContributionResponse, err error) {
+			return r, rows.Scan(&r.MemberID, &r.Member, &r.Answer, &r.Guests)
+		}); err != nil {
+			return err
+		}
+	}
+	return nil
 }

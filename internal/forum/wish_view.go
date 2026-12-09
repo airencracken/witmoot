@@ -28,6 +28,9 @@ type wishModel struct {
 	topics                                              []Topic
 	posts                                               []Post
 	note                                                threadNote
+	poll                                                *topicPoll
+	event                                               *topicEvent
+	timezone                                            *time.Location
 	boardTitle, topicTitle                              string
 	boardIndex, topicIndex, topicPage, postPage, scroll int
 	more, loading                                       bool
@@ -49,6 +52,9 @@ type wishResult struct {
 	topics        []Topic
 	posts         []Post
 	note          threadNote
+	poll          *topicPoll
+	event         *topicEvent
+	timezone      *time.Location
 	title         string
 	audience      Audience
 	audienceLabel string
@@ -81,6 +87,15 @@ func (m wishModel) load() tea.Cmd {
 			result.audienceLabel = topic.AudienceLabel()
 			result.note, err = m.app.store.threadNote(ctx, topic, &user)
 			if err != nil {
+				result.err = err
+				return result
+			}
+			result.timezone = displayTimezone(user.Timezone)
+			if result.poll, err = m.app.store.poll(ctx, topic.ID, &user); err != nil {
+				result.err = err
+				return result
+			}
+			if result.event, err = m.app.store.event(ctx, topic.ID, &user); err != nil {
 				result.err = err
 				return result
 			}
@@ -172,6 +187,7 @@ func (m wishModel) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 			m.message = "This view is unavailable. Press Esc to go back."
 			m.posts, m.topics, m.boards = nil, nil, nil
 			m.note = threadNote{}
+			m.poll, m.event = nil, nil
 			m.topicTitle, m.boardTitle = "", ""
 			return m, nil
 		}
@@ -179,6 +195,7 @@ func (m wishModel) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 		switch {
 		case m.topicID != 0:
 			m.posts, m.topicTitle, m.note = msg.posts, msg.title, msg.note
+			m.poll, m.event, m.timezone = msg.poll, msg.event, msg.timezone
 		case m.boardID != 0:
 			m.topics, m.boardTitle = msg.topics, msg.title
 			m.topicIndex = min(m.topicIndex, max(0, len(m.topics)-1))
@@ -368,6 +385,9 @@ func (m wishModel) threadLines(width int) ([]string, int) {
 		}
 		lines = strings.Split(ansi.Hardwrap(text, width, true), "\n")
 	}
+	if extras := wishExtras(m.event, m.poll, m.timezone); extras != "" {
+		lines = append(lines, strings.Split(ansi.Hardwrap(extras, width, true), "\n")...)
+	}
 	target := 0
 	for _, post := range m.posts {
 		if post.ID == m.targetPost {
@@ -405,4 +425,63 @@ func wishSelection(selected bool, title string) string {
 		return "> " + title
 	}
 	return "  " + title
+}
+
+// wishExtras describes a conversation's event and poll as plain text. Voting
+// and answering stay in the browser, where the forms are.
+func wishExtras(event *topicEvent, poll *topicPoll, location *time.Location) string {
+	stamp := (Page{timezone: location}).Stamp // A nil location shows UTC.
+	var text strings.Builder
+	if event != nil {
+		text.WriteString("Who's coming: " + stamp(event.StartsAt))
+		if event.Place != "" {
+			text.WriteString(" at " + wishText(event.Place, false))
+		}
+		text.WriteString("\n" + event.Headcount() + "\n")
+		for _, group := range []struct {
+			label   string
+			answers []eventResponse
+		}{{"Coming", event.Yes}, {"Maybe", event.Maybe}, {"Not coming", event.No}} {
+			if len(group.answers) > 0 {
+				text.WriteString("  " + group.label + ": " + wishText(event.Names(group.answers), false) + "\n")
+			}
+		}
+		switch {
+		case event.Closed:
+			text.WriteString("Answers are closed.\n")
+		case event.RespondBy > 0:
+			text.WriteString("Respond by " + stamp(event.RespondBy) + " in the browser.\n")
+		default:
+			text.WriteString("Answer in the browser.\n")
+		}
+		text.WriteString("\n")
+	}
+	if poll != nil {
+		kind := "one answer"
+		if poll.Multiple {
+			kind = "any number of answers"
+		}
+		text.WriteString(fmt.Sprintf("Poll: %s (%s)\n", wishText(poll.Question, false), kind))
+		for _, choice := range poll.Choices {
+			votes := "votes"
+			if choice.Votes == 1 {
+				votes = "vote"
+			}
+			line := fmt.Sprintf("  %s: %d %s, %d%%", wishText(choice.Label, false), choice.Votes, votes, choice.Percent)
+			if len(choice.Voters) > 0 {
+				line += " (" + wishText(choice.VoterList(), false) + ")"
+			}
+			text.WriteString(line + "\n")
+		}
+		switch {
+		case poll.Closed:
+			text.WriteString("Poll closed. ")
+		case poll.ClosesAt > 0:
+			text.WriteString("Closes " + stamp(poll.ClosesAt) + ". Vote in the browser. ")
+		default:
+			text.WriteString("Vote in the browser. ")
+		}
+		text.WriteString("Votes are not anonymous.\n\n")
+	}
+	return text.String()
 }

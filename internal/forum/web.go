@@ -85,6 +85,8 @@ type Page struct {
 	ThreadNote      threadNote
 	Poll            *topicPoll
 	PollDraft       pollDraft
+	Event           *topicEvent
+	EventDraft      eventDraft
 	Bookmarks       []readingBookmark
 	Unread          []unreadConversation
 	ResumeURL       string
@@ -281,6 +283,9 @@ func New(store *Store, config Config) (*App, error) {
 	mux.HandleFunc("POST /boards/{id}/new", a.private(a.createTopic))
 	mux.HandleFunc("POST /topics/{id}/poll/vote", a.private(a.vote))
 	mux.HandleFunc("POST /topics/{id}/poll/close", a.private(a.closePoll))
+	mux.HandleFunc("GET /topics/{id}/poll/results", a.readable(a.pollResults))
+	mux.HandleFunc("POST /topics/{id}/event/respond", a.private(a.respondToEvent))
+	mux.HandleFunc("GET /topics/{id}/event/responses", a.readable(a.eventResponses))
 	mux.HandleFunc("GET /bookmarks", a.private(a.showBookmarks))
 	mux.HandleFunc("GET /recent/unread", a.private(a.unreadReplies))
 	mux.HandleFunc("POST /posts/{id}/bookmark", a.private(a.saveReadingPlace))
@@ -834,6 +839,11 @@ func (a *App) showTopic(w http.ResponseWriter, r *http.Request, status int, mess
 		a.serverError(w, r, err)
 		return
 	}
+	p.Event, err = a.store.event(r.Context(), topic.ID, state(r).User)
+	if err != nil {
+		a.serverError(w, r, err)
+		return
+	}
 	if reader := state(r).User; reader != nil {
 		post, err := a.store.readingProgress(r.Context(), reader, topic.ID)
 		switch {
@@ -906,10 +916,12 @@ func (a *App) createTopic(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	title, body := strings.TrimSpace(r.PostForm.Get("title")), strings.TrimSpace(r.PostForm.Get("body"))
-	draft := pollDraft{Question: r.PostForm.Get("poll_question"), Options: r.PostForm.Get("poll_choices")}
+	draft := pollDraft{Question: r.PostForm.Get("poll_question"), Options: r.PostForm.Get("poll_choices"),
+		Closes: r.PostForm.Get("poll_closes"), Multiple: r.PostForm.Get("poll_multiple") == "1"}
+	event := eventDraft{Starts: r.PostForm.Get("event_starts"), Place: r.PostForm.Get("event_place"), RespondBy: r.PostForm.Get("event_respond_by")}
 	renderDraft := func(status int, message string) {
 		a.render(w, r, status, Page{View: "compose", Title: "Start a conversation", Board: b, Error: message,
-			TitleInput: title, BodyInput: body, PollDraft: draft})
+			TitleInput: title, BodyInput: body, PollDraft: draft, EventDraft: event})
 	}
 	if r.PostForm.Get("load_images") == "1" {
 		renderDraft(200, "")
@@ -919,12 +931,19 @@ func (a *App) createTopic(w http.ResponseWriter, r *http.Request) {
 		renderDraft(422, message)
 		return
 	}
-	if len(r.PostForm["poll_question"]) > 1 || len(r.PostForm["poll_choices"]) > 1 {
-		renderDraft(422, "Provide one poll question and list of choices.")
+	for _, field := range []string{"poll_question", "poll_choices", "poll_closes", "poll_multiple", "event_starts", "event_place", "event_respond_by"} {
+		if len(r.PostForm[field]) > 1 {
+			renderDraft(422, "Fill in each poll and event field once.")
+			return
+		}
+	}
+	location, now := displayTimezone(state(r).User.Timezone), time.Now()
+	var extras topicExtras
+	if extras.Poll, err = parsePoll(draft, location, now); err != nil {
+		renderDraft(422, err.Error())
 		return
 	}
-	poll, err := parsePoll(draft)
-	if err != nil {
+	if extras.Event, err = parseEvent(event, location, now); err != nil {
 		renderDraft(422, err.Error())
 		return
 	}
@@ -942,7 +961,7 @@ func (a *App) createTopic(w http.ResponseWriter, r *http.Request) {
 		renderDraft(422, err.Error())
 		return
 	}
-	id, err := a.store.createTopic(r.Context(), b.ID, state(r).User.ID, title, body, audience, poll, images)
+	id, err := a.store.createTopic(r.Context(), b.ID, state(r).User.ID, title, body, audience, extras, images)
 	if err != nil {
 		cleanup()
 		if errors.Is(err, errAudienceChanged) || errors.Is(err, errPersonal) {

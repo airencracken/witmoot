@@ -319,10 +319,16 @@ func (s *Store) Posts(ctx context.Context, topicID int64, limit, offset int, rea
 }
 
 func (s *Store) CreateTopic(ctx context.Context, boardID, authorID int64, title, body string, audience Audience, images ...Attachment) (int64, error) {
-	return s.createTopic(ctx, boardID, authorID, title, body, audience, nil, images)
+	return s.createTopic(ctx, boardID, authorID, title, body, audience, topicExtras{}, images)
 }
 
-func (s *Store) createTopic(ctx context.Context, boardID, authorID int64, title, body string, audience Audience, poll *pollSpec, images []Attachment) (int64, error) {
+// topicExtras are the optional poll and event chosen when a conversation starts.
+type topicExtras struct {
+	Poll  *pollSpec
+	Event *eventSpec
+}
+
+func (s *Store) createTopic(ctx context.Context, boardID, authorID int64, title, body string, audience Audience, extras topicExtras, images []Attachment) (int64, error) {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return 0, err
@@ -355,7 +361,10 @@ func (s *Store) createTopic(ctx context.Context, boardID, authorID int64, title,
 	if err := attachImages(ctx, tx, postID, images); err != nil {
 		return 0, err
 	}
-	if err := addTopicPoll(ctx, tx, id, postID, poll); err != nil {
+	if err := addTopicPoll(ctx, tx, id, postID, extras.Poll); err != nil {
+		return 0, err
+	}
+	if err := addTopicEvent(ctx, tx, id, postID, extras.Event); err != nil {
 		return 0, err
 	}
 	return id, tx.Commit()

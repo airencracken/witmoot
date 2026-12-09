@@ -37,6 +37,8 @@ type exportManifest struct {
 	Boards     []exportBoard    `json:"boards"`
 	Topics     []exportTopic    `json:"topics"`
 	Posts      []exportPost     `json:"posts"`
+	Polls      []exportPoll     `json:"polls,omitempty"`
+	Events     []exportEvent    `json:"events,omitempty"`
 	Note       string           `json:"note"`
 	Members    []exportMember   `json:"members,omitempty"`
 	Policy     *CommunityPolicy `json:"policy,omitempty"`
@@ -94,6 +96,48 @@ type exportPost struct {
 	Removed     bool               `json:"removed,omitempty"`
 }
 
+// exportPoll records a poll. Choice positions start at 1. Votes are the
+// member's own in a member archive and everyone's in a community archive.
+type exportPoll struct {
+	TopicID    int64              `json:"topic_id"`
+	TopicTitle string             `json:"topic_title,omitempty"`
+	Question   string             `json:"question,omitempty"`
+	Multiple   bool               `json:"multiple_choice"`
+	Closed     bool               `json:"closed_early"`
+	ClosesAt   string             `json:"closes_at,omitempty"`
+	Choices    []exportPollChoice `json:"choices,omitempty"`
+	Votes      []exportVote       `json:"votes"`
+}
+
+type exportPollChoice struct {
+	Position int    `json:"position"`
+	Label    string `json:"label"`
+	Votes    int    `json:"votes"`
+}
+
+type exportVote struct {
+	MemberID int64  `json:"member_id"`
+	Member   string `json:"member"`
+	Choice   int    `json:"choice"`
+}
+
+// exportEvent records a "who's coming" event and its answers.
+type exportEvent struct {
+	TopicID    int64            `json:"topic_id"`
+	TopicTitle string           `json:"topic_title,omitempty"`
+	StartsAt   string           `json:"starts_at,omitempty"`
+	Place      string           `json:"place,omitempty"`
+	RespondBy  string           `json:"respond_by,omitempty"`
+	Responses  []exportResponse `json:"responses"`
+}
+
+type exportResponse struct {
+	MemberID int64  `json:"member_id"`
+	Member   string `json:"member"`
+	Answer   string `json:"answer"`
+	Guests   int    `json:"guests"`
+}
+
 type exportAttachment struct {
 	Name      string `json:"name"`
 	Rendition string `json:"rendition"`
@@ -116,6 +160,7 @@ const exportNote = "Your own posts only; other people's replies are not included
 	"Fetch your originals from your Imvault account export. " +
 	"Removed posts appear as placeholders, without their former text or image references. " +
 	"Boards and conversations you can no longer read are listed without their names. " +
+	"Polls and events you started or answered are included with your own votes and answers only. " +
 	"Passwords, sessions, and image connections are never included."
 
 // Exports are prepared in a private temporary file before successful headers.
@@ -186,7 +231,7 @@ func (a *App) handleExport(w http.ResponseWriter, r *http.Request, community boo
 	if community {
 		manifest.Format = "witmoot-community-export"
 		manifest.Policy = contributions.Policy
-		manifest.Note = "Every board and conversation, including private ones. Available shared previews are included; unavailable previews retain Imvault links. Passwords, sessions, account email addresses and image credentials are omitted."
+		manifest.Note = "Every board and conversation, including private ones, with every poll vote and event answer. Available shared previews are included; unavailable previews retain Imvault links. Passwords, sessions, account email addresses and image credentials are omitted."
 		manifest.Account.Email = ""
 		manifest.Members = contributions.Members
 	}
@@ -222,6 +267,8 @@ func (a *App) handleExport(w http.ResponseWriter, r *http.Request, community boo
 		}
 		manifest.Posts = append(manifest.Posts, post)
 	}
+
+	manifest.Polls, manifest.Events = exportExtras(contributions)
 
 	temp, err := os.CreateTemp("", "witmoot-export-*.zip")
 	if err != nil {
@@ -351,4 +398,39 @@ func writeJSONEntry(archive *zip.Writer, name string, payload any) error {
 	encoder := json.NewEncoder(entry)
 	encoder.SetIndent("", "  ")
 	return encoder.Encode(payload)
+}
+
+func exportStamp(unix int64) string {
+	if unix <= 0 {
+		return ""
+	}
+	return time.Unix(unix, 0).UTC().Format(time.RFC3339)
+}
+
+// exportExtras converts polls and events for the manifest. Vote counts cover
+// the ballots in this archive, so a member archive counts only their own.
+func exportExtras(c Contributions) ([]exportPoll, []exportEvent) {
+	var polls []exportPoll
+	for _, p := range c.Polls {
+		poll := exportPoll{TopicID: p.TopicID, TopicTitle: p.TopicTitle, Question: p.Question, Multiple: p.Multiple, Closed: p.Closed, ClosesAt: exportStamp(p.ClosesAt), Votes: []exportVote{}}
+		for i, label := range p.Choices {
+			poll.Choices = append(poll.Choices, exportPollChoice{Position: i + 1, Label: label})
+		}
+		for _, v := range p.Votes {
+			poll.Votes = append(poll.Votes, exportVote(v))
+			if v.Choice >= 1 && v.Choice <= len(poll.Choices) {
+				poll.Choices[v.Choice-1].Votes++
+			}
+		}
+		polls = append(polls, poll)
+	}
+	var events []exportEvent
+	for _, e := range c.Events {
+		event := exportEvent{TopicID: e.TopicID, TopicTitle: e.TopicTitle, StartsAt: exportStamp(e.StartsAt), Place: e.Place, RespondBy: exportStamp(e.RespondBy), Responses: []exportResponse{}}
+		for _, r := range e.Responses {
+			event.Responses = append(event.Responses, exportResponse(r))
+		}
+		events = append(events, event)
+	}
+	return polls, events
 }

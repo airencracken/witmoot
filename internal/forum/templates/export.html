@@ -69,6 +69,31 @@
 {{else}}
 <p>{{if eq .Manifest.Format "witmoot-community-export"}}There are no conversations in this community yet.{{else}}You have not posted anything yet. When you do, it will appear here.{{end}}</p>
 {{end}}
+{{if .Manifest.Events}}
+<section class="topic">
+	<h2>Who's coming</h2>
+	{{range .Manifest.Events}}
+	<article class="post">
+		<h3>{{if .TopicTitle}}{{.TopicTitle}}{{else}}A conversation you can no longer read{{end}}</h3>
+		{{if .StartsAt}}<p class="meta">{{$.Stamp .StartsAt}}{{if .Place}} at {{.Place}}{{end}}{{if .RespondBy}} · respond by {{$.Stamp .RespondBy}}{{end}}</p>{{end}}
+		<ul>{{range .Responses}}<li>{{.Member}}: {{if eq .Answer "yes"}}Yes{{if .Guests}} (+{{.Guests}}){{end}}{{else if eq .Answer "maybe"}}Maybe{{else}}No{{end}}</li>{{else}}<li>No answers</li>{{end}}</ul>
+	</article>
+	{{end}}
+</section>
+{{end}}
+{{if .Manifest.Polls}}
+<section class="topic">
+	<h2>Polls</h2>
+	{{range .Manifest.Polls}}
+	<article class="post">
+		<h3>{{if .Question}}{{.Question}}{{else}}A poll you can no longer read{{end}}</h3>
+		<p class="meta">{{if .TopicTitle}}{{.TopicTitle}} · {{end}}{{if .Multiple}}Any number of answers{{else}}One answer{{end}}{{if .Closed}} · closed early{{else if .ClosesAt}} · closes {{$.Stamp .ClosesAt}}{{end}}</p>
+		{{if .Choices}}<ol>{{range .Choices}}<li>{{.Label}} · {{.Votes}} {{if eq .Votes 1}}vote{{else}}votes{{end}} in this archive</li>{{end}}</ol>{{end}}
+		<ul>{{range .Votes}}<li>{{.Member}} chose answer {{.Choice}}</li>{{else}}<li>No votes</li>{{end}}</ul>
+	</article>
+	{{end}}
+</section>
+{{end}}
 <footer>Exported from {{.Manifest.Site.Name}}{{if .Manifest.Site.SourceURL}} · <a href="{{.Manifest.Site.SourceURL}}">source</a>{{end}}</footer>
 </body>
 </html>{{end}}

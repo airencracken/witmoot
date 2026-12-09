@@ -43,6 +43,7 @@ func TestRestoreRehearsalMigratesAndRequiresConnectionKey(t *testing.T) {
 		t.Fatal(err)
 	}
 	if _, err := old.Exec(`DROP TRIGGER forget_deleted_member_polls; DROP TRIGGER remove_poll_with_opening_post;
+DROP TRIGGER single_choice_poll_votes; DROP TABLE event_responses; DROP TABLE topic_events;
 DROP TABLE poll_votes; DROP TABLE poll_choices; DROP TABLE topic_polls; PRAGMA user_version=25`); err != nil {
 		t.Fatal(err)
 	}
