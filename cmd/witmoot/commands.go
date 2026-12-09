@@ -32,6 +32,7 @@ Commands:
   list-users     List accounts with their roles and email addresses.
   admin          Manage accounts interactively (needs a terminal).
   migrate        Back up and migrate the database with the server stopped.
+  rehearse-restore Check a backup and migrate a disposable copy.
   proxy-config   Print a Caddy, nginx, or Apache HTTPS site configuration.
   version        Print the build version (also --version).
   help [COMMAND] Show help for a command (COMMAND --help works too).
@@ -99,6 +100,8 @@ func runCommand(args []string, stdin io.Reader, stdout io.Writer) error {
 		return setPassword(args[1:], stdin, stdout)
 	case "reset-link":
 		return resetLink(args[1:], stdout)
+	case "rehearse-restore":
+		return rehearseRestore(args[1:], stdout)
 	case "migrate":
 		return migrateDatabase(args[1:], stdout)
 	case "list-users":

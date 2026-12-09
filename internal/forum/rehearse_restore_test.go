@@ -1,0 +1,72 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package forum
+
+import (
+	"bytes"
+	"database/sql"
+	"fmt"
+	"os"
+	"path/filepath"
+	"testing"
+)
+
+func TestRestoreRehearsalMigratesAndRequiresConnectionKey(t *testing.T) {
+	s := testStore(t)
+	ctx := t.Context()
+	user := testMember(t, s, "rory")
+	if _, err := s.CreateTopic(ctx, 1, user, "A private thread", "A private post.", AudienceMembers); err != nil {
+		t.Fatal(err)
+	}
+	data := t.TempDir()
+	key := bytes.Repeat([]byte{42}, 32)
+	server := "https://images.example.org"
+	cipher, err := imageCipher(key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	nonce := make([]byte, cipher.NonceSize())
+	sealed := cipher.Seal(nonce, nonce, []byte("test-token"), []byte(fmt.Sprintf("%d:%s", user, server)))
+	if err := s.ConnectImages(ctx, user, Connection{Server: server, Username: "rory", Token: sealed}); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(data, "imvault.key"), key, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	dest := filepath.Join(t.TempDir(), "snapshot")
+	if err := s.AutomaticSnapshot(ctx, data, dest, 20<<20); err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(dest, "witmoot.db")
+	old, err := sql.Open("sqlite", path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := old.Exec(`DROP TRIGGER forget_deleted_member_polls; DROP TRIGGER remove_poll_with_opening_post;
+DROP TABLE poll_votes; DROP TABLE poll_choices; DROP TABLE topic_polls; PRAGMA user_version=25`); err != nil {
+		t.Fatal(err)
+	}
+	if err := old.Close(); err != nil {
+		t.Fatal(err)
+	}
+	original, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	scratch := t.TempDir()
+	if err := RehearseRestore(ctx, path, scratch, 20<<20); err != nil {
+		t.Fatal(err)
+	}
+	if after, err := os.ReadFile(path); err != nil || !bytes.Equal(original, after) {
+		t.Fatal("original snapshot changed", err)
+	}
+	if err := os.Remove(filepath.Join(dest, "imvault.key")); err != nil {
+		t.Fatal(err)
+	}
+	if err := RehearseRestore(ctx, path, scratch, 20<<20); err == nil {
+		t.Fatal("accepted a snapshot with unreadable encrypted connections")
+	}
+	if files, err := os.ReadDir(scratch); err != nil || len(files) != 0 {
+		t.Fatal("scratch directory retained sensitive data", files, err)
+	}
+}

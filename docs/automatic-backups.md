@@ -52,19 +52,18 @@ The snapshot holds a consistent copy of the SQLite database and `imvault.key`
 when present, so members' Imvault connections survive a restore. A missing or
 wrong `imvault.key` makes the backup fail.
 
-To test a backup, compare the archive's `sha256sum` with the hash in
-`manifest.json`, then extract it into a new private directory:
+To test an automatic backup, use the Comfylib rehearsal command. For an
+unpacked database backup, use the native command and keep its `imvault.key`
+beside the snapshot if members have Imvault connections.
 
 ```sh
-umask 077
-mkdir /private/restore-drill
-tar -xf /private/backups/SNAPSHOT/snapshot.tar.zst -C /private/restore-drill
+comfy-rehearse-restore --app witmoot --backup /private/backups/SNAPSHOT
+witmoot rehearse-restore --input /private/witmoot-backup/witmoot.db
 ```
 
-Use `snapshot.tar.gz` for gzip copies. Extracting zstd copies needs zstd.
-Extract only backups you made, and never over a running data directory.
-Point the matching binary at the extracted directory with `WITMOOT_DATA_DIR`
-and an unused loopback port.
+The rehearsal applies migrations to a private temporary copy, verifies the
+database and checks that saved Imvault connections can be decrypted. It leaves
+your service and original backup alone.
 
 To recover for real, stop the service first. Keep the service account's
 ownership and private permissions when you replace its data directory. Images

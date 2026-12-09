@@ -27,16 +27,17 @@ import (
 
 // commandSummary describes each command for its --help output.
 var commandSummary = map[string]string{
-	"setup":        "Show the private key and address for setting up the first owner in a browser.",
-	"version":      "Print the build version.",
-	"migrate":      "Back up and migrate the database. Stop the server first.",
-	"sandbox":      "Start the server inside Bubblewrap, as the service user.\nThe data directory must exist; see docs/sandbox.md.",
-	"serve":        "Start the HTTP server. See witmoot --help for settings.",
-	"create-owner": "Create a new owner. Existing accounts are left unchanged.\nType the password at a hidden prompt or pass it on stdin.",
-	"set-password": "Replace an account's password and sign it out everywhere.\nUse this when someone cannot use a reset link.",
-	"reset-link":   "Print a single-use link an account can open to choose a new password.\nThe link expires after " + forum.HumanDuration(forum.ResetLinkTTL) + " unless you set --expires, and is shown once.",
-	"list-users":   "List accounts with their roles and email addresses.",
-	"admin":        "Manage accounts interactively: browse members, create owners, issue or\ncancel reset links, and set passwords. Needs a terminal; scripts can use\nset-password, reset-link, and list-users.",
+	"rehearse-restore": "Restore, migrate and verify a backup in a disposable local directory.",
+	"setup":            "Show the private key and address for setting up the first owner in a browser.",
+	"version":          "Print the build version.",
+	"migrate":          "Back up and migrate the database. Stop the server first.",
+	"sandbox":          "Start the server inside Bubblewrap, as the service user.\nThe data directory must exist; see docs/sandbox.md.",
+	"serve":            "Start the HTTP server. See witmoot --help for settings.",
+	"create-owner":     "Create a new owner. Existing accounts are left unchanged.\nType the password at a hidden prompt or pass it on stdin.",
+	"set-password":     "Replace an account's password and sign it out everywhere.\nUse this when someone cannot use a reset link.",
+	"reset-link":       "Print a single-use link an account can open to choose a new password.\nThe link expires after " + forum.HumanDuration(forum.ResetLinkTTL) + " unless you set --expires, and is shown once.",
+	"list-users":       "List accounts with their roles and email addresses.",
+	"admin":            "Manage accounts interactively: browse members, create owners, issue or\ncancel reset links, and set passwords. Needs a terminal; scripts can use\nset-password, reset-link, and list-users.",
 }
 
 // instanceSettings are the service settings reset links and mail depend on.

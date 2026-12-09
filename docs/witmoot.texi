@@ -14,6 +14,7 @@ Read and participate in your boards from the web or SSH.
 
 @menu
 * Start the service::
+* Restore rehearsal::
 * SSH::
 @end menu
 
@@ -30,6 +31,18 @@ witmoot set-password --username alice
 
 The password command prompts for a new local account password without echoing it.
 
+
+@node Restore rehearsal
+@chapter Restore rehearsal
+
+@example
+witmoot rehearse-restore --input SNAPSHOT_DB
+@end example
+
+Keep @file{imvault.key} beside the snapshot if it contains Imvault connections.
+Witmoot applies migrations, checks the database and its connections, and removes
+the temporary copy. Use @option{--scratch-dir DIRECTORY} to choose where that
+copy goes.
 
 @node SSH
 @chapter SSH
