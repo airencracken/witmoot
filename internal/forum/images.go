@@ -42,9 +42,13 @@ func (a *App) connectImages(w http.ResponseWriter, r *http.Request) {
 		a.render(w, r, 422, Page{View: "image-account", Title: "Your Imvault connection", Error: "Enter a valid Imvault API key."})
 		return
 	}
-	name, err := a.vault.Me(r.Context(), token)
+	name, err := a.vault.Connect(r.Context(), token)
 	if err != nil {
-		a.render(w, r, 422, Page{View: "image-account", Title: "Your Imvault connection", Error: "That key could not connect to Imvault. Check the key and try again."})
+		message := "That key could not connect to Imvault. Check the key and try again."
+		if problem, ok := imvault.ScopeProblem(err); ok {
+			message = problem
+		}
+		a.render(w, r, 422, Page{View: "image-account", Title: "Your Imvault connection", Error: message})
 		return
 	}
 	encrypted, err := a.encryptImageToken(state(r).User.ID, token)
@@ -117,7 +121,7 @@ func (a *App) decorateImages(r *http.Request, p *Page) {
 	p.LibraryLoaded = true
 	p.Library, p.LibraryMore, err = a.vault.List(r.Context(), token, p.Query, 0)
 	if err != nil {
-		p.ImageError = imvault.ErrUnavailable.Error()
+		p.ImageError = vaultProblem(err)
 	}
 	p.CarriedImages = nil
 	carryImageSelection(p, r.PostForm["image_ids"])
@@ -162,7 +166,7 @@ func (a *App) library(w http.ResponseWriter, r *http.Request) {
 	files, more, err := a.vault.List(r.Context(), token, query, offset)
 	p := Page{View: "library", Title: "Your Imvault library", Library: files, LibraryMore: more, LibraryLoaded: true, LibraryOffset: offset, Query: query, ImageServer: a.vault.Base}
 	if err != nil {
-		p.ImageError = imvault.ErrUnavailable.Error()
+		p.ImageError = vaultProblem(err)
 	}
 	if r.Header.Get("HX-Request") == "true" && r.Header.Get("HX-Target") == "image-library" {
 		p.LibraryPicking = true
@@ -273,7 +277,7 @@ func (a *App) prepareImages(r *http.Request) ([]Attachment, func(), error) {
 		defer cancel()
 		for _, id := range created {
 			if err := a.vault.Delete(ctx, token, id); err != nil {
-				slog.Error("could not remove unattached imvault upload", "image_id", id)
+				slog.Error("could not remove unattached imvault upload", "image_id", id, "reason", vaultProblem(err))
 			}
 		}
 	}
@@ -294,6 +298,9 @@ func (a *App) prepareImages(r *http.Request) ([]Attachment, func(), error) {
 			return nil, cleanup, userError("Connect your Imvault account to choose images.")
 		}
 		f, err := a.vault.File(r.Context(), token, id)
+		if problem, ok := imvault.ScopeProblem(err); ok {
+			return nil, cleanup, userError(problem)
+		}
 		if err != nil {
 			return nil, cleanup, userError("One of the chosen images is no longer in your Imvault library.")
 		}
@@ -315,6 +322,9 @@ func (a *App) prepareImages(r *http.Request) ([]Attachment, func(), error) {
 			return nil, cleanup, userError("That image is not public. Connect the Imvault account that owns it.")
 		}
 		f, err := a.vault.File(r.Context(), token, id)
+		if problem, ok := imvault.ScopeProblem(err); ok {
+			return nil, cleanup, userError(problem)
+		}
 		if err != nil {
 			return nil, cleanup, userError("That image is not public or in your connected Imvault library.")
 		}
@@ -350,8 +360,21 @@ func (a *App) prepareImages(r *http.Request) ([]Attachment, func(), error) {
 
 // uploadProblem explains a refused upload to the member who sent it.
 func uploadProblem(err error) error {
+	if problem, ok := imvault.ScopeProblem(err); ok {
+		return userError(problem)
+	}
 	if errors.Is(err, imvault.ErrUnavailable) {
 		return userError(imvault.ErrUnavailable.Error())
 	}
 	return userError("Choose JPEG, PNG, WebP, or GIF images up to " + ui.Size(imvault.MaxImageBytes) + " each.")
+}
+
+// vaultProblem is the sentence to show a member when an Imvault call fails:
+// what the key lacks when Imvault refused it for a missing scope, and the
+// general unavailable message otherwise.
+func vaultProblem(err error) string {
+	if problem, ok := imvault.ScopeProblem(err); ok {
+		return problem
+	}
+	return imvault.ErrUnavailable.Error()
 }

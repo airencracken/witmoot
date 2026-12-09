@@ -77,6 +77,10 @@ func (c *Client) StreamImage(ctx context.Context, token, id, rendition string) (
 	if err != nil {
 		return nil, "", err
 	}
+	if refusal, ok := refusedScope(resp); ok {
+		closeBody(resp)
+		return nil, "", refusal
+	}
 	if resp.StatusCode != 200 || resp.ContentLength > MaxImageBytes {
 		closeBody(resp)
 		return nil, "", ErrUnavailable

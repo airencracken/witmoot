@@ -26,3 +26,13 @@ and multiple answers, keeping existing votes, and adds tables for events and
 answers. Startup saves a pre-migration snapshot as usual. Keep a verified
 backup before upgrading; going back to an older binary requires restoring the
 matching pre-upgrade database.
+
+## Imvault key permissions
+
+Imvault API keys now carry permissions. When you connect a key, Witmoot checks
+it holds Read, Upload and Change, and refuses one that does not with a
+sentence naming what is missing and why Witmoot needs it. Keys from an Imvault
+release before permissions existed connect as before. If Imvault later
+refuses a connected key for a missing permission, the library, post or avatar
+step says which permission the key lacks instead of a general failure. See
+[images at the table](../imvault.md).

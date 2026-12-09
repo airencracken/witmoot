@@ -286,5 +286,85 @@
     "after": "if name, ok := view, view != \"\"; ok {",
     "package": "./internal/forum",
     "run": "^TestPageTemplatesCoverEveryViewAndRejectOthers$"
+  },
+  {
+    "name": "connecting refuses an Imvault key missing a scope Witmoot needs",
+    "file": "internal/imvault/scopes.go",
+    "before": "\t\tif !held[scope] {",
+    "after": "\t\tif false && !held[scope] {",
+    "package": "./internal/imvault",
+    "run": "^TestConnectRefusesKeysMissingScopes$"
+  },
+  {
+    "name": "an Imvault older than scopes still connects",
+    "file": "internal/imvault/scopes.go",
+    "before": "\tif raw.Scopes == nil {\n\t\treturn account, nil",
+    "after": "\tif raw.Scopes == nil {\n\t\treturn Account{}, ErrUnavailable",
+    "package": "./internal/imvault",
+    "run": "^TestConnectAcceptsImvaultWithoutScopes$"
+  },
+  {
+    "name": "a scope list of the wrong type is refused",
+    "file": "internal/imvault/scopes.go",
+    "before": "if err := json.Unmarshal(raw.Scopes, &scopes); err != nil || len(scopes) > maxReportedScopes {",
+    "after": "if err := json.Unmarshal(raw.Scopes, &scopes); err != nil && false {",
+    "package": "./internal/imvault",
+    "run": "^TestConnectRefusesMalformedAccounts$"
+  },
+  {
+    "name": "Imvault replies over 1 MiB are refused",
+    "file": "internal/imvault/client.go",
+    "before": "if err != nil || len(data) > 1<<20 {\n\t\treturn nil, ErrUnavailable",
+    "after": "if err != nil {\n\t\treturn nil, ErrUnavailable",
+    "package": "./internal/imvault",
+    "run": "^TestConnectRefusesOversizedReply$"
+  },
+  {
+    "name": "only insufficient_scope challenges are scope refusals",
+    "file": "internal/imvault/scopes.go",
+    "before": "if !ok || params[\"error\"] != \"insufficient_scope\" {",
+    "after": "if !ok {",
+    "package": "./internal/imvault",
+    "run": "^TestOnlyInsufficientScopeChallengesAreScopeRefusals$"
+  },
+  {
+    "name": "repeated challenge parameters are refused",
+    "file": "internal/imvault/scopes.go",
+    "before": "if _, repeated := params[name]; repeated {",
+    "after": "if _, repeated := params[name]; repeated && false {",
+    "package": "./internal/imvault",
+    "run": "^TestBearerChallengeParsing$"
+  },
+  {
+    "name": "an upload refused for scope is reported as a scope refusal",
+    "file": "internal/imvault/client.go",
+    "before": "\tif refusal, ok := refusedScope(resp); ok {\n\t\treturn File{}, refusal",
+    "after": "\tif refusal, ok := refusedScope(resp); ok && false {\n\t\treturn File{}, refusal",
+    "package": "./internal/imvault",
+    "run": "^TestScopeRefusalMidOperation$"
+  },
+  {
+    "name": "the connect page names the scopes a key lacks",
+    "file": "internal/forum/images.go",
+    "before": "\t\tif problem, ok := imvault.ScopeProblem(err); ok {\n\t\t\tmessage = problem",
+    "after": "\t\tif problem, ok := imvault.ScopeProblem(err); ok && false {\n\t\t\tmessage = problem",
+    "package": "./internal/forum",
+    "run": "^TestImvaultKeyScopesAtConnect$"
+  },
+  {
+    "name": "an upload scope refusal is explained to the poster",
+    "file": "internal/forum/images.go",
+    "before": "func uploadProblem(err error) error {\n\tif problem, ok := imvault.ScopeProblem(err); ok {",
+    "after": "func uploadProblem(err error) error {\n\tif problem, ok := imvault.ScopeProblem(err); ok && false {",
+    "package": "./internal/forum",
+    "run": "^TestImvaultScopeRefusalDuringPost$"
+  },
+  {
+    "name": "a library scope refusal is explained",
+    "file": "internal/forum/images.go",
+    "before": "func vaultProblem(err error) string {\n\tif problem, ok := imvault.ScopeProblem(err); ok {",
+    "after": "func vaultProblem(err error) string {\n\tif problem, ok := imvault.ScopeProblem(err); ok && false {",
+    "package": "./internal/forum",
+    "run": "^TestImvaultScopeRefusalLoadingLibrary$"
   }
 ]

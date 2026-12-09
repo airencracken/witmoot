@@ -269,7 +269,7 @@ func (a *App) avatarLibrary(w http.ResponseWriter, r *http.Request) {
 	files, more, err := a.vault.List(r.Context(), token, query, offset)
 	p := Page{View: "avatar-library", Title: "Choose an avatar", Library: files, LibraryMore: more, LibraryLoaded: true, LibraryOffset: offset, Query: query, ImageServer: a.vault.Base}
 	if err != nil {
-		p.ImageError = imvault.ErrUnavailable.Error()
+		p.ImageError = vaultProblem(err)
 	}
 	a.render(w, r, 200, p)
 }
@@ -293,11 +293,19 @@ func (a *App) importAvatar(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	file, err := a.vault.File(r.Context(), token, id)
+	if problem, ok := imvault.ScopeProblem(err); ok {
+		a.fail(w, r, 403, problem)
+		return
+	}
 	if err != nil {
 		a.fail(w, r, 422, "That image is not in your Imvault library.")
 		return
 	}
 	data, _, err := a.vault.Image(r.Context(), token, file.ID, file.Rendition())
+	if problem, ok := imvault.ScopeProblem(err); ok {
+		a.fail(w, r, 403, problem)
+		return
+	}
 	if err != nil {
 		a.fail(w, r, 502, "That image could not be fetched from Imvault right now.")
 		return

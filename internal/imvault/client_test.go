@@ -118,7 +118,7 @@ func TestAccountLibraryAndPrivateUploadContract(t *testing.T) {
 			t.Fatalf("unexpected request %s", r.URL)
 		}
 	})
-	if name, err := c.Me(ctx, "test-key"); err != nil || name != "alex" {
+	if name, err := c.Connect(ctx, "test-key"); err != nil || name != "alex" {
 		t.Fatalf("me: %s %v", name, err)
 	}
 	if files, more, err := c.List(ctx, "test-key", "tea & cake", 12); err != nil || !more || len(files) != 1 {

@@ -8,12 +8,20 @@ conversations work without it.
 1. Run an Imvault instance the Witmoot server can reach.
 2. Set `WITMOOT_IMVAULT_URL` to its base URL and restart Witmoot. Use HTTPS
    across any network you do not control.
-3. In Imvault, create an API key under **Settings → API keys**.
+3. In Imvault, create an API key under **Settings → API keys** with the
+   **Read**, **Upload** and **Change** permissions.
 4. In Witmoot, open **Account → Images**, paste the key, and choose
    **Connect Imvault**.
 
 Each member connects their own account, and Witmoot acts with that key's
-permissions. Use an ordinary Imvault account unless you mean to grant admin
+permissions. Witmoot needs all three: **Read** to show your library and attach
+your images, **Upload** to add the images you attach to posts, and **Change**
+to remove an upload when its post is not saved. When you connect, Witmoot asks
+Imvault what the key may do and refuses a key that lacks any of them, naming
+what is missing. Keys from an Imvault release before permissions existed can
+do everything and connect as before. If a connected key later loses a
+permission, the step that needs it says which one; connect a key with all
+three to fix it. Use an ordinary Imvault account unless you mean to grant admin
 access. Members cannot point their key at any server other than the one the
 owner configured.
 
@@ -121,8 +129,9 @@ posts still work.
 
 If a post fails after an upload, Witmoot deletes the files it just uploaded
 for it. It never deletes library images or pasted links. A crash or network
-failure can still leave an unattached private file in Imvault. Witmoot logs
-failed cleanups with their file IDs.
+failure can still leave an unattached private file in Imvault, and so can a
+key without **Change**. Witmoot logs failed cleanups with their file IDs and
+the reason.
 
 For album links and drafts from Imvault, see
 [bring a link to the conversation](discussion-references.md).

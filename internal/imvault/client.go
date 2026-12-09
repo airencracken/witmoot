@@ -92,25 +92,64 @@ func (c *Client) json(ctx context.Context, path, token string, target any) error
 		return err
 	}
 	defer closeBody(resp)
-	if resp.StatusCode != 200 {
-		return ErrUnavailable
+	data, err := c.body(resp)
+	if err != nil {
+		return err
 	}
-	data, err := io.ReadAll(io.LimitReader(resp.Body, (1<<20)+1))
-	if err != nil || len(data) > 1<<20 || json.Unmarshal(data, target) != nil {
+	if json.Unmarshal(data, target) != nil {
 		return ErrUnavailable
 	}
 	return nil
 }
 
-func (c *Client) Me(ctx context.Context, token string) (string, error) {
-	var account struct {
-		Username string `json:"username"`
+// body reads a bounded 200 response. A scope refusal is a *ScopeError; any
+// other status, or a reply over 1 MiB, is ErrUnavailable.
+func (c *Client) body(resp *http.Response) ([]byte, error) {
+	if refusal, ok := refusedScope(resp); ok {
+		return nil, refusal
 	}
-	if err := c.json(ctx, "/api/v1/me", token, &account); err != nil {
+	if resp.StatusCode != 200 {
+		return nil, ErrUnavailable
+	}
+	data, err := io.ReadAll(io.LimitReader(resp.Body, (1<<20)+1))
+	if err != nil || len(data) > 1<<20 {
+		return nil, ErrUnavailable
+	}
+	return data, nil
+}
+
+// Me returns the key's owner and, from an Imvault that reports them, the
+// key's scopes. It does not judge the scopes; see Connect.
+func (c *Client) Me(ctx context.Context, token string) (Account, error) {
+	resp, err := c.request(ctx, "GET", "/api/v1/me", token, "", nil)
+	if err != nil {
+		return Account{}, err
+	}
+	defer closeBody(resp)
+	data, err := c.body(resp)
+	if err != nil {
+		return Account{}, err
+	}
+	return decodeAccount(data)
+}
+
+// Connect checks a key a member is connecting and returns its owner's
+// username. A key that reports scopes must hold every one in RequiredScopes,
+// or Connect returns a *MissingScopesError; a key from an Imvault older than
+// scopes can do everything and is accepted.
+func (c *Client) Connect(ctx context.Context, token string) (string, error) {
+	account, err := c.Me(ctx, token)
+	var refused *ScopeError
+	if errors.As(err, &refused) && refused.Scope != "" {
+		// Imvault answers /me only for a key holding read, so this key lacks
+		// at least that; whatever else it lacks, the advice is the same.
+		return "", &MissingScopesError{Missing: []string{refused.Scope}}
+	}
+	if err != nil {
 		return "", err
 	}
-	if account.Username == "" {
-		return "", ErrUnavailable
+	if missing := account.Missing(); len(missing) > 0 {
+		return "", &MissingScopesError{Missing: missing}
 	}
 	return account.Username, nil
 }
@@ -220,6 +259,9 @@ func (c *Client) Upload(ctx context.Context, token, name string, data []byte) (F
 		return File{}, err
 	}
 	defer closeBody(resp)
+	if refusal, ok := refusedScope(resp); ok {
+		return File{}, refusal
+	}
 	var response struct {
 		Files  []File   `json:"files"`
 		Errors []string `json:"errors"`
@@ -253,6 +295,9 @@ func (c *Client) Delete(ctx context.Context, token, id string) error {
 		return err
 	}
 	defer closeBody(resp)
+	if refusal, ok := refusedScope(resp); ok {
+		return refusal
+	}
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		return ErrUnavailable
 	}

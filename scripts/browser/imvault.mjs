@@ -75,12 +75,26 @@ try {
 	await act(vaultPage.getByLabel('Password', { exact: true }), 'fill', password);
 	await act(vaultPage.getByRole('button', { name: 'Sign in', exact: true }), 'click');
 	await vaultPage.waitForURL(vaultURL + '/gallery');
-	await vaultPage.goto(vaultURL + '/settings/api-keys');
-	await act(vaultPage.getByLabel('Label', { exact: true }), 'fill', 'Witmoot integration test');
-	await act(vaultPage.getByRole('button', { name: 'Create key' }), 'click');
-	await vaultPage.locator('.key-reveal').waitFor();
-	const key = await vaultPage.locator('.key-reveal').inputValue();
-	assert.ok(key.length > 20, 'imvault did not issue an API key');
+	// An Imvault with key permissions asks for them when creating a key; one
+	// without them issues full-access keys. scopes null ticks every box.
+	let scopedVault = false;
+	async function createKey(label, scopes) {
+		await vaultPage.goto(vaultURL + '/settings/api-keys');
+		await act(vaultPage.getByLabel('Label', { exact: true }), 'fill', label);
+		const boxes = vaultPage.locator('input[name=scopes]');
+		scopedVault = (await boxes.count()) > 0;
+		for (const box of await boxes.all()) {
+			const wanted = scopes === null || scopes.includes(await box.getAttribute('value'));
+			if (wanted !== await box.isChecked()) await box.setChecked(wanted);
+		}
+		await act(vaultPage.getByRole('button', { name: 'Create key' }), 'click');
+		await vaultPage.locator('.key-reveal').waitFor();
+		const issued = await vaultPage.locator('.key-reveal').inputValue();
+		assert.ok(issued.length > 20, 'imvault did not issue an API key');
+		return issued;
+	}
+	const key = await createKey('Witmoot integration test', null);
+	const readOnlyKey = scopedVault ? await createKey('Read-only key', ['read']) : '';
 	const auth = { Authorization: `Bearer ${key}` };
 	// A real project PNG exercises multipart ingest and imvault's preview processing.
 	const png = await readFile(join(root, 'internal/forum/static/moot-knight.png'));
@@ -108,6 +122,13 @@ try {
 		await page.waitForURL(origin + '/');
 		assert.equal(await page.locator('.mascot').evaluate(img => img.complete && img.naturalWidth > 0), true);
 		await act(page.getByRole('link', { name: 'Images', exact: true }), 'click');
+		if (readOnlyKey) {
+			// Witmoot asks Imvault what the key may do and refuses one it cannot use fully.
+			await act(page.getByLabel('Imvault API key', { exact: true }), 'fill', readOnlyKey);
+			await act(page.getByRole('button', { name: 'Connect Imvault', exact: true }), 'click');
+			await page.getByText('This Imvault key is missing the Upload and Change permissions.', { exact: false }).waitFor();
+			assert.equal((await page.content()).includes(readOnlyKey), false, 'API key leaked in HTML');
+		}
 		await act(page.getByLabel('Imvault API key', { exact: true }), 'fill', key);
 		await act(page.getByRole('button', { name: 'Connect Imvault', exact: true }), 'click');
 		await page.waitForURL(origin + '/account/imvault?saved=1');
