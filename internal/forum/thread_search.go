@@ -11,8 +11,9 @@ import (
 	"unicode/utf8"
 )
 
-func (s *Store) threadMatches(ctx context.Context, reader *User, topicID int64, query string, limit, offset int) ([]Post, bool, error) {
-	rows, err := s.db.QueryContext(ctx, visibleTopics+`, matches AS MATERIALIZED (
+// threadMatchesQuery takes the reader, the search text, the conversation,
+// then the page limit and offset.
+const threadMatchesQuery = visibleTopics + `, matches AS MATERIALIZED (
  SELECT p.id,p.topic_id,p.author_id,p.created_at,p.body,instr(lower(p.body),lower(?)) AS found
  FROM posts p JOIN visible_topics t ON t.id=p.topic_id
  WHERE p.topic_id=? AND p.removed=0 AND found>0 ORDER BY p.id LIMIT ? OFFSET ?
@@ -21,7 +22,10 @@ SELECT p.id,p.topic_id,CASE WHEN u.deleted THEN 'Former member' ELSE u.username 
  CASE WHEN found>61 THEN '…' ELSE '' END || substr(p.body,max(1,found-60),220) ||
  CASE WHEN length(p.body)>max(1,found-60)+219 THEN '…' ELSE '' END,
  (SELECT count(*) FROM posts prior WHERE prior.topic_id=p.topic_id AND prior.id<=p.id)
-FROM matches p JOIN users u ON u.id=p.author_id ORDER BY p.id`, append(readerArgs(reader), query, topicID, limit+1, offset)...)
+FROM matches p JOIN users u ON u.id=p.author_id ORDER BY p.id`
+
+func (s *Store) threadMatches(ctx context.Context, reader *User, topicID int64, query string, limit, offset int) ([]Post, bool, error) {
+	rows, err := s.db.QueryContext(ctx, threadMatchesQuery, append(readerArgs(reader), query, topicID, limit+1, offset)...)
 	if err != nil {
 		return nil, false, err
 	}

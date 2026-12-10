@@ -726,8 +726,14 @@ func (a *App) home(w http.ResponseWriter, r *http.Request) {
 		a.serverError(w, r, err)
 		return
 	}
-	stats, err := a.store.Stats(r.Context(), state(r).User)
-	if err != nil {
+	// The board totals already cover every readable conversation, archived
+	// boards included, so the page does not count them a second time.
+	stats := Stats{}
+	for _, b := range boards {
+		stats.Topics += b.Topics
+		stats.Posts += b.Posts
+	}
+	if stats.Members, err = a.store.memberCount(r.Context()); err != nil {
 		a.serverError(w, r, err)
 		return
 	}
@@ -760,9 +766,14 @@ func (a *App) topicList(w http.ResponseWriter, r *http.Request, p Page, boardID 
 	a.render(w, r, 200, p)
 }
 
+// recentPageLimit is how far back Recent goes. Each deeper page walks every
+// newer post through the permission check, so an unbounded page number lets
+// one request read the whole forum; older posts stay on their boards.
+const recentPageLimit = 100
+
 func (a *App) recent(w http.ResponseWriter, r *http.Request) {
 	page, err := pageNumber(r)
-	if err != nil {
+	if err != nil || page > recentPageLimit {
 		a.fail(w, r, 400, "That page number is not valid.")
 		return
 	}
@@ -777,6 +788,9 @@ func (a *App) recent(w http.ResponseWriter, r *http.Request) {
 	}
 	a.postReferences(posts)
 	p := Page{View: "recent", Title: "Recent posts", Posts: posts}
+	if more && page == recentPageLimit {
+		more, p.Notice = false, "Recent goes back 100 pages. Older posts are on their boards."
+	}
 	pagination(r, &p, page, more)
 	a.render(w, r, 200, p)
 }

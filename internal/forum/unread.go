@@ -7,13 +7,9 @@ import (
 	"net/http"
 )
 
-type unreadConversation struct {
-	First Post
-	Count int
-}
-
-func (s *Store) unreadConversations(ctx context.Context, reader *User, limit, offset int) ([]unreadConversation, bool, error) {
-	rows, err := s.db.QueryContext(ctx, visibleTopics+`, reading_marks AS (
+// unreadQuery takes the reader, the reader ID three times, then the page
+// limit and offset.
+const unreadQuery = visibleTopics + `, reading_marks AS (
  SELECT topic_id,post_id FROM reading_progress WHERE user_id=?
  UNION ALL
  SELECT topic_id,post_id FROM reading_bookmarks WHERE user_id=?
@@ -29,7 +25,15 @@ func (s *Store) unreadConversations(ctx context.Context, reader *User, limit, of
 SELECT unread.topic_id,t.title,t.board_id,b.name,unread.first_id,unread.replies,
  (SELECT count(*) FROM posts prior WHERE prior.topic_id=t.id AND prior.id<=unread.first_id)
 FROM unread_page unread JOIN visible_topics t ON t.id=unread.topic_id JOIN visible_boards b ON b.id=t.board_id
-ORDER BY unread.last_id DESC`, append(readerArgs(reader), reader.ID, reader.ID, reader.ID, limit+1, offset)...)
+ORDER BY unread.last_id DESC`
+
+type unreadConversation struct {
+	First Post
+	Count int
+}
+
+func (s *Store) unreadConversations(ctx context.Context, reader *User, limit, offset int) ([]unreadConversation, bool, error) {
+	rows, err := s.db.QueryContext(ctx, unreadQuery, append(readerArgs(reader), reader.ID, reader.ID, reader.ID, limit+1, offset)...)
 	if err != nil {
 		return nil, false, err
 	}

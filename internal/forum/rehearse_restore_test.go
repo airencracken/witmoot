@@ -44,7 +44,9 @@ func TestRestoreRehearsalMigratesAndRequiresConnectionKey(t *testing.T) {
 	}
 	if _, err := old.Exec(`DROP TRIGGER forget_deleted_member_polls; DROP TRIGGER remove_poll_with_opening_post;
 DROP TRIGGER single_choice_poll_votes; DROP TABLE event_responses; DROP TABLE topic_events;
-DROP TABLE poll_votes; DROP TABLE poll_choices; DROP TABLE topic_polls; PRAGMA user_version=25`); err != nil {
+DROP TABLE poll_votes; DROP TABLE poll_choices; DROP TABLE topic_polls;
+DROP TRIGGER topic_post_count_added; DROP TRIGGER topic_post_count_removed; DROP TRIGGER topic_post_count_moved;
+ALTER TABLE topics DROP COLUMN post_count; PRAGMA user_version=25`); err != nil {
 		t.Fatal(err)
 	}
 	if err := old.Close(); err != nil {

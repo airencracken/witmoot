@@ -43,7 +43,7 @@ test-proxies: ## Test nginx and Apache TLS proxy examples (needs both servers)
 	go test -tags=proxyintegration -count=1 -timeout=60s ./contrib/proxy
 
 test-mutations: ## Verify community and comfylib integration regressions reject deliberate defects (needs Python 3)
-	GOWORK=off python3 scripts/comfy.py mutate scripts/mutations/community.json scripts/mutations/integration.json scripts/mutations/recent.json scripts/mutations/setup.json scripts/mutations/wish.json
+	GOWORK=off python3 scripts/comfy.py mutate scripts/mutations/audit.json scripts/mutations/community.json scripts/mutations/integration.json scripts/mutations/recent.json scripts/mutations/setup.json scripts/mutations/wish.json
 
 check: test-suite-assets test-config test-design-mutations test-containers test-cli test-js release-check ## Run JavaScript tests, vet, race tests, formatting, and release config checks
 	go vet ./...
@@ -97,6 +97,10 @@ install-logrotate: ## Install log rotation while preserving local settings
 	@if [ -z "$(DESTDIR)" ] && ! command -v logrotate >/dev/null 2>&1; then \
 		echo 'Warning: install logrotate and enable its cron job or timer to rotate Witmoot logs.' >&2; \
 	fi
+
+.PHONY: test-scale
+test-scale: ## Build a 300,000 post forum and check query plans and timings (slow; set WITMOOT_SCALE_DB to keep it)
+	WITMOOT_SCALE_TEST=1 go test -count=1 -timeout=30m -run '^TestScale' -v ./internal/forum
 
 .PHONY: test-sandbox test-sandbox-mutations
 test-sandbox: ## Require real Bubblewrap boundary and lifecycle tests (Linux)

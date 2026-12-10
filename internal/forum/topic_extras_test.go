@@ -165,7 +165,7 @@ func TestPollAndEventMigrationKeepsExistingVotes(t *testing.T) {
 	}
 	defer closeTest(t, s)
 	var version int
-	if err := s.db.QueryRow("PRAGMA user_version").Scan(&version); err != nil || version != len(migrationFiles) || version != 28 {
+	if err := s.db.QueryRow("PRAGMA user_version").Scan(&version); err != nil || version != len(migrationFiles) {
 		t.Fatalf("schema=%d err=%v", version, err)
 	}
 	poll, err := s.poll(t.Context(), 5, &User{ID: 10, Role: "member"})

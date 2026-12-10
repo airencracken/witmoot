@@ -1,0 +1,74 @@
+[
+  {
+    "name": "removing a post lowers its conversation's count",
+    "file": "internal/forum/migrations/029_topic_post_counts.sql",
+    "before": "CREATE TRIGGER topic_post_count_removed AFTER DELETE ON posts BEGIN\n    UPDATE topics SET post_count = post_count - 1",
+    "after": "CREATE TRIGGER topic_post_count_removed AFTER DELETE ON posts BEGIN\n    UPDATE topics SET post_count = post_count - 0",
+    "package": "./internal/forum",
+    "run": "^TestTopicPostCountsFollowEveryChange$"
+  },
+  {
+    "name": "moving a post moves its count",
+    "file": "internal/forum/migrations/029_topic_post_counts.sql",
+    "before": "WHEN NEW.topic_id IS NOT OLD.topic_id BEGIN",
+    "after": "WHEN 0 BEGIN",
+    "package": "./internal/forum",
+    "run": "^TestTopicPostCountsPropertyUnderRandomChanges$"
+  },
+  {
+    "name": "the post count migration fills existing conversations",
+    "file": "internal/forum/migrations/029_topic_post_counts.sql",
+    "before": "UPDATE topics SET post_count = (SELECT count(*) FROM posts WHERE posts.topic_id = topics.id);",
+    "after": "SELECT 1;",
+    "package": "./internal/forum",
+    "run": "^TestPostCountMigrationFillsExistingConversations$"
+  },
+  {
+    "name": "a board's latest conversation is the most active",
+    "file": "internal/forum/store.go",
+    "before": "max(format('%020d %020d',updated_at,id))",
+    "after": "max(format('%020d %020d',id,updated_at))",
+    "package": "./internal/forum",
+    "run": "^TestBoardSummaryMatchesPerBoardCounts$"
+  },
+  {
+    "name": "the home page adds up posts, not conversations",
+    "file": "internal/forum/web.go",
+    "before": "stats.Posts += b.Posts",
+    "after": "stats.Posts += b.Topics",
+    "package": "./internal/forum",
+    "run": "^TestHomeTotalsMatchStats$"
+  },
+  {
+    "name": "conversation pages start at their offset",
+    "file": "internal/forum/store.go",
+    "before": "ORDER BY page.id LIMIT 1 OFFSET ?",
+    "after": "ORDER BY page.id DESC LIMIT 1 OFFSET ?",
+    "package": "./internal/forum",
+    "run": "^TestConversationPagesMatchTheWholeConversation$"
+  },
+  {
+    "name": "the resume point skips removed posts",
+    "file": "internal/forum/reading_progress.go",
+    "before": "AND p.id<=(SELECT post_id FROM mark) AND p.removed=0",
+    "after": "AND p.id<=(SELECT post_id FROM mark)",
+    "package": "./internal/forum",
+    "run": "^TestReadingProgressResumesAtNearestVisiblePostInLongConversation$"
+  },
+  {
+    "name": "page images reach every listing of a post",
+    "file": "internal/forum/image_store.go",
+    "before": "for _, i := range index[img.PostID] {",
+    "after": "for _, i := range index[img.PostID][:1] {",
+    "package": "./internal/forum",
+    "run": "^TestPageImagesLoadTogetherOnTheirPosts$"
+  },
+  {
+    "name": "Recent refuses pages past its limit",
+    "file": "internal/forum/web.go",
+    "before": "if err != nil || page > recentPageLimit {",
+    "after": "if err != nil {",
+    "package": "./internal/forum",
+    "run": "^TestRecentStopsAtItsPageLimit$"
+  }
+]

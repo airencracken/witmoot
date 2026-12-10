@@ -287,7 +287,8 @@ func TestRecentPostsHTTPRenderingPaginationAndAdversarialInputs(t *testing.T) {
 			t.Fatal("invalid page returned feed content")
 		}
 	}
-	requireStatus(t, c.request("GET", "/recent?page=100000", nil, nil), 200)
+	requireStatus(t, c.request("GET", "/recent?page=100", nil, nil), 200)
+	requireStatus(t, c.request("GET", "/recent?page=101", nil, nil), http.StatusBadRequest)
 	requireStatus(t, c.post("/recent", nil), http.StatusMethodNotAllowed)
 	if _, err := s.db.Exec("DELETE FROM posts; DELETE FROM topics"); err != nil {
 		t.Fatal(err)

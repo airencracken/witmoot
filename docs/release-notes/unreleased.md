@@ -36,3 +36,16 @@ release before permissions existed connect as before. If Imvault later
 refuses a connected key for a missing permission, the library, post or avatar
 step says which permission the key lacks instead of a general failure. See
 [images at the table](../imvault.md).
+
+## Faster pages on a busy board
+
+Checked against a forum of 200 boards, 20,000 conversations and 300,000
+posts, opening a long conversation as a signed-in member took several seconds
+while Witmoot worked out where you had read to; it now takes about a
+millisecond. The home page, which counted every post on each visit, now
+loads in about a fifth of the time, and late pages of a long conversation
+no longer read every earlier post. Recent now goes back 100 pages; older
+posts are on their boards. `make test-scale` builds the same forum and checks
+the query plans and timings.
+
+Migration 029 stores each conversation's post count and keeps it up to date.

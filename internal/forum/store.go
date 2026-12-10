@@ -199,14 +199,24 @@ func (s *Store) migrate() error {
 	return tx.Commit()
 }
 
+// boardsQuery takes the reader. Each board's counts and latest conversation
+// come from one grouped pass over the readable conversations, rather than a
+// subquery per board. SQLite takes the bare id, title and updated_at columns
+// from the row holding the maximum, which orders by activity and then id.
+const boardsQuery = visibleTopics + `, board_totals AS MATERIALIZED (
+ SELECT board_id,count(*) AS topics,sum(post_count) AS posts,
+ max(format('%020d %020d',updated_at,id)) AS latest,id,title,updated_at
+ FROM visible_topics GROUP BY board_id
+)
+SELECT b.id, b.category, b.name, b.description, b.restricted, b.access, b.archived,
+ coalesce(t.topics,0), coalesce(t.posts,0),
+ coalesce(t.id, 0), coalesce(t.title, ''), coalesce(t.updated_at, 0),
+ coalesce((SELECT CASE WHEN u.deleted THEN 'Former member' ELSE u.username END FROM posts p JOIN users u ON u.id = p.author_id WHERE p.topic_id = t.id ORDER BY p.id DESC LIMIT 1), '')
+ FROM visible_boards b LEFT JOIN board_totals t ON t.board_id=b.id
+ ORDER BY b.position`
+
 func (s *Store) Boards(ctx context.Context, reader *User) ([]Board, error) {
-	rows, err := s.db.QueryContext(ctx, visibleTopics+`SELECT b.id, b.category, b.name, b.description, b.restricted, b.access, b.archived,
-		(SELECT count(*) FROM visible_topics WHERE board_id = b.id),
-		(SELECT count(*) FROM posts p JOIN visible_topics t ON t.id = p.topic_id WHERE t.board_id = b.id),
-		coalesce(t.id, 0), coalesce(t.title, ''), coalesce(t.updated_at, 0),
-		coalesce((SELECT CASE WHEN u.deleted THEN 'Former member' ELSE u.username END FROM posts p JOIN users u ON u.id = p.author_id WHERE p.topic_id = t.id ORDER BY p.id DESC LIMIT 1), '')
-		FROM visible_boards b LEFT JOIN visible_topics t ON t.id = (SELECT id FROM visible_topics WHERE board_id = b.id ORDER BY updated_at DESC, id DESC LIMIT 1)
-		ORDER BY b.position`, readerArgs(reader)...)
+	rows, err := s.db.QueryContext(ctx, boardsQuery, readerArgs(reader)...)
 	if err != nil {
 		return nil, err
 	}
@@ -232,16 +242,28 @@ func readBoard(ctx context.Context, q rowQuerier, id int64, reader *User) (Board
 	return b, err
 }
 
+// statsQuery takes the reader.
+const statsQuery = visibleTopics + `SELECT count(*), coalesce(sum(post_count),0), (SELECT count(*) FROM users WHERE deleted=0) FROM visible_topics`
+
+// memberCount counts the accounts that have not been deleted.
+func (s *Store) memberCount(ctx context.Context) (int, error) {
+	var n int
+	err := s.db.QueryRowContext(ctx, "SELECT count(*) FROM users WHERE deleted=0").Scan(&n)
+	return n, err
+}
+
 func (s *Store) Stats(ctx context.Context, reader *User) (Stats, error) {
 	var v Stats
-	err := s.db.QueryRowContext(ctx, visibleTopics+`SELECT (SELECT count(*) FROM visible_topics), (SELECT count(*) FROM posts WHERE topic_id IN (SELECT id FROM visible_topics)), (SELECT count(*) FROM users WHERE deleted=0)`, readerArgs(reader)...).Scan(&v.Topics, &v.Posts, &v.Members)
+	err := s.db.QueryRowContext(ctx, statsQuery, readerArgs(reader)...).Scan(&v.Topics, &v.Posts, &v.Members)
 	return v, err
 }
 
 const topicSelect = visibleTopics + `SELECT t.id, t.board_id, t.title, CASE WHEN u.deleted THEN 'Former member' ELSE u.username END, b.name, t.created_at, t.updated_at,
-	(SELECT count(*) - 1 FROM posts WHERE topic_id = t.id), t.audience, b.restricted, b.access, b.archived FROM visible_topics t JOIN users u ON u.id = t.author_id JOIN visible_boards b ON b.id = t.board_id `
+	t.post_count - 1, t.audience, b.restricted, b.access, b.archived FROM visible_topics t JOIN users u ON u.id = t.author_id JOIN visible_boards b ON b.id = t.board_id `
 
-func (s *Store) Topics(ctx context.Context, boardID int64, query string, limit, offset int, reader *User) ([]Topic, bool, error) {
+// topicsQuery builds the conversation list for a board, the active boards or
+// a search, with its arguments.
+func topicsQuery(boardID int64, query string, limit, offset int, reader *User) (string, []any) {
 	where := "WHERE 1=1"
 	args := readerArgs(reader)
 	if boardID != 0 {
@@ -255,8 +277,12 @@ func (s *Store) Topics(ctx context.Context, boardID int64, query string, limit, 
 		where += ` AND (t.title LIKE ? ESCAPE '\' OR EXISTS (SELECT 1 FROM posts p WHERE p.topic_id = t.id AND p.removed = 0 AND p.body LIKE ? ESCAPE '\'))`
 		args = append(args, pattern, pattern)
 	}
-	args = append(args, limit+1, offset)
-	rows, err := s.db.QueryContext(ctx, topicSelect+where+" ORDER BY t.updated_at DESC, t.id DESC LIMIT ? OFFSET ?", args...)
+	return topicSelect + where + " ORDER BY t.updated_at DESC, t.id DESC LIMIT ? OFFSET ?", append(args, limit+1, offset)
+}
+
+func (s *Store) Topics(ctx context.Context, boardID int64, query string, limit, offset int, reader *User) ([]Topic, bool, error) {
+	statement, args := topicsQuery(boardID, query, limit, offset, reader)
+	rows, err := s.db.QueryContext(ctx, statement, args...)
 	if err != nil {
 		return nil, false, err
 	}
@@ -280,12 +306,15 @@ func (s *Store) Topic(ctx context.Context, id int64, reader *User) (Topic, error
 	return readTopic(ctx, s.db, id, reader)
 }
 
-func (s *Store) latestTopicPost(ctx context.Context, topicID int64, reader *User) (Post, error) {
-	post := Post{TopicID: topicID}
-	err := s.db.QueryRowContext(ctx, visibleTopics+`SELECT p.id,
+// latestPostQuery takes the reader, then the conversation.
+const latestPostQuery = visibleTopics + `SELECT p.id,
 		(SELECT count(*) FROM posts earlier WHERE earlier.topic_id=p.topic_id AND earlier.id<=p.id)
 		FROM posts p JOIN visible_topics t ON t.id=p.topic_id
-		WHERE p.topic_id=? AND p.removed=0 ORDER BY p.id DESC LIMIT 1`,
+		WHERE p.topic_id=? AND p.removed=0 ORDER BY p.id DESC LIMIT 1`
+
+func (s *Store) latestTopicPost(ctx context.Context, topicID int64, reader *User) (Post, error) {
+	post := Post{TopicID: topicID}
+	err := s.db.QueryRowContext(ctx, latestPostQuery,
 		append(readerArgs(reader), topicID)...).Scan(&post.ID, &post.Number)
 	return post, err
 }
@@ -296,8 +325,15 @@ func readTopic(ctx context.Context, db rowQuerier, id int64, reader *User) (Topi
 	return t, err
 }
 
+// postsQuery takes the reader, the conversation twice, the offset, then the
+// page limit. The offset is walked in the conversation's index alone, so a
+// late page does not read every earlier post.
+const postsQuery = visibleTopics + `SELECT p.id, p.body, CASE WHEN u.deleted THEN 'Former member' ELSE u.username END, p.created_at, u.created_at, p.author_id, p.topic_id, p.edited_at, p.revision, (SELECT EXISTS(SELECT 1 FROM user_avatars va WHERE va.user_id = p.author_id)), p.removed FROM posts p JOIN users u ON u.id = p.author_id JOIN visible_topics t ON t.id = p.topic_id WHERE p.topic_id = ?
+ AND p.id >= coalesce((SELECT id FROM posts page WHERE page.topic_id = ? ORDER BY page.id LIMIT 1 OFFSET ?), 9223372036854775807)
+ ORDER BY p.id LIMIT ?`
+
 func (s *Store) Posts(ctx context.Context, topicID int64, limit, offset int, reader *User) ([]Post, bool, error) {
-	rows, err := s.db.QueryContext(ctx, visibleTopics+`SELECT p.id, p.body, CASE WHEN u.deleted THEN 'Former member' ELSE u.username END, p.created_at, u.created_at, p.author_id, p.topic_id, p.edited_at, p.revision, (SELECT EXISTS(SELECT 1 FROM user_avatars va WHERE va.user_id = p.author_id)), p.removed FROM posts p JOIN users u ON u.id = p.author_id JOIN visible_topics t ON t.id = p.topic_id WHERE p.topic_id = ? ORDER BY p.id LIMIT ? OFFSET ?`, append(readerArgs(reader), topicID, limit+1, offset)...)
+	rows, err := s.db.QueryContext(ctx, postsQuery, append(readerArgs(reader), topicID, topicID, offset, limit+1)...)
 	if err != nil {
 		return nil, false, err
 	}

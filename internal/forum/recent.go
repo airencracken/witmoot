@@ -2,11 +2,8 @@ package forum
 
 import "context"
 
-// RecentPosts lists individual messages in active boards, newest first. The
-// shared audience filter runs before pagination, so hidden posts cannot crowd
-// out readable messages or disclose their existence through extra pages.
-func (s *Store) RecentPosts(ctx context.Context, limit, offset int, reader *User) ([]Post, bool, error) {
-	rows, err := s.db.QueryContext(ctx, visibleTopics+`, recent_page AS MATERIALIZED (
+// recentPostsQuery takes the reader, then the page limit and offset.
+const recentPostsQuery = visibleTopics + `, recent_page AS MATERIALIZED (
  SELECT p.id,p.topic_id FROM posts p JOIN visible_topics t ON t.id=p.topic_id
  JOIN visible_boards b ON b.id=t.board_id
  WHERE b.archived = 0 AND p.removed = 0
@@ -25,7 +22,13 @@ SELECT p.id,p.topic_id,p.author_id,p.body,CASE WHEN u.deleted THEN 'Former membe
  FROM recent_page selected JOIN posts p ON p.id=selected.id JOIN users u ON u.id=p.author_id
  JOIN visible_topics t ON t.id=p.topic_id JOIN visible_boards b ON b.id=t.board_id
  JOIN topic_counts counts ON counts.topic_id=p.topic_id
- ORDER BY p.created_at DESC,p.id DESC`, append(readerArgs(reader), limit+1, offset)...)
+ ORDER BY p.created_at DESC,p.id DESC`
+
+// RecentPosts lists individual messages in active boards, newest first. The
+// shared audience filter runs before pagination, so hidden posts cannot crowd
+// out readable messages or disclose their existence through extra pages.
+func (s *Store) RecentPosts(ctx context.Context, limit, offset int, reader *User) ([]Post, bool, error) {
+	rows, err := s.db.QueryContext(ctx, recentPostsQuery, append(readerArgs(reader), limit+1, offset)...)
 	if err != nil {
 		return nil, false, err
 	}
