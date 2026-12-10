@@ -79,13 +79,10 @@ jobs:
         with:
           version: v2.18.2
           install-only: true
+      # Sandbox, proxy and mutation checks run at the same time in the
+      # sandbox and mutations jobs; containers wait for them.
       - name: Repository checks
-        run: |
-          make check || exit 1
-          make test-sandbox || exit 1
-          make test-sandbox-mutations || exit 1
-          make test-mutations || exit 1
-          make test-proxies || exit 1
+        run: make check || exit 1
       - name: Preflight immutable release source and shared workflows
         run: make release-preflight || exit 1
       - name: Build archives and Debian packages
@@ -117,6 +114,59 @@ jobs:
             dist/*.deb
             dist/*.tar.gz
             dist/*_checksums.txt
+
+  sandbox:
+    env:
+      GOFLAGS: "-timeout=30m"
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ inputs.release_tag || github.ref }}
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7
+        with:
+          go-version: "1.26.11"
+          check-latest: true
+      - name: Install test tools
+        run: |
+          sudo apt-get update || exit 1
+          sudo systemctl mask --runtime caddy.service nginx.service apache2.service || exit 1
+          sudo apt-get install -y bubblewrap zstd logrotate caddy nginx apache2 || exit 1
+      - name: Allow test namespaces on the disposable runner
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || exit 1
+      - name: Sandbox and proxy checks
+        run: |
+          make test-sandbox || exit 1
+          make test-sandbox-mutations || exit 1
+          make test-proxies || exit 1
+
+  mutations:
+    strategy:
+      fail-fast: false
+      matrix:
+        # Shards 0 to N-1 together run every table make test-mutations runs.
+        shard: [0, 1, 2]
+        shards: [3]
+    env:
+      GOFLAGS: "-timeout=30m"
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ inputs.release_tag || github.ref }}
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7
+        with:
+          go-version: "1.26.11"
+          check-latest: true
+      - name: Install test tools
+        run: |
+          sudo apt-get update || exit 1
+          sudo systemctl mask --runtime caddy.service nginx.service apache2.service || exit 1
+          sudo apt-get install -y bubblewrap zstd logrotate caddy nginx apache2 || exit 1
+      - name: Allow test namespaces on the disposable runner
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || exit 1
+      - name: Mutations
+        run: make test-mutation-shard MUTATION_SHARD="${{ matrix.shard }}/${{ matrix.shards }}" || exit 1
 
   packages:
     needs: build
@@ -157,8 +207,10 @@ jobs:
               sh scripts/release/test-deb.sh dist/witmoot_*_"$PACKAGE_ARCH".deb
             ' || exit 1
 
+  # Containers can publish images, so they wait for every check; publish
+  # waits for containers.
   containers:
-    needs: [build, packages]
+    needs: [build, packages, sandbox, mutations]
     uses: ./.github/workflows/containers.yml
     permissions:
       contents: read

@@ -42,12 +42,34 @@ test-imvault: build ## Test image integration (set IMVAULT_BINARY; see README)
 test-proxies: ## Test nginx and Apache TLS proxy examples (needs both servers)
 	go test -tags=proxyintegration -count=1 -timeout=60s ./contrib/proxy
 
-test-mutations: ## Verify community and comfylib integration regressions reject deliberate defects (needs Python 3)
-	GOWORK=off python3 scripts/comfy.py mutate scripts/mutations/audit.json scripts/mutations/community.json scripts/mutations/digest.json scripts/mutations/drafts.json scripts/mutations/integration.json scripts/mutations/mentions.json scripts/mutations/recent.json scripts/mutations/setup.json scripts/mutations/views.json scripts/mutations/wish.json
+MUTATION_TABLES := scripts/mutations/audit.json scripts/mutations/community.json scripts/mutations/digest.json scripts/mutations/drafts.json scripts/mutations/integration.json scripts/mutations/mentions.json scripts/mutations/recent.json scripts/mutations/setup.json scripts/mutations/views.json scripts/mutations/wish.json
 
-check: test-suite-assets test-config test-design-mutations test-containers test-cli test-js release-check ## Run JavaScript tests, vet, race tests, formatting, and release config checks
+test-mutations: ## Verify community and comfylib integration regressions reject deliberate defects (needs Python 3)
+	GOWORK=off python3 scripts/comfy.py mutate $(MUTATION_TABLES)
+
+# CI spreads MUTATION_TABLES over parallel jobs; see scripts/mutation-shard.sh.
+.PHONY: test-mutation-shard
+test-mutation-shard: ## Run shard MUTATION_SHARD=I/N of the tables test-mutations runs
+	@tables=$$(sh scripts/mutation-shard.sh "$(MUTATION_SHARD)" $(MUTATION_TABLES)) || exit 1; \
+		echo "mutation shard $(MUTATION_SHARD):" $$tables; \
+		GOWORK=off python3 scripts/comfy.py mutate $$tables
+
+# The checks are independent, so check runs them CHECK_JOBS at a time and
+# prints each one's output whole when it finishes. CHECK_JOBS=1 runs them in turn.
+CHECK_JOBS ?= 4
+CHECK_STEPS := check-race test-suite-assets test-config test-design-mutations test-containers test-cli test-js release-check check-vet check-fmt
+
+check: ## Run JavaScript tests, vet, race tests, formatting, and release config checks
+	@$(MAKE) --no-print-directory -j$(CHECK_JOBS) --output-sync=target $(CHECK_STEPS)
+
+.PHONY: check-vet check-race check-fmt
+check-vet:
 	go vet ./...
+
+check-race:
 	go test -race -count=1 ./...
+
+check-fmt:
 	@test -z "$$(gofmt -l cmd internal contrib scripts)" || { echo 'Run gofmt on Go sources'; exit 1; }
 
 fmt: ## Format Go sources
