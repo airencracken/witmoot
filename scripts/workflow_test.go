@@ -3,6 +3,7 @@ package scripts_test
 import (
 	"os"
 	"regexp"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -91,7 +92,6 @@ func TestGoVersionIsConsistent(t *testing.T) {
 	}
 	for name, got := range map[string]string{
 		"Dockerfile":       find("Dockerfile", read("../Dockerfile"), `(?m)^FROM golang:(1\.\d+)(?:\.\d+)?-alpine\b`),
-		"release workflow": find("release.yml", read("../.github/workflows/release.yml"), `go-version: "(1\.\d+)\.(?:x|\d+)"`),
 		"README":           find("README.md", read("../README.md"), `Requires Go (1\.\d+)(?:\.\d+)? or later`),
 		"deployment guide": find("docs/deployment.md", read("../docs/deployment.md"), `Go (1\.\d+)(?:\.\d+)? or later`),
 	} {
@@ -99,4 +99,20 @@ func TestGoVersionIsConsistent(t *testing.T) {
 			t.Errorf("%s uses Go %s, but go.mod requires Go %s", name, got, want)
 		}
 	}
+	// Releases may build with a newer Go line than go.mod requires, so a
+	// standard library fix that only reached the newer line can still ship.
+	release := find("release.yml", read("../.github/workflows/release.yml"), `go-version: "(1\.\d+)\.(?:x|\d+)"`)
+	if goMinor(t, release) < goMinor(t, want) {
+		t.Errorf("release workflow uses Go %s, older than the Go %s go.mod requires", release, want)
+	}
+}
+
+// goMinor returns the minor number of a "1.N" Go version.
+func goMinor(t *testing.T, version string) int {
+	t.Helper()
+	minor, err := strconv.Atoi(strings.TrimPrefix(version, "1."))
+	if err != nil || !strings.HasPrefix(version, "1.") {
+		t.Fatalf("not a Go 1.N version: %q", version)
+	}
+	return minor
 }
