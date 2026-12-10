@@ -129,3 +129,10 @@ the way calendar apps do: a time skipped when clocks go forward moves on
 by the gap, and a time that happens twice when clocks go back means the
 first one. Witmoot now uses comfylib's shared `displaytime.ParseFuture`
 for this.
+
+## Development
+
+`make check` now runs `make test-mutation-anchors` first. In about a second
+it confirms every mutation table entry still finds its code exactly once
+and names exactly one test that exists, so a refactor that strands a
+mutation fails the quick check instead of the slow mutation run.

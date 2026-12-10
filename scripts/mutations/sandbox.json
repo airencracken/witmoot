@@ -29,7 +29,7 @@
         "before": "if err := sandbox.Check(context.Background(), binary, mounts, environment, \"/app/server\", \"--help\"); err != nil {",
         "after": "if err := error(nil); err != nil {",
         "package": "./cmd/witmoot",
-        "run": "^(TestSandboxCheckRunsTheBoundServer|TestRealSandboxedServerLifecycle)$",
+        "run": "^TestSandboxCheckRunsTheBoundServer$",
         "env": {
             "COMFYWARE_SANDBOX_TEST": "1"
         }

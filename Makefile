@@ -47,6 +47,10 @@ MUTATION_TABLES := scripts/mutations/api.json scripts/mutations/audit.json scrip
 test-mutations: ## Verify community and comfylib integration regressions reject deliberate defects (needs Python 3)
 	GOWORK=off python3 scripts/comfy.py mutate $(MUTATION_TABLES)
 
+.PHONY: test-mutation-anchors
+test-mutation-anchors: ## Check in about a second that every mutation still finds its code and names one existing test
+	GOWORK=off python3 scripts/comfy.py mutate --check $(MUTATION_TABLES) scripts/mutations/sandbox.json scripts/mutations/design.json
+
 # CI spreads MUTATION_TABLES over parallel jobs; see scripts/mutation-shard.sh.
 .PHONY: test-mutation-shard
 test-mutation-shard: ## Run shard MUTATION_SHARD=I/N of the tables test-mutations runs
@@ -57,7 +61,7 @@ test-mutation-shard: ## Run shard MUTATION_SHARD=I/N of the tables test-mutation
 # The checks are independent, so check runs them CHECK_JOBS at a time and
 # prints each one's output whole when it finishes. CHECK_JOBS=1 runs them in turn.
 CHECK_JOBS ?= 4
-CHECK_STEPS := check-race test-suite-assets test-config test-design-mutations test-containers test-cli test-js release-check check-vet check-fmt
+CHECK_STEPS := test-mutation-anchors check-race test-suite-assets test-config test-design-mutations test-containers test-cli test-js release-check check-vet check-fmt
 
 check: ## Run JavaScript tests, vet, race tests, formatting, and release config checks
 	@$(MAKE) --no-print-directory -j$(CHECK_JOBS) --output-sync=target $(CHECK_STEPS)

@@ -13,7 +13,7 @@
     "before": "clientip.Resolver{Trusted: a.config.TrustedProxies}",
     "after": "clientip.Resolver{}",
     "package": "./internal/forum",
-    "run": "^(TestRateKeysFollowTheTrustedProxies|TestProxyVisitorsHaveSeparateAuthenticationBudgets)$"
+    "run": "^TestRateKeysFollowTheTrustedProxies$"
   },
   {
     "name": "forwarded HTTPS links",
@@ -149,7 +149,7 @@
     "before": "const serviceUser = \"witmoot\"",
     "after": "const serviceUser = \"root\"",
     "package": "./cmd/witmoot",
-    "run": "^(TestServiceAccountDefaultsToWitmoot|TestProvisioningRequestCoversTheDatabaseCommands)$"
+    "run": "^TestServiceAccountDefaultsToWitmoot$"
   },
   {
     "name": "relay check at startup",
@@ -253,7 +253,7 @@
     "before": "w.Header().Set(\"HX-Refresh\", \"true\")",
     "after": "w.Header().Set(\"HX-Refresh\", \"false\")",
     "package": "./internal/forum",
-    "run": "^(TestHTMXRedirectRefreshesFragmentDestinations|TestRepliesRefreshSavedPostAcrossPages)$"
+    "run": "^TestHTMXRedirectRefreshesFragmentDestinations$"
   },
   {
     "name": "reply navigation to another page",

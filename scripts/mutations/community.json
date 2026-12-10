@@ -5,7 +5,7 @@
     "before": "if poll.closed {",
     "after": "if false && poll.closed {",
     "package": "./internal/forum",
-    "run": "^(TestTopicPollAuthorizationAndVotes|TestPollClosingTimeIsEnforced)$"
+    "run": "^TestTopicPollAuthorizationAndVotes$"
   },
   {
     "name": "poll closing time closes the poll",
@@ -293,7 +293,7 @@
     "before": "return clientip.NetworkKey(a.clients().Client(r))",
     "after": "return a.clients().Client(r).String()",
     "package": "./internal/forum",
-    "run": "^(TestIPv6AddressesInOneNetworkShareABudget|TestSignInBudgetCoversTheWholeIPv6Network)$"
+    "run": "^TestIPv6AddressesInOneNetworkShareABudget$"
   },
   {
     "name": "successful sign-in refund",
@@ -405,7 +405,7 @@
     "before": "if owners <= 1 {",
     "after": "if owners < 1 {",
     "package": "./internal/forum",
-    "run": "^(TestAccountDeletionLastOwnerAndRollback|TestConcurrentOwnerDeletionsLeaveOneOwner)$"
+    "run": "^TestAccountDeletionLastOwnerAndRollback$"
   },
   {
     "name": "deleted account cannot retain credentials",
