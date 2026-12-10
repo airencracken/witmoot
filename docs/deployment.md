@@ -142,6 +142,17 @@ The site name becomes the email subject, so the site name and board names
 must each fit on one line. A member's address must be one bare address with
 no display name or comma.
 
+With mail and `WITMOOT_BASE_URL` both set, members can also turn on a weekly
+digest under **Your account**, **Notifications**. It is off by default and
+goes out within five minutes of the day and hour each member picks, in
+their own time zone. A digest lists mentions, new conversations and replies
+on boards the member can read when it is sent, and polls closing in the next
+week. Weeks with nothing new send nothing, and each member gets at most one
+digest per week even across restarts. Digests are plain text with no images
+or tracking, and every one ends with a link that turns digests off without
+signing in. Without mail or a base URL, the account page says digests are
+not available.
+
 ## Site identity and invitations
 
 Under **Settings**, owners set the site name, welcome heading and text, and

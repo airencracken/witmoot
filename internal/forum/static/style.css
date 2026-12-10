@@ -127,6 +127,14 @@ p { margin-bottom: 18px; }
 .draft-mark { font-size: 12px; margin: .3rem 0 0; }
 .draft-mark a, .draft-note a { color: var(--comfy-accent); }
 .draft-note { padding: 12px 20px; font-size: 14px; }
+.account-section fieldset { min-width: 0; margin: 0; padding: .4rem .9rem .6rem; border: 1px solid var(--comfy-border); border-radius: var(--comfy-radius-small); }
+.account-section legend { font-size: 13px; font-weight: 650; padding: 0 .3rem; }
+.account-section label.checkbox { display: flex; align-items: baseline; gap: .55rem; margin: .45rem 0; font-size: 15px; font-weight: 400; overflow-wrap: anywhere; }
+.account-section label.checkbox input[type="radio"] { width: 18px; height: 18px; flex: none; margin: 0; accent-color: var(--comfy-accent); transform: translateY(3px); }
+.digest-when { display: flex; flex-wrap: wrap; gap: 0 1.2rem; }
+.digest-when > div { flex: 1 1 9rem; min-width: 0; }
+.digest-when select { width: 100%; }
+.unsubscribe-card form { margin-top: 1rem; }
 .empty-state { padding: 55px 25px; text-align: center; }
 .empty-mark { display: inline-block; font-family: var(--comfy-heading-font); font-size: 38px; font-style: italic; color: var(--comfy-muted); margin-bottom: 10px; }
 .empty-state h2 { font-family: var(--comfy-heading-font); font-size: 27px; font-weight: 400; }

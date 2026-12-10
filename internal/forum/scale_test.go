@@ -5,6 +5,7 @@ package forum
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -233,6 +234,23 @@ func TestScaleQueryPlansAndLatency(t *testing.T) {
 	owner := scaleReader(t, s, 1)
 	middle := scaleLongTopicSize / 2
 	last := (scaleLongTopicSize + 1) / pageSize * pageSize
+	var weekEnd int64
+	if err := s.db.QueryRow("SELECT max(created_at) FROM posts").Scan(&weekEnd); err != nil {
+		t.Fatal(err)
+	}
+	weekStart := weekEnd - int64(digestWindow/time.Second)
+	// digestRun times one digest query for a reader.
+	digestRun := func(query string, args func(*User) []any) func(*User) error {
+		return func(u *User) error {
+			rows, err := s.db.QueryContext(ctx, query, append(readerArgs(u), args(u)...)...)
+			if err != nil {
+				return err
+			}
+			for rows.Next() {
+			}
+			return errors.Join(rows.Err(), rows.Close())
+		}
+	}
 	cases := []struct {
 		name  string
 		query string
@@ -253,6 +271,13 @@ func TestScaleQueryPlansAndLatency(t *testing.T) {
 			fullScan: "measures what a deep offset would cost; the web view stops at recentPageLimit"},
 		{name: "unread replies", query: unreadQuery, args: append(readerArgs(member), member.ID, member.ID, member.ID, pageSize+1, 0), run: func(u *User) error { _, _, err := s.unreadConversations(ctx, u, pageSize, 0); return err }},
 		{name: "mentions inbox", query: mentionsQuery, args: append(readerArgs(member), member.ID, pageSize+1, 0), run: func(u *User) error { _, _, err := s.mentions(ctx, u, pageSize, 0); return err }},
+		// The fixture's last week holds about 60,000 posts: a busy week.
+		{name: "digest mentions", query: digestMentionsQuery, args: append(readerArgs(member), member.ID, weekStart, weekEnd, digestItems), run: digestRun(digestMentionsQuery, func(u *User) []any { return []any{u.ID, weekStart, weekEnd, digestItems} })},
+		{name: "digest new conversations", query: digestStartedQuery, args: append(readerArgs(member), weekStart, weekEnd, member.ID, digestItems), run: digestRun(digestStartedQuery, func(u *User) []any { return []any{weekStart, weekEnd, u.ID, digestItems} })},
+		{name: "digest replies", query: digestRepliesQuery, args: append(readerArgs(member), weekStart, weekEnd, member.ID, digestItems), run: digestRun(digestRepliesQuery, func(u *User) []any { return []any{weekStart, weekEnd, u.ID, digestItems} })},
+		{name: "digest polls", query: digestPollsQuery, args: append(readerArgs(member), member.ID, weekEnd, weekEnd+int64(digestPollWindow/time.Second), digestItems), run: digestRun(digestPollsQuery, func(u *User) []any {
+			return []any{u.ID, weekEnd, weekEnd + int64(digestPollWindow/time.Second), digestItems}
+		})},
 		{name: "unread mentions count", query: unreadMentionsQuery, args: append(readerArgs(member), member.ID), run: func(u *User) error { _, err := s.unreadMentions(ctx, u); return err }},
 		{name: "long conversation first page", query: postsQuery, args: append(readerArgs(member), scaleLongTopic, scaleLongTopic, 0, pageSize+1), run: func(u *User) error { _, _, err := s.Posts(ctx, scaleLongTopic, pageSize, 0, u); return err }},
 		{name: "long conversation middle page", query: postsQuery, args: append(readerArgs(member), scaleLongTopic, scaleLongTopic, middle, pageSize+1), run: func(u *User) error { _, _, err := s.Posts(ctx, scaleLongTopic, pageSize, middle, u); return err }},

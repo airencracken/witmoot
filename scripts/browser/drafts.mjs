@@ -47,5 +47,11 @@ export async function checkDrafts(page, javaScriptEnabled) {
 	await page.locator(':target .post-body').filter({ hasText: text }).waitFor();
 	await page.goto(new URL('/recent', topicURL).href);
 	assert.equal(await page.getByRole('link', { name: 'You have a draft here' }).count(), 0, 'A posted draft still shows on Recent');
+	// This server has no mail relay, so the digest says it is unavailable.
+	await page.goto(new URL('/account#account-digest', topicURL).href);
+	await page.getByText('Weekly digests are not available here').waitFor();
+	await page.setViewportSize({ width: 320, height: 800 });
+	assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, 'The account page overflows at 320px');
+	await page.setViewportSize({ width: 1280, height: 800 });
 	console.log(`PASS: drafts ${label} save, return, show on Recent, and go when posted`);
 }

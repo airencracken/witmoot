@@ -41,6 +41,10 @@ func (a *App) accountPage(r *http.Request, message, notice, email string) Page {
 		if enabled, err := a.store.mentionsEnabled(r.Context(), user.ID); err == nil {
 			page.MentionsOff = !enabled
 		}
+		page.DigestAvailable = a.digestAvailable()
+		if digest, err := a.store.digestSchedule(r.Context(), user.ID); err == nil {
+			page.Digest = digest
+		}
 		if has, err := a.store.HasAvatar(r.Context(), user.ID); err == nil {
 			page.HasAvatar = has
 		}
@@ -65,6 +69,8 @@ func (a *App) account(w http.ResponseWriter, r *http.Request) {
 		notice = "Your display timezone has been saved."
 	case "mentions":
 		notice = "Your mention setting has been saved."
+	case "digest":
+		notice = "Your weekly digest setting has been saved."
 	}
 	a.render(w, r, 200, a.accountPage(r, "", notice, state(r).User.Email))
 }

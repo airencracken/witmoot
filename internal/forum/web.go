@@ -72,6 +72,8 @@ type App struct {
 	mailer      smtp.Sender
 	exportSlots chan struct{}
 	monitor     *analytics.Monitor
+	// now is the clock for scheduled work; tests replace it.
+	now func() time.Time
 }
 
 type requestState struct {
@@ -91,6 +93,9 @@ type Page struct {
 	Unread          []unreadConversation
 	Mentions        []mention
 	Draft           draft
+	Digest          digestSchedule
+	DigestAvailable bool
+	Unsubscribe     unsubscribeForm
 	DraftTopics     map[int64]bool
 	MentionsOff     bool
 	UnreadMentions  int
@@ -168,7 +173,7 @@ type Page struct {
 // pageTemplates names the template that draws each view. Any other view,
 // including "error", is drawn as a plain error page.
 var pageTemplates = map[string]string{
-	"about": "about", "account": "account", "two-factor": "two-factor", "album-preview": "album-preview", "archive": "archive",
+	"about": "about", "account": "account", "unsubscribe": "unsubscribe", "two-factor": "two-factor", "album-preview": "album-preview", "archive": "archive",
 	"avatar-library": "avatar-library", "board": "board", "board-action": "board-action",
 	"board-settings": "board-settings", "boards": "boards", "bookmarks": "bookmarks", "compose": "compose",
 	"delete-account": "delete-account", "discussion-done": "discussion-done", "edit-post": "edit-post",
@@ -296,6 +301,9 @@ func New(store *Store, config Config) (*App, error) {
 	mux.HandleFunc("GET /recent/mentions", a.private(a.showMentions))
 	mux.HandleFunc("POST /recent/mentions/read", a.private(a.readAllMentions))
 	mux.HandleFunc("POST /account/mentions", a.signedIn(a.saveMentionPreference))
+	mux.HandleFunc("POST /account/digest", a.signedIn(a.saveDigestPreference))
+	mux.HandleFunc("GET /digest/unsubscribe", a.showUnsubscribe)
+	mux.HandleFunc("POST /digest/unsubscribe", a.unsubscribe)
 	mux.HandleFunc("POST /posts/{id}/bookmark", a.private(a.saveReadingPlace))
 	mux.HandleFunc("POST /topics/{id}/reading-position", a.private(a.rememberReadingPosition))
 	mux.HandleFunc("POST /topics/{id}/bookmark/remove", a.private(a.removeReadingPlace))

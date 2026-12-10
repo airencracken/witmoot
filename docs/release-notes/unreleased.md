@@ -86,3 +86,17 @@ member keeps up to 200. Your account archive includes them, and the SSH
 editor opens with your draft and keeps one when you press Esc.
 
 Migration 031 adds the drafts table.
+
+## Weekly digest
+
+Members can ask for a weekly email of what they missed: mentions, new
+conversations and replies on boards they can read, and polls closing in the
+coming week. It is off until a member turns it on under **Your account**,
+**Notifications**, where they pick the day and hour in their own time zone.
+Access is checked when the digest is sent, a quiet week sends nothing, and
+each week sends at most once. Digests are plain text with no images or
+tracking, and the link at the bottom of each one turns them off without
+signing in. Digests need mail and `WITMOOT_BASE_URL`; without them the
+account page says they are not available.
+
+Migration 032 adds the digest settings and the record of sent weeks.

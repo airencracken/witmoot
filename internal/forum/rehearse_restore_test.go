@@ -80,4 +80,8 @@ ALTER TABLE topics DROP COLUMN post_count;
 const laterSchema = `DROP TRIGGER forget_deleted_member_mentions; DROP TRIGGER remove_mentions_with_post;
 DROP TABLE mentions; ALTER TABLE users DROP COLUMN mentions_enabled;
 DROP TRIGGER forget_deleted_member_drafts; DROP TABLE drafts;
+DROP TABLE digest_sends;
+ALTER TABLE settings DROP COLUMN digest_key; ALTER TABLE users DROP COLUMN digest_since;
+ALTER TABLE users DROP COLUMN digest_hour; ALTER TABLE users DROP COLUMN digest_day;
+ALTER TABLE users DROP COLUMN digest_enabled;
 `

@@ -1,0 +1,162 @@
+[
+  {
+    "name": "a digest waits for its slot",
+    "file": "internal/forum/digest.go",
+    "before": "\t\tif now.Before(slot) || slot.Unix() < r.Since {",
+    "after": "\t\tif slot.Unix() < r.Since {",
+    "package": "./internal/forum",
+    "run": "^TestDigestIsSentOnceAtTheChosenTime$"
+  },
+  {
+    "name": "a new schedule waits for the next slot",
+    "file": "internal/forum/digest.go",
+    "before": "\t\tif now.Before(slot) || slot.Unix() < r.Since {",
+    "after": "\t\tif now.Before(slot) {",
+    "package": "./internal/forum",
+    "run": "^TestDigestSettings$"
+  },
+  {
+    "name": "each week is claimed once",
+    "file": "internal/forum/digest.go",
+    "before": " WHERE EXISTS (SELECT 1 FROM users WHERE id=? AND digest_enabled=1 AND suspended=0 AND deleted=0) ON CONFLICT DO NOTHING`, userID, week, now.Unix(), userID)",
+    "after": " WHERE EXISTS (SELECT 1 FROM users WHERE id=? AND digest_enabled=1 AND suspended=0 AND deleted=0) ON CONFLICT DO UPDATE SET items=NULL`, userID, week, now.Unix(), userID)",
+    "package": "./internal/forum",
+    "run": "^TestDigestIsSentOnceAtTheChosenTime$"
+  },
+  {
+    "name": "a failed send releases its claim",
+    "file": "internal/forum/digest.go",
+    "before": "\t\t\tfailures = append(failures, err, a.store.releaseDigest(ctx, r.ID, week))",
+    "after": "\t\t\tfailures = append(failures, err)",
+    "package": "./internal/forum",
+    "run": "^TestDigestRetriesAfterAFailedSend$"
+  },
+  {
+    "name": "the week follows the member's zone",
+    "file": "internal/forum/digest.go",
+    "before": "\tlocal := now.In(location)",
+    "after": "\tlocal := now.UTC()",
+    "package": "./internal/forum",
+    "run": "^TestDigestSlotsFollowTheMembersWeek$"
+  },
+  {
+    "name": "Sunday ends the week",
+    "file": "internal/forum/digest.go",
+    "before": "\tif weekday == 0 {\n\t\tweekday = 7\n\t}\n\tslot",
+    "after": "\tif weekday == 0 {\n\t\tweekday = 0\n\t}\n\tslot",
+    "package": "./internal/forum",
+    "run": "^TestDigestSlotsFollowTheMembersWeek$"
+  },
+  {
+    "name": "the next digest starts where the last ended",
+    "file": "internal/forum/digest.go",
+    "before": "\t\tif last := time.Unix(r.LastSent, 0); r.LastSent > 0 && last.After(from) {",
+    "after": "\t\tif last := time.Unix(r.LastSent, 0); r.LastSent > 0 && false && last.After(from) {",
+    "package": "./internal/forum",
+    "run": "^TestDigestStartsWhereTheLastEnded$"
+  },
+  {
+    "name": "quiet weeks send nothing",
+    "file": "internal/forum/digest.go",
+    "before": "\t\tif content.items() == 0 {",
+    "after": "\t\tif content.items() < 0 {",
+    "package": "./internal/forum",
+    "run": "^TestDigestSkipsQuietWeeksAndUnreachableMembers$"
+  },
+  {
+    "name": "digests need an email address",
+    "file": "internal/forum/digest.go",
+    "before": " FROM users u WHERE u.digest_enabled=1 AND u.suspended=0 AND u.deleted=0 AND u.email<>'' ORDER BY u.id`",
+    "after": " FROM users u WHERE u.digest_enabled=1 AND u.suspended=0 AND u.deleted=0 ORDER BY u.id`",
+    "package": "./internal/forum",
+    "run": "^TestDigestSkipsQuietWeeksAndUnreachableMembers$"
+  },
+  {
+    "name": "digests follow the forum mode",
+    "file": "internal/forum/digest.go",
+    "before": "\tif err != nil || !(requestState{User: user, Mode: mode}).canRead() {",
+    "after": "\tif err != nil || !(requestState{User: user, Mode: ModeOpen}).canRead() && mode == \"\" {",
+    "package": "./internal/forum",
+    "run": "^TestDigestSkipsQuietWeeksAndUnreachableMembers$"
+  },
+  {
+    "name": "digests check access at send time",
+    "file": "internal/forum/digest.go",
+    "before": "JOIN visible_topics t ON t.id=m.topic_id\nJOIN visible_boards b ON b.id=t.board_id JOIN users u ON u.id=p.author_id",
+    "after": "JOIN topics t ON t.id=m.topic_id\nJOIN boards b ON b.id=t.board_id JOIN users u ON u.id=p.author_id",
+    "package": "./internal/forum",
+    "run": "^TestDigestShowsOnlyWhatTheMemberMayReadAtSendTime$"
+  },
+  {
+    "name": "digests leave out archived boards",
+    "file": "internal/forum/digest.go",
+    "before": "WHERE t.created_at>? AND t.created_at<=? AND t.author_id<>? AND b.archived=0",
+    "after": "WHERE t.created_at>? AND t.created_at<=? AND t.author_id<>?",
+    "package": "./internal/forum",
+    "run": "^TestDigestShowsOnlyWhatTheMemberMayReadAtSendTime$"
+  },
+  {
+    "name": "digests leave out removed openings",
+    "file": "internal/forum/digest.go",
+    "before": " AND (SELECT opening.removed FROM posts opening WHERE opening.topic_id=t.id ORDER BY opening.id LIMIT 1)=0\n",
+    "after": " AND (SELECT opening.removed FROM posts opening WHERE opening.topic_id=t.id ORDER BY opening.id LIMIT 1)>=0\n",
+    "package": "./internal/forum",
+    "run": "^TestDigestShowsOnlyWhatTheMemberMayReadAtSendTime$"
+  },
+  {
+    "name": "digests leave out the member's own posts",
+    "file": "internal/forum/digest.go",
+    "before": "WHERE t.created_at>? AND t.created_at<=? AND t.author_id<>? AND b.archived=0",
+    "after": "WHERE t.created_at>? AND t.created_at<=? AND t.author_id<>?+0*0 OR 1 AND b.archived=0",
+    "package": "./internal/forum",
+    "run": "^TestDigestShowsOnlyWhatTheMemberMayReadAtSendTime$"
+  },
+  {
+    "name": "replies leave out opening posts",
+    "file": "internal/forum/digest.go",
+    "before": " AND EXISTS (SELECT 1 FROM posts earlier WHERE earlier.topic_id=p.topic_id AND earlier.id<p.id)\n",
+    "after": " AND EXISTS (SELECT 1 FROM posts earlier WHERE earlier.topic_id=p.topic_id AND earlier.id<=p.id)\n",
+    "package": "./internal/forum",
+    "run": "^TestDigestIsSentOnceAtTheChosenTime$"
+  },
+  {
+    "name": "polls look a week ahead",
+    "file": "internal/forum/digest.go",
+    "before": "WHERE tp.closed=0 AND tp.closes_at>? AND tp.closes_at<=? AND b.archived=0",
+    "after": "WHERE tp.closed=0 AND tp.closes_at>? AND b.archived=0 AND ?",
+    "package": "./internal/forum",
+    "run": "^TestDigestListsPollsClosingSoon$"
+  },
+  {
+    "name": "unsubscribe tokens bind to the member",
+    "file": "internal/forum/digest.go",
+    "before": "\treturn userID > 0 && hmac.Equal([]byte(unsubscribeToken(key, userID)), []byte(token))",
+    "after": "\treturn userID > 0 && hmac.Equal([]byte(unsubscribeToken(key, userID))[:8], []byte(token+\"00000000\")[:8])",
+    "package": "./internal/forum",
+    "run": "^TestDigestUnsubscribeTakesOneSignedClick$"
+  },
+  {
+    "name": "opening the unsubscribe link changes nothing",
+    "file": "internal/forum/digest.go",
+    "before": "\ta.render(w, r, http.StatusOK, Page{View: \"unsubscribe\", Title: \"Stop weekly digests\", Unsubscribe: unsubscribeForm{",
+    "after": "\tif _, err := a.store.db.ExecContext(r.Context(), \"UPDATE users SET digest_enabled=0 WHERE id=?\", id); err != nil {\n\t\treturn\n\t}\n\ta.render(w, r, http.StatusOK, Page{View: \"unsubscribe\", Title: \"Stop weekly digests\", Unsubscribe: unsubscribeForm{",
+    "package": "./internal/forum",
+    "run": "^TestDigestUnsubscribeTakesOneSignedClick$"
+  },
+  {
+    "name": "digests need mail and a public address",
+    "file": "internal/forum/digest.go",
+    "before": "func (a *App) digestAvailable() bool { return a.mailer.Enabled() && a.config.BaseURL != \"\" }",
+    "after": "func (a *App) digestAvailable() bool { return a.mailer.Enabled() }",
+    "package": "./internal/forum",
+    "run": "^TestDigestIsVisiblyUnavailableWithoutMail$"
+  },
+  {
+    "name": "the schedule rejects impossible times",
+    "file": "internal/forum/digest.go",
+    "before": "\tif d.Day < 1 || d.Day > 7 || d.Hour < 0 || d.Hour > 23 {",
+    "after": "\tif d.Day < 0 || d.Hour < -1 {",
+    "package": "./internal/forum",
+    "run": "^TestDigestSettings$"
+  }
+]
