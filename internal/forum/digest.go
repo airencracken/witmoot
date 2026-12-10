@@ -115,7 +115,7 @@ type digestRecipient struct {
 func (s *Store) digestRecipients(ctx context.Context) ([]digestRecipient, error) {
 	return collect(ctx, s.db, `SELECT u.id,u.username,u.role,u.email,u.timezone,u.digest_day,u.digest_hour,u.digest_since,
  coalesce((SELECT max(claimed_at) FROM digest_sends d WHERE d.user_id=u.id AND d.items IS NOT NULL),0)
- FROM users u WHERE u.digest_enabled=1 AND u.suspended=0 AND u.deleted=0 AND u.email<>'' ORDER BY u.id`, nil,
+ FROM users u WHERE u.digest_enabled=1 AND u.suspended=0 AND u.deleted=0 AND u.email<>'' AND u.confirmed_email=u.email ORDER BY u.id`, nil,
 		func(rows *sql.Rows) (r digestRecipient, err error) {
 			return r, rows.Scan(&r.ID, &r.Username, &r.Role, &r.Email, &r.Timezone, &r.Day, &r.Hour, &r.Since, &r.LastSent)
 		})
@@ -125,7 +125,7 @@ func (s *Store) digestRecipients(ctx context.Context) ([]digestRecipient, error)
 // the first claim succeeds, which keeps a week to one email.
 func (s *Store) claimDigest(ctx context.Context, userID int64, week string, now time.Time) (bool, error) {
 	result, err := s.db.ExecContext(ctx, `INSERT INTO digest_sends(user_id,week,claimed_at) SELECT ?,?,?
- WHERE EXISTS (SELECT 1 FROM users WHERE id=? AND digest_enabled=1 AND suspended=0 AND deleted=0) ON CONFLICT DO NOTHING`, userID, week, now.Unix(), userID)
+ WHERE EXISTS (SELECT 1 FROM users WHERE id=? AND digest_enabled=1 AND suspended=0 AND deleted=0 AND email<>'' AND confirmed_email=email) ON CONFLICT DO NOTHING`, userID, week, now.Unix(), userID)
 	if err != nil {
 		return false, err
 	}
@@ -413,6 +413,10 @@ func (a *App) saveDigestPreference(w http.ResponseWriter, r *http.Request) {
 		a.fail(w, r, http.StatusConflict, "Weekly digests are not available on this forum.")
 		return
 	}
+	if choice == "on" && user.Email == "" {
+		a.render(w, r, http.StatusUnprocessableEntity, a.accountPage(r, errNoEmail.Error(), "", ""))
+		return
+	}
 	err := a.store.setDigestSchedule(r.Context(), user.ID, digestSchedule{Enabled: choice == "on", Day: day, Hour: hour}, a.clock())
 	if errors.Is(err, errDigestSchedule) {
 		a.fail(w, r, http.StatusUnprocessableEntity, err.Error())
@@ -421,6 +425,20 @@ func (a *App) saveDigestPreference(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		a.storeError(w, r, err)
 		return
+	}
+	if choice == "on" {
+		// Digests go only to a confirmed address; ask the owner of this one.
+		switch email, err := a.sendEmailConfirmation(r, user.ID); {
+		case errors.Is(err, errConfirmTooSoon):
+			a.redirect(w, r, "/account?saved=digest-pending#account-digest")
+			return
+		case err != nil:
+			a.render(w, r, http.StatusBadGateway, a.accountPage(r, "Your digest setting was saved, but the confirmation email could not be sent. Use Send again in a while.", "", user.Email))
+			return
+		case email != "":
+			a.redirect(w, r, "/account?saved=digest-confirm#account-digest")
+			return
+		}
 	}
 	a.redirect(w, r, "/account?saved=digest#account-digest")
 }

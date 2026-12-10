@@ -84,4 +84,6 @@ DROP TABLE digest_sends;
 ALTER TABLE settings DROP COLUMN digest_key; ALTER TABLE users DROP COLUMN digest_since;
 ALTER TABLE users DROP COLUMN digest_hour; ALTER TABLE users DROP COLUMN digest_day;
 ALTER TABLE users DROP COLUMN digest_enabled;
+DROP TRIGGER email_change_clears_confirmation; DROP TABLE email_confirmations;
+ALTER TABLE users DROP COLUMN confirmed_email;
 `

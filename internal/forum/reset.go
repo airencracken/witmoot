@@ -42,6 +42,9 @@ func (a *App) accountPage(r *http.Request, message, notice, email string) Page {
 			page.MentionsOff = !enabled
 		}
 		page.DigestAvailable = a.digestAvailable()
+		if e, err := a.store.emailState(r.Context(), user.ID, a.clock()); err == nil {
+			page.EmailState = e
+		}
 		if digest, err := a.store.digestSchedule(r.Context(), user.ID); err == nil {
 			page.Digest = digest
 		}
@@ -71,6 +74,10 @@ func (a *App) account(w http.ResponseWriter, r *http.Request) {
 		notice = "Your mention setting has been saved."
 	case "digest":
 		notice = "Your weekly digest setting has been saved."
+	case "digest-confirm", "email-confirm", "confirm-sent":
+		notice = "We sent a confirmation link to your email address. Digests start once you open it."
+	case "digest-pending":
+		notice = "Your weekly digest setting has been saved. Open the confirmation link we sent to start receiving it."
 	}
 	a.render(w, r, 200, a.accountPage(r, "", notice, state(r).User.Email))
 }
@@ -123,6 +130,14 @@ func (a *App) saveEmail(w http.ResponseWriter, r *http.Request) {
 	if err := a.store.SetEmail(r.Context(), user.ID, email); err != nil {
 		a.serverError(w, r, err)
 		return
+	}
+	// A new address with the digest on needs confirming before any digest
+	// goes to it; the database dropped the old confirmation with the change.
+	if digest, err := a.store.digestSchedule(r.Context(), user.ID); err == nil && digest.Enabled && email != "" && a.digestAvailable() {
+		if sent, err := a.sendEmailConfirmation(r, user.ID); err == nil && sent != "" {
+			a.redirect(w, r, "/account?saved=email-confirm")
+			return
+		}
 	}
 	a.redirect(w, r, "/account?saved=email")
 }

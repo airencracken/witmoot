@@ -18,8 +18,8 @@
   {
     "name": "each week is claimed once",
     "file": "internal/forum/digest.go",
-    "before": " WHERE EXISTS (SELECT 1 FROM users WHERE id=? AND digest_enabled=1 AND suspended=0 AND deleted=0) ON CONFLICT DO NOTHING`, userID, week, now.Unix(), userID)",
-    "after": " WHERE EXISTS (SELECT 1 FROM users WHERE id=? AND digest_enabled=1 AND suspended=0 AND deleted=0) ON CONFLICT DO UPDATE SET items=NULL`, userID, week, now.Unix(), userID)",
+    "before": "deleted=0 AND email<>'' AND confirmed_email=email) ON CONFLICT DO NOTHING`, userID, week, now.Unix(), userID)",
+    "after": "deleted=0 AND email<>'' AND confirmed_email=email) ON CONFLICT DO UPDATE SET items=NULL`, userID, week, now.Unix(), userID)",
     "package": "./internal/forum",
     "run": "^TestDigestIsSentOnceAtTheChosenTime$"
   },
@@ -66,8 +66,8 @@
   {
     "name": "digests need an email address",
     "file": "internal/forum/digest.go",
-    "before": " FROM users u WHERE u.digest_enabled=1 AND u.suspended=0 AND u.deleted=0 AND u.email<>'' ORDER BY u.id`",
-    "after": " FROM users u WHERE u.digest_enabled=1 AND u.suspended=0 AND u.deleted=0 ORDER BY u.id`",
+    "before": " FROM users u WHERE u.digest_enabled=1 AND u.suspended=0 AND u.deleted=0 AND u.email<>'' AND u.confirmed_email=u.email ORDER BY u.id`",
+    "after": " FROM users u WHERE u.digest_enabled=1 AND u.suspended=0 AND u.deleted=0 AND u.confirmed_email=u.email ORDER BY u.id`",
     "package": "./internal/forum",
     "run": "^TestDigestSkipsQuietWeeksAndUnreachableMembers$"
   },
@@ -158,5 +158,157 @@
     "after": "\tif d.Day < 0 || d.Hour < -1 {",
     "package": "./internal/forum",
     "run": "^TestDigestSettings$"
+  },
+  {
+    "name": "digests go only to confirmed addresses",
+    "file": "internal/forum/digest.go",
+    "before": " AND u.email<>'' AND u.confirmed_email=u.email ORDER BY u.id`",
+    "after": " AND u.email<>'' ORDER BY u.id`",
+    "package": "./internal/forum",
+    "run": "^TestUnconfirmedAddressesGetNoDigest$"
+  },
+  {
+    "name": "claims need a confirmed address",
+    "file": "internal/forum/digest.go",
+    "before": "deleted=0 AND email<>'' AND confirmed_email=email) ON CONFLICT DO NOTHING`",
+    "after": "deleted=0 AND email<>'') ON CONFLICT DO NOTHING`",
+    "package": "./internal/forum",
+    "run": "^TestUnconfirmedAddressesGetNoDigest$"
+  },
+  {
+    "name": "turning on asks for confirmation",
+    "file": "internal/forum/digest.go",
+    "before": "\t\tswitch email, err := a.sendEmailConfirmation(r, user.ID); {",
+    "after": "\t\tswitch email, err := \"\", error(nil); {",
+    "package": "./internal/forum",
+    "run": "^TestTurningOnTheDigestConfirmsTheAddressFirst$"
+  },
+  {
+    "name": "turning on needs an address",
+    "file": "internal/forum/digest.go",
+    "before": "\tif choice == \"on\" && user.Email == \"\" {",
+    "after": "\tif choice == \"on\" && user.Email == \"\" && false {",
+    "package": "./internal/forum",
+    "run": "^TestDigestNeedsAnAddressToTurnOn$"
+  },
+  {
+    "name": "a new address is asked to confirm",
+    "file": "internal/forum/reset.go",
+    "before": "\t\tif sent, err := a.sendEmailConfirmation(r, user.ID); err == nil && sent != \"\" {",
+    "after": "\t\tif sent, err := \"\", error(nil); err == nil && sent != \"\" {",
+    "package": "./internal/forum",
+    "run": "^TestConfirmationLinksExpireAndBindToTheAddress$"
+  },
+  {
+    "name": "confirmation links are single use",
+    "file": "internal/forum/email_confirm.go",
+    "before": " WHERE c.token_hash=? AND c.used_at IS NULL AND c.expires_at>? AND c.email=u.email AND u.suspended=0 AND u.deleted=0`,\n\t\ttoken.Hash(code), now.Unix()).Scan(&userID, &email)\n\tif errors.Is(err, sql.ErrNoRows) {\n\t\treturn errConfirmLink\n\t}\n\tif err != nil {\n\t\treturn err\n\t}\n\tresult, err := tx.ExecContext(ctx, \"UPDATE email_confirmations SET used_at=? WHERE token_hash=? AND used_at IS NULL\", now.Unix(), token.Hash(code))",
+    "after": " WHERE c.token_hash=? AND c.expires_at>? AND c.email=u.email AND u.suspended=0 AND u.deleted=0`,\n\t\ttoken.Hash(code), now.Unix()).Scan(&userID, &email)\n\tif errors.Is(err, sql.ErrNoRows) {\n\t\treturn errConfirmLink\n\t}\n\tif err != nil {\n\t\treturn err\n\t}\n\tresult, err := tx.ExecContext(ctx, \"UPDATE email_confirmations SET used_at=? WHERE token_hash=?\", now.Unix(), token.Hash(code))",
+    "package": "./internal/forum",
+    "run": "^TestTurningOnTheDigestConfirmsTheAddressFirst$"
+  },
+  {
+    "name": "confirmation links expire",
+    "file": "internal/forum/email_confirm.go",
+    "before": " WHERE c.token_hash=? AND c.used_at IS NULL AND c.expires_at>? AND c.email=u.email AND u.suspended=0 AND u.deleted=0`,\n\t\ttoken.Hash(code), now.Unix()).Scan(&userID, &email)",
+    "after": " WHERE c.token_hash=? AND c.used_at IS NULL AND c.expires_at>?-?*0 AND c.email=u.email AND u.suspended=0 AND u.deleted=0`,\n\t\ttoken.Hash(code), 0, now.Unix()).Scan(&userID, &email)",
+    "package": "./internal/forum",
+    "run": "^TestConfirmationLinksExpireAndBindToTheAddress$"
+  },
+  {
+    "name": "confirmation links bind to the address",
+    "file": "internal/forum/email_confirm.go",
+    "before": " WHERE c.token_hash=? AND c.used_at IS NULL AND c.expires_at>? AND c.email=u.email AND u.suspended=0 AND u.deleted=0`,\n\t\ttoken.Hash(code), now.Unix()).Scan(&userID, &email)",
+    "after": " WHERE c.token_hash=? AND c.used_at IS NULL AND c.expires_at>? AND u.suspended=0 AND u.deleted=0`,\n\t\ttoken.Hash(code), now.Unix()).Scan(&userID, &email)",
+    "package": "./internal/forum",
+    "run": "^TestConfirmationLinksExpireAndBindToTheAddress$"
+  },
+  {
+    "name": "suspended members cannot confirm",
+    "file": "internal/forum/email_confirm.go",
+    "before": " WHERE c.token_hash=? AND c.used_at IS NULL AND c.expires_at>? AND c.email=u.email AND u.suspended=0 AND u.deleted=0`,\n\t\ttoken.Hash(code), now.Unix()).Scan(&userID, &email)",
+    "after": " WHERE c.token_hash=? AND c.used_at IS NULL AND c.expires_at>? AND c.email=u.email AND u.deleted=0`,\n\t\ttoken.Hash(code), now.Unix()).Scan(&userID, &email)",
+    "package": "./internal/forum",
+    "run": "^TestTamperedConfirmationLinksAreRefused$"
+  },
+  {
+    "name": "confirming marks only that member",
+    "file": "internal/forum/email_confirm.go",
+    "before": "\tif _, err := tx.ExecContext(ctx, \"UPDATE users SET confirmed_email=email WHERE id=? AND email=?\", userID, email); err != nil {",
+    "after": "\tif _, err := tx.ExecContext(ctx, \"UPDATE users SET confirmed_email=email WHERE email<>'' OR id=? OR email=?\", userID, email); err != nil {",
+    "package": "./internal/forum",
+    "run": "^TestConfirmationLinksExpireAndBindToTheAddress$"
+  },
+  {
+    "name": "confirmation spends the link in its transaction",
+    "file": "internal/forum/email_confirm.go",
+    "before": "\tresult, err := tx.ExecContext(ctx, \"UPDATE email_confirmations SET used_at=? WHERE token_hash=? AND used_at IS NULL\", now.Unix(), token.Hash(code))",
+    "after": "\tresult, err := s.db.ExecContext(ctx, \"UPDATE email_confirmations SET used_at=? WHERE token_hash=? AND used_at IS NULL\", now.Unix(), token.Hash(code))",
+    "package": "./internal/forum",
+    "run": "^TestAddressChangeAndConfirmationMoveTogether$"
+  },
+  {
+    "name": "resends are spaced apart",
+    "file": "internal/forum/email_confirm.go",
+    "before": "\tif recent > 0 || today >= emailConfirmDaily {",
+    "after": "\tif today >= emailConfirmDaily {",
+    "package": "./internal/forum",
+    "run": "^TestConfirmationResendsArePaced$"
+  },
+  {
+    "name": "resends are capped per day",
+    "file": "internal/forum/email_confirm.go",
+    "before": "\tif recent > 0 || today >= emailConfirmDaily {",
+    "after": "\tif recent > 0 {",
+    "package": "./internal/forum",
+    "run": "^TestConfirmationResendsArePaced$"
+  },
+  {
+    "name": "a failed confirmation mail gives back its allowance",
+    "file": "internal/forum/email_confirm.go",
+    "before": "\t\tif _, dropErr := a.store.db.ExecContext(r.Context(), \"DELETE FROM email_confirmations WHERE token_hash=?\", token.Hash(code)); dropErr != nil {",
+    "after": "\t\tif _, dropErr := a.store.db.ExecContext(r.Context(), \"SELECT ?\", token.Hash(code)); dropErr != nil {",
+    "package": "./internal/forum",
+    "run": "^TestConfirmationResendsArePaced$"
+  },
+  {
+    "name": "a confirmed address is not asked again",
+    "file": "internal/forum/email_confirm.go",
+    "before": "\tif confirmed {\n\t\treturn \"\", email, nil\n\t}",
+    "after": "\tif confirmed && false {\n\t\treturn \"\", email, nil\n\t}",
+    "package": "./internal/forum",
+    "run": "^TestTurningOnTheDigestConfirmsTheAddressFirst$"
+  },
+  {
+    "name": "opening the confirmation link changes nothing",
+    "file": "internal/forum/email_confirm.go",
+    "before": "\ta.render(w, r, http.StatusOK, Page{View: \"confirm-email\", Title: \"Confirm your email\", ResetToken: code})",
+    "after": "\tif err := a.store.confirmEmail(r.Context(), code, a.clock()); err != nil {\n\t\treturn\n\t}\n\ta.render(w, r, http.StatusOK, Page{View: \"confirm-email\", Title: \"Confirm your email\", ResetToken: code})",
+    "package": "./internal/forum",
+    "run": "^TestTurningOnTheDigestConfirmsTheAddressFirst$"
+  },
+  {
+    "name": "an address change drops the confirmation",
+    "file": "internal/forum/migrations/033_email_confirmation.sql",
+    "before": "    UPDATE users SET confirmed_email = '' WHERE id = NEW.id;\n",
+    "after": "    SELECT 1;\n",
+    "package": "./internal/forum",
+    "run": "^TestConfirmationLinksExpireAndBindToTheAddress$"
+  },
+  {
+    "name": "an address change drops waiting links",
+    "file": "internal/forum/migrations/033_email_confirmation.sql",
+    "before": "    DELETE FROM email_confirmations WHERE user_id = NEW.id;\n",
+    "after": "    SELECT 2;\n",
+    "package": "./internal/forum",
+    "run": "^TestConfirmationLinksExpireAndBindToTheAddress$"
+  },
+  {
+    "name": "the confirmation mail carries no forum content",
+    "file": "internal/forum/email_confirm.go",
+    "before": "confirmationMessage(email, a.siteName(r), a.config.BaseURL+\"/digest/confirm/\"+code)",
+    "after": "confirmationMessage(email, a.siteName(r)+\" for \"+state(r).User.Username, a.config.BaseURL+\"/digest/confirm/\"+code)",
+    "package": "./internal/forum",
+    "run": "^TestTurningOnTheDigestConfirmsTheAddressFirst$"
   }
 ]

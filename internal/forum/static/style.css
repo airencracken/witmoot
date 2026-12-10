@@ -135,6 +135,8 @@ p { margin-bottom: 18px; }
 .digest-when > div { flex: 1 1 9rem; min-width: 0; }
 .digest-when select { width: 100%; }
 .unsubscribe-card form { margin-top: 1rem; }
+.digest-pending { margin-top: 1rem; }
+.digest-pending p { margin: 0 0 .6rem; }
 .empty-state { padding: 55px 25px; text-align: center; }
 .empty-mark { display: inline-block; font-family: var(--comfy-heading-font); font-size: 38px; font-style: italic; color: var(--comfy-muted); margin-bottom: 10px; }
 .empty-state h2 { font-family: var(--comfy-heading-font); font-size: 27px; font-weight: 400; }

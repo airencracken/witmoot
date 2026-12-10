@@ -48,9 +48,15 @@
 				<div><label for="digest-day">Day</label><select id="digest-day" name="day">{{range .DigestDays}}<option value="{{.Number}}"{{if eq .Number $.Digest.Day}} selected{{end}}>{{.Name}}</option>{{end}}</select></div>
 				<div><label for="digest-hour">Time</label><select id="digest-hour" name="hour">{{range $hour, $label := .DigestHours}}<option value="{{$hour}}"{{if eq $hour $.Digest.Hour}} selected{{end}}>{{$label}}</option>{{end}}</select></div>
 			</div>
-			<p class="field-help" id="digest-help">Mentions, new conversations and replies on boards you can read, and polls closing soon, sent at this time in {{.TimezoneName}}. Weeks with nothing new send nothing. {{if not .Email}}<strong>Add an email address below to receive it.</strong>{{else}}It goes to {{.Email}}.{{end}}</p>
+			<p class="field-help" id="digest-help">Mentions, new conversations and replies on boards you can read, and polls closing soon, sent at this time in {{.TimezoneName}}. Weeks with nothing new send nothing. {{if not .Email}}<strong>Add an email address below to receive it.</strong>{{else if .EmailState.Confirmed}}It goes to {{.Email}}.{{else}}It goes to {{.Email}} once you confirm that address.{{end}}</p>
 			<button type="submit" class="secondary">Save digest</button>
 		</form>
+		{{if and .Digest.Enabled .Email (not .EmailState.Confirmed)}}
+		<div class="comfy-notice digest-pending" id="digest-confirmation">
+			<p>{{if .EmailState.Pending}}We sent a confirmation link to <strong>{{.Email}}</strong>. Digests start once you open it; the link works for 24 hours.{{else}}Confirm <strong>{{.Email}}</strong> to start receiving digests.{{end}}</p>
+			<form action="/account/digest/confirm" method="post" hx-disabled-elt="find button[type='submit']">{{template "csrf" .}}<button type="submit" class="secondary small">Send {{if .EmailState.Pending}}again{{else}}a confirmation link{{end}}</button></form>
+		</div>
+		{{end}}
 		{{else}}
 		<p class="field-help">Weekly digests are not available here: this forum does not send email{{if .MailEnabled}} without a public address set by its owner{{end}}.</p>
 		{{end}}
@@ -179,6 +185,23 @@
 		<input type="hidden" name="token" value="{{.Unsubscribe.Token}}">
 		<button class="full-width" type="submit">Stop weekly digests</button>
 	</form>
+	{{end}}
+</section>
+{{end}}
+
+{{define "confirm-email"}}
+<section class="paper narrow account-card">
+	{{if eq .Notice "confirmed"}}
+	<h1>Email confirmed</h1>
+	<p>Thank you. Weekly digests can now be sent to this address.</p>
+	{{else}}
+	<h1>Confirm your email</h1>
+	<p>Confirm that this address should receive weekly digests from this forum.</p>
+	<form action="/digest/confirm/{{.ResetToken}}" method="post" hx-disabled-elt="find button[type='submit']">
+		{{template "csrf" .}}
+		<button class="full-width" type="submit">Confirm my email</button>
+	</form>
+	<p class="account-note">If you did not ask for this, close this page. Nothing will be sent.</p>
 	{{end}}
 </section>
 {{end}}

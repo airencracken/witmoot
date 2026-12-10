@@ -86,7 +86,7 @@ func digestSetup(t *testing.T) digestFixture {
 		day = 7
 	}
 	f.slot = time.Date(next.Year(), next.Month(), next.Day(), next.Hour(), 0, 0, 0, berlin)
-	if _, err := f.app.store.db.Exec("UPDATE users SET email='reader@example.org', timezone='Europe/Berlin' WHERE id=?", f.reader.ID); err != nil {
+	if _, err := f.app.store.db.Exec("UPDATE users SET email='reader@example.org', timezone='Europe/Berlin' WHERE id=?1; UPDATE users SET confirmed_email=email WHERE id=?1", f.reader.ID); err != nil {
 		t.Fatal(err)
 	}
 	if err := f.app.store.setDigestSchedule(t.Context(), f.reader.ID, digestSchedule{Enabled: true, Day: day, Hour: next.Hour()}, f.clock.Now()); err != nil {
@@ -348,7 +348,7 @@ func TestDigestSkipsQuietWeeksAndUnreachableMembers(t *testing.T) {
 	for _, c := range []struct {
 		name, setup, undo string
 	}{
-		{"no email", "UPDATE users SET email='' WHERE id=?", "UPDATE users SET email='reader@example.org' WHERE id=?"},
+		{"no email", "UPDATE users SET email='' WHERE id=?", "UPDATE users SET email='reader@example.org' WHERE id=?1; UPDATE users SET confirmed_email=email WHERE id=?1"},
 		{"suspended", "UPDATE users SET suspended=1 WHERE id=?", "UPDATE users SET suspended=0 WHERE id=?"},
 		{"turned off", "UPDATE users SET digest_enabled=0 WHERE id=?", "UPDATE users SET digest_enabled=1 WHERE id=?"},
 	} {
@@ -357,6 +357,9 @@ func TestDigestSkipsQuietWeeksAndUnreachableMembers(t *testing.T) {
 		}
 		if sent := f.send(t, next.Add(time.Minute)); len(sent) != 0 {
 			t.Errorf("%s: a digest was sent", c.name)
+		}
+		if recipients, err := s.digestRecipients(t.Context()); err != nil || len(recipients) != 0 {
+			t.Errorf("%s: still a recipient: %+v %v", c.name, recipients, err)
 		}
 		if _, err := s.db.Exec(c.undo, f.reader.ID); err != nil {
 			t.Fatal(err)
