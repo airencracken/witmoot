@@ -1,0 +1,130 @@
+[
+  {
+    "name": "posting a reply removes its draft",
+    "file": "internal/forum/store.go",
+    "before": "\tif err := deleteDraft(ctx, tx, authorID, draftTarget{topic: topicID}); err != nil {",
+    "after": "\tif err := error(nil); err != nil {",
+    "package": "./internal/forum",
+    "run": "^TestDraftRemovalIsPartOfThePost$"
+  },
+  {
+    "name": "starting a conversation removes its draft",
+    "file": "internal/forum/store.go",
+    "before": "\tif err := deleteDraft(ctx, tx, authorID, draftTarget{board: boardID}); err != nil {",
+    "after": "\tif err := error(nil); err != nil {",
+    "package": "./internal/forum",
+    "run": "^TestDraftRemovalIsPartOfThePost$"
+  },
+  {
+    "name": "drafts need write access",
+    "file": "internal/forum/drafts.go",
+    "before": "return err == nil && b.Access == \"write\", err",
+    "after": "return err == nil && b.Access != \"\", err",
+    "package": "./internal/forum",
+    "run": "^TestDraftsArePrivateAndLimited$"
+  },
+  {
+    "name": "drafts follow the forum mode",
+    "file": "internal/forum/drafts.go",
+    "before": "\tif !(requestState{User: &user, Mode: mode}).canPost() {",
+    "after": "\tif !(requestState{User: &user, Mode: mode}).canPost() && false {",
+    "package": "./internal/forum",
+    "run": "^TestDraftsExpireAndFollowAccess$"
+  },
+  {
+    "name": "members keep at most the draft limit",
+    "file": "internal/forum/drafts.go",
+    "before": "\tif count >= draftLimit {",
+    "after": "\tif count > draftLimit {",
+    "package": "./internal/forum",
+    "run": "^TestDraftsArePrivateAndLimited$"
+  },
+  {
+    "name": "rewriting a draft is allowed at the limit",
+    "file": "internal/forum/drafts.go",
+    "before": "\"SELECT count(*) FROM drafts WHERE user_id=? AND NOT (\"+column+\" IS ?)\", user.ID, id)",
+    "after": "\"SELECT count(*) FROM drafts WHERE user_id=? AND ?+0=?\", user.ID, id, id)",
+    "package": "./internal/forum",
+    "run": "^TestDraftsArePrivateAndLimited$"
+  },
+  {
+    "name": "expired drafts are not shown",
+    "file": "internal/forum/drafts.go",
+    "before": "\"=? AND updated_at>=?\",\n\t\tuser.ID, id, draftCutoff(time.Now()))",
+    "after": "\"=? AND updated_at>=?\",\n\t\tuser.ID, id, 0)",
+    "package": "./internal/forum",
+    "run": "^TestDraftsExpireAndFollowAccess$"
+  },
+  {
+    "name": "a late autosave does not bring back a posted draft",
+    "file": "internal/forum/drafts.go",
+    "before": "\treturn found > 0, err",
+    "after": "\treturn false, err",
+    "package": "./internal/forum",
+    "run": "^TestReplyDraftsAutosaveAndComeBack$"
+  },
+  {
+    "name": "suspension removes drafts",
+    "file": "internal/forum/community_store.go",
+    "before": "\t\t\t\"DELETE FROM drafts WHERE user_id = ?\",",
+    "after": "\t\t\t\"SELECT ?\",",
+    "package": "./internal/forum",
+    "run": "^TestDraftsExpireAndFollowAccess$"
+  },
+  {
+    "name": "a failed post is kept as a draft",
+    "file": "internal/forum/web.go",
+    "before": "\t\t\tpage.Notice = a.keepFailedDraft(r, draftTarget{board: b.ID}, title, body)",
+    "after": "\t\t\tpage.Notice = \"Your text is saved as a draft.\"",
+    "package": "./internal/forum",
+    "run": "^TestDraftsWorkWithoutJavaScript$"
+  },
+  {
+    "name": "draft marks are checked against access",
+    "file": "internal/forum/drafts.go",
+    "before": "\t\tfound[e.target.topic] = kept[e.id]",
+    "after": "\t\tfound[e.target.topic] = kept[e.id] || true",
+    "package": "./internal/forum",
+    "run": "^TestDraftsExpireAndFollowAccess$"
+  },
+  {
+    "name": "the export holds only the member's drafts",
+    "file": "internal/forum/drafts.go",
+    "before": " WHERE d.user_id=? AND d.updated_at>=? ORDER BY",
+    "after": " WHERE (d.user_id=? OR 1) AND d.updated_at>=? ORDER BY",
+    "package": "./internal/forum",
+    "run": "^TestDraftsAreInTheAccountExport$"
+  },
+  {
+    "name": "a signed-out autosave answers in place",
+    "file": "internal/forum/drafts.go",
+    "before": "r.Header.Get(\"HX-Request\") == \"true\" && !state(r).canPost() {",
+    "after": "r.Header.Get(\"HX-Request\") == \"true\" && false {",
+    "package": "./internal/forum",
+    "run": "^TestDraftRoutesExist$"
+  },
+  {
+    "name": "an empty save removes the draft",
+    "file": "internal/forum/drafts.go",
+    "before": "\tif title == \"\" && body == \"\" {\n\t\tif _, err := tx.ExecContext",
+    "after": "\tif title == \"\" && body == \"\" && false {\n\t\tif _, err := tx.ExecContext",
+    "package": "./internal/forum",
+    "run": "^TestDraftsProperty$"
+  },
+  {
+    "name": "the SSH editor keeps a draft when closed",
+    "file": "internal/forum/wish_compose.go",
+    "before": "\t\t\tm.notice = m.keepDraft(d.title.Value(), d.body.Value())",
+    "after": "\t\t\tm.notice = \"\"",
+    "package": "./internal/forum",
+    "run": "^TestWishComposerSharesDrafts$"
+  },
+  {
+    "name": "the SSH editor restores the saved draft",
+    "file": "internal/forum/wish_compose.go",
+    "before": "\t\tif err == nil && saved.UpdatedAt != 0 {",
+    "after": "\t\tif err == nil && saved.UpdatedAt != 0 && false {",
+    "package": "./internal/forum",
+    "run": "^TestWishComposerSharesDrafts$"
+  }
+]

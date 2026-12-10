@@ -70,6 +70,18 @@
 {{else}}
 <p>{{if eq .Manifest.Format "witmoot-community-export"}}There are no conversations in this community yet.{{else}}You have not posted anything yet. When you do, it will appear here.{{end}}</p>
 {{end}}
+{{if .Manifest.Drafts}}
+<section class="topic">
+	<h2>Your drafts</h2>
+	{{range .Manifest.Drafts}}
+	<article class="post">
+		<h3>{{if .Title}}{{.Title}}{{else if .TopicID}}Reply in {{.Where}}{{else}}New conversation in {{.Where}}{{end}}</h3>
+		<p class="meta">{{if .Title}}New conversation in {{.Where}} · {{end}}last saved {{$.Stamp .UpdatedAt}}</p>
+		<div class="body">{{template "body" .Body}}</div>
+	</article>
+	{{end}}
+</section>
+{{end}}
 {{if .Manifest.Events}}
 <section class="topic">
 	<h2>Who's coming</h2>

@@ -16,6 +16,7 @@ import { checkTimezones } from './timezones.mjs';
 import { checkAvatars } from './avatars.mjs';
 import { checkProfiles } from './profiles.mjs';
 import { checkReplies } from './replies.mjs';
+import { checkDrafts } from './drafts.mjs';
 import { checkExtras } from './extras.mjs';
 
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
@@ -254,6 +255,7 @@ async function flow(javaScriptEnabled) {
 		if (screenshotDir) await page.screenshot({ path: join(screenshotDir, 'board-mobile.png'), fullPage: true });
 	}
 	await checkReplies(page, javaScriptEnabled);
+	await checkDrafts(page, javaScriptEnabled);
 	await act(page.getByRole('button', { name: 'Sign out' }), 'click');
 	await page.waitForURL(origin + '/');
 	await page.getByRole('heading', { name: /Good company/ }).waitFor();

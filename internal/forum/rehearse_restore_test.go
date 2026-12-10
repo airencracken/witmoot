@@ -79,4 +79,5 @@ ALTER TABLE topics DROP COLUMN post_count;
 // for one taken at an older schema.
 const laterSchema = `DROP TRIGGER forget_deleted_member_mentions; DROP TRIGGER remove_mentions_with_post;
 DROP TABLE mentions; ALTER TABLE users DROP COLUMN mentions_enabled;
+DROP TRIGGER forget_deleted_member_drafts; DROP TABLE drafts;
 `

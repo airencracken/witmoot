@@ -128,6 +128,14 @@ func runServer() error {
 		}
 	}()
 	defer func() { cancelBackups(); <-backupsDone }()
+	backgroundDone := make(chan struct{})
+	go func() {
+		defer close(backgroundDone)
+		if wizard.Wait(backupCtx) == nil {
+			app.RunBackground(backupCtx)
+		}
+	}()
+	defer func() { cancelBackups(); <-backgroundDone }()
 	warnUntrustedProxy(server.Addr, config.TrustedProxies)
 	done := make(chan error, 2)
 	if addr := os.Getenv("WITMOOT_SSH_ADDR"); addr != "" {

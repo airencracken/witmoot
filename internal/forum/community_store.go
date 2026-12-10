@@ -63,6 +63,8 @@ func (s *Store) ChangeMember(ctx context.Context, ownerID, memberID, revision in
 		for _, query := range []string{
 			"DELETE FROM sessions WHERE user_id = ?",
 			"DELETE FROM auth_tokens WHERE user_id = ?",
+			// A suspended member can read nothing, so their drafts go now.
+			"DELETE FROM drafts WHERE user_id = ?",
 			"UPDATE invitations SET revoked_at = coalesce(revoked_at, strftime('%s', 'now')) WHERE created_by = ?",
 		} {
 			if _, err := tx.ExecContext(ctx, query, memberID); err != nil {

@@ -15,6 +15,12 @@ replies are left out. A removed post keeps its place, marked
 You keep your own words from conversations you can no longer read. Those
 entries leave out the board name, conversation title and images.
 
+Unsent drafts appear under `drafts`, each with `topic_id` for a reply or
+`board_id` for a new conversation, `where` naming that conversation or
+board, its text, and `updated_at`. A draft is kept for 30 days after its
+last save and is removed when you post it or can no longer post there, so
+the archive only ever holds drafts you could still send.
+
 Polls and "who's coming" events you started or answered appear under `polls`
 and `events`, with your own votes and answers only. Choice positions start at
 1. For conversations you can no longer read, the archive keeps your vote or

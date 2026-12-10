@@ -43,7 +43,9 @@ it read, as opening it in the browser does.
 
 Press `n` from a writable board to start a thread, or `a` from a thread to
 reply. In the new thread editor, use Tab to switch between the title and body.
-Press F2 or Ctrl+S to post. The editor shows who can read the post. If that
+Press F2 or Ctrl+S to post. Esc closes the editor and keeps what you wrote
+as a draft, which the browser also shows; the editor opens with your saved
+draft for that conversation or board. The editor shows who can read the post. If that
 audience changes while you write a new thread, the editor keeps your draft
 and asks you to review the audience before posting again. Browser and SSH
 posts use the same board permissions and show up in the same conversations.

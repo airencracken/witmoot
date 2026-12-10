@@ -11,6 +11,7 @@
 		<div class="recent-post-time"><a href="{{readingLink .URL $.ReadingList $row}}" hx-boost="false" aria-label="Post {{.Number}} in {{.Topic.Title}}"><time datetime="{{iso .CreatedAt}}">{{$.Stamp .CreatedAt}}</time></a>{{if .EditedAt}}<span class="edited">Edited <time datetime="{{iso .EditedAt}}">{{$.Stamp .EditedAt}}</time></span>{{end}}</div>
 	</header>
 	<p class="muted recent-post-context"><a href="/boards/{{.Topic.BoardID}}">{{.Topic.BoardName}}</a> · {{.Topic.AudienceLabel}}</p>
+	{{if index $.DraftTopics .TopicID}}<p class="draft-mark"><a href="/topics/{{.TopicID}}#reply">You have a draft here</a></p>{{end}}
 	<h2><a href="{{readingLink .URL $.ReadingList $row}}" hx-boost="false">{{.Topic.Title}}</a></h2>
 	{{template "message-content" .}}
 	<footer><a href="{{readingLink .URL $.ReadingList $row}}" hx-boost="false">Read in conversation</a></footer>

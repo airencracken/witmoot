@@ -120,6 +120,13 @@ p { margin-bottom: 18px; }
 .unread-count { color: var(--comfy-accent); font-size: 12px; font-weight: 650; }
 .mention-row.unread { box-shadow: inset 3px 0 0 var(--comfy-accent); }
 .mention-row > span { font-size: 12px; color: var(--comfy-muted); }
+.draft-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; margin-top: .8rem; }
+.draft-controls #draft-status { font-size: 13px; overflow-wrap: anywhere; }
+.draft-discard { margin-top: .4rem; }
+.draft-discard .text-button:hover { background: transparent; color: var(--comfy-danger); text-decoration: underline; }
+.draft-mark { font-size: 12px; margin: .3rem 0 0; }
+.draft-mark a, .draft-note a { color: var(--comfy-accent); }
+.draft-note { padding: 12px 20px; font-size: 14px; }
 .empty-state { padding: 55px 25px; text-align: center; }
 .empty-mark { display: inline-block; font-family: var(--comfy-heading-font); font-size: 38px; font-style: italic; color: var(--comfy-muted); margin-bottom: 10px; }
 .empty-state h2 { font-family: var(--comfy-heading-font); font-size: 27px; font-weight: 400; }

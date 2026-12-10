@@ -400,6 +400,9 @@ func (s *Store) createTopic(ctx context.Context, boardID, authorID int64, title,
 	if err := recordMentions(ctx, tx, postID, id, authorID, body, ""); err != nil {
 		return 0, err
 	}
+	if err := deleteDraft(ctx, tx, authorID, draftTarget{board: boardID}); err != nil {
+		return 0, err
+	}
 	if err := addTopicPoll(ctx, tx, id, postID, extras.Poll); err != nil {
 		return 0, err
 	}
@@ -445,6 +448,9 @@ func (s *Store) Reply(ctx context.Context, topicID, authorID int64, body string,
 		return 0, 0, err
 	}
 	if err := recordMentions(ctx, tx, id, topicID, authorID, body, ""); err != nil {
+		return 0, 0, err
+	}
+	if err := deleteDraft(ctx, tx, authorID, draftTarget{topic: topicID}); err != nil {
 		return 0, 0, err
 	}
 	if _, err := tx.ExecContext(ctx, "UPDATE topics SET updated_at = ? WHERE id = ?", now, topicID); err != nil {

@@ -40,6 +40,7 @@ type exportManifest struct {
 	Polls      []exportPoll       `json:"polls,omitempty"`
 	Events     []exportEvent      `json:"events,omitempty"`
 	Notes      []exportThreadNote `json:"thread_notes,omitempty"`
+	Drafts     []exportDraft      `json:"drafts,omitempty"`
 	Note       string             `json:"note"`
 	Members    []exportMember     `json:"members,omitempty"`
 	Policy     *CommunityPolicy   `json:"policy,omitempty"`
@@ -172,6 +173,7 @@ const exportNote = "Your own posts only; other people's replies are not included
 	"Removed posts appear as placeholders, without their former text or image references. " +
 	"Boards and conversations you can no longer read are listed without their names. " +
 	"Polls and events you started or answered are included with your own votes and answers only. " +
+	"Your unsent drafts are included, with the conversation or board each belongs to. " +
 	"Passwords, sessions, and image connections are never included."
 
 // Exports are prepared in a private temporary file before successful headers.
@@ -214,7 +216,12 @@ func (a *App) handleExport(w http.ResponseWriter, r *http.Request, community boo
 	}
 
 	var biography *memberprofile.Profile
+	var drafts []exportDraft
 	if !community {
+		if drafts, err = a.store.memberDrafts(ctx, user); err != nil {
+			a.serverError(w, r, err)
+			return
+		}
 		profile, err := a.store.MemberProfile(ctx, user.ID)
 		if err != nil {
 			a.serverError(w, r, err)
@@ -237,7 +244,8 @@ func (a *App) handleExport(w http.ResponseWriter, r *http.Request, community boo
 			Email:     user.Email,
 			HasAvatar: len(avatar) > 0,
 		},
-		Note: exportNote,
+		Note:   exportNote,
+		Drafts: drafts,
 	}
 	if community {
 		manifest.Format = "witmoot-community-export"

@@ -58,11 +58,48 @@ func (m wishModel) compose() (tea.Model, tea.Cmd) {
 	draft.body.KeyMap.Paste.SetEnabled(false)
 	m.draft = draft
 	draft.resize(m.width, m.height)
+	// Pick up the draft saved in the browser or an earlier session.
+	if user, err := m.account(); err == nil {
+		ctx, cancel := context.WithTimeout(m.ctx, 5*time.Second)
+		saved, err := m.app.store.loadDraft(ctx, &user, m.draftTarget())
+		cancel()
+		if err == nil && saved.UpdatedAt != 0 {
+			draft.title.SetValue(saved.Title)
+			draft.body.SetValue(saved.Body)
+			draft.notice = "Restored your saved draft."
+		}
+	}
 	if m.topicID == 0 {
 		draft.editingTitle = true
 		return m, draft.title.Focus()
 	}
 	return m, draft.body.Focus()
+}
+
+func (m wishModel) draftTarget() draftTarget {
+	if m.topicID != 0 {
+		return draftTarget{topic: m.topicID}
+	}
+	return draftTarget{board: m.boardID}
+}
+
+// keepDraft saves what was typed when the editor closes, as the browser
+// saves as you type, and returns a line for the view. Emptying the editor
+// discards the draft.
+func (m wishModel) keepDraft(title, body string) string {
+	user, err := m.account()
+	if err != nil {
+		return ""
+	}
+	ctx, cancel := context.WithTimeout(m.ctx, 5*time.Second)
+	defer cancel()
+	switch err := m.app.store.saveDraft(ctx, user, m.draftTarget(), title, body); {
+	case err != nil:
+		return "Your draft could not be saved."
+	case strings.TrimSpace(title) == "" && strings.TrimSpace(body) == "":
+		return ""
+	}
+	return "Draft saved. Only you can see it, and it is kept for 30 days."
 }
 
 func (d *wishDraft) resize(width, height int) {
@@ -81,6 +118,7 @@ func (m wishModel) updateDraft(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case tea.KeyPressMsg:
 		switch msg.String() {
 		case "esc":
+			m.notice = m.keepDraft(d.title.Value(), d.body.Value())
 			m.draft = nil
 			return m, nil
 		case "f2", "ctrl+s":
@@ -165,11 +203,19 @@ func (m wishModel) sendDraft() (tea.Model, tea.Cmd) {
 						notice: "The audience changed. Review who can read this thread, then post again."}
 				}
 			}
-			return wishPosted{topicID: id, notice: wishPostProblem(err)}
+			notice := wishPostProblem(err)
+			if err != nil && m.app.store.saveDraft(ctx, user, draftTarget{board: board}, title, body) == nil {
+				notice += " Your text is saved as a draft."
+			}
+			return wishPosted{topicID: id, notice: notice}
 		}
 		id, count, err := m.app.store.Reply(ctx, topic, user.ID, body)
 		if err != nil {
-			return wishPosted{notice: wishPostProblem(err)}
+			notice := wishPostProblem(err)
+			if m.app.store.saveDraft(ctx, user, draftTarget{topic: topic}, "", body) == nil {
+				notice += " Your text is saved as a draft."
+			}
+			return wishPosted{notice: notice}
 		}
 		return wishPosted{topicID: topic, postID: id, postPage: (count - 1) / wishPageSize}
 	}

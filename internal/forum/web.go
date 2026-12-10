@@ -90,6 +90,8 @@ type Page struct {
 	Bookmarks       []readingBookmark
 	Unread          []unreadConversation
 	Mentions        []mention
+	Draft           draft
+	DraftTopics     map[int64]bool
 	MentionsOff     bool
 	UnreadMentions  int
 	ResumeURL       string
@@ -302,6 +304,10 @@ func New(store *Store, config Config) (*App, error) {
 	mux.HandleFunc("GET /topics/{id}/search", a.readable(a.searchThread))
 	mux.HandleFunc("POST /topics/{id}/note", a.private(a.saveThreadNote))
 	mux.HandleFunc("POST /topics/{id}/replies", a.private(a.reply))
+	mux.HandleFunc("POST /topics/{id}/draft", a.draftSignedIn(a.saveDraftHandler))
+	mux.HandleFunc("POST /topics/{id}/draft/discard", a.private(a.discardDraftHandler))
+	mux.HandleFunc("POST /boards/{id}/draft", a.draftSignedIn(a.saveDraftHandler))
+	mux.HandleFunc("POST /boards/{id}/draft/discard", a.private(a.discardDraftHandler))
 	mux.HandleFunc("GET /posts/{id}/edit", a.private(a.editPostForm))
 	mux.HandleFunc("POST /posts/{id}/edit", a.private(a.editPost))
 	mux.HandleFunc("GET /posts/{id}/remove", a.owner(a.removePostForm))
@@ -773,6 +779,20 @@ func (a *App) topicList(w http.ResponseWriter, r *http.Request, p Page, boardID 
 		return
 	}
 	p.Topics = topics
+	ids := make([]int64, len(topics))
+	for i, t := range topics {
+		ids[i] = t.ID
+	}
+	if p.DraftTopics, err = a.store.draftTopics(r.Context(), state(r).User, ids); err != nil {
+		a.serverError(w, r, err)
+		return
+	}
+	if boardID != 0 && state(r).User != nil {
+		if p.Draft, err = a.store.loadDraft(r.Context(), state(r).User, draftTarget{board: boardID}); err != nil {
+			a.serverError(w, r, err)
+			return
+		}
+	}
 	pagination(r, &p, page, more)
 	a.render(w, r, 200, p)
 }
@@ -799,6 +819,14 @@ func (a *App) recent(w http.ResponseWriter, r *http.Request) {
 	}
 	a.postReferences(posts)
 	p := Page{View: "recent", Title: "Recent posts", Posts: posts}
+	ids := make([]int64, len(posts))
+	for i, post := range posts {
+		ids[i] = post.TopicID
+	}
+	if p.DraftTopics, err = a.store.draftTopics(r.Context(), state(r).User, ids); err != nil {
+		a.serverError(w, r, err)
+		return
+	}
 	if more && page == recentPageLimit {
 		more, p.Notice = false, "Recent goes back 100 pages. Older posts are on their boards."
 	}
@@ -832,7 +860,7 @@ func (a *App) latestTopicPost(w http.ResponseWriter, r *http.Request) {
 	a.redirect(w, r, target)
 }
 
-func (a *App) showTopic(w http.ResponseWriter, r *http.Request, status int, message, body string) {
+func (a *App) showTopic(w http.ResponseWriter, r *http.Request, status int, message, body string, notice ...string) {
 	topic, err := a.store.Topic(r.Context(), pathID(r), state(r).User)
 	if err != nil {
 		a.storeError(w, r, err)
@@ -853,7 +881,7 @@ func (a *App) showTopic(w http.ResponseWriter, r *http.Request, status int, mess
 		return
 	}
 	a.postReferences(posts)
-	p := Page{View: "topic", Title: topic.Title, Topic: topic, Posts: posts, Error: message, BodyInput: body}
+	p := Page{View: "topic", Title: topic.Title, Topic: topic, Posts: posts, Error: message, BodyInput: body, Notice: strings.Join(notice, " ")}
 	p.ThreadNote, err = a.store.threadNote(r.Context(), topic, state(r).User)
 	if err != nil {
 		a.storeError(w, r, err)
@@ -874,6 +902,16 @@ func (a *App) showTopic(w http.ResponseWriter, r *http.Request, status int, mess
 		if err := a.store.markMentionsRead(r.Context(), reader, postIDs(posts)); err != nil {
 			a.serverError(w, r, err)
 			return
+		}
+		if p.Draft, err = a.store.loadDraft(r.Context(), reader, draftTarget{topic: topic.ID}); err != nil {
+			a.serverError(w, r, err)
+			return
+		}
+		if p.BodyInput == "" && r.Method == http.MethodGet {
+			p.BodyInput = p.Draft.Body
+		}
+		if p.Notice == "" {
+			p.Notice = draftNotice(r)
 		}
 		post, err := a.store.readingProgress(r.Context(), reader, topic.ID)
 		switch {
@@ -905,7 +943,12 @@ func (a *App) newTopic(w http.ResponseWriter, r *http.Request) {
 		a.storeError(w, r, err)
 		return
 	}
-	a.render(w, r, 200, Page{View: "compose", Title: "Start a conversation", Board: b})
+	d, err := a.store.loadDraft(r.Context(), state(r).User, draftTarget{board: b.ID})
+	if err != nil {
+		a.serverError(w, r, err)
+		return
+	}
+	a.render(w, r, 200, Page{View: "compose", Title: "Start a conversation", Board: b, Draft: d, TitleInput: d.Title, BodyInput: d.Body, Notice: draftNotice(r)})
 }
 
 func validText(value string, min, max int) bool {
@@ -950,8 +993,13 @@ func (a *App) createTopic(w http.ResponseWriter, r *http.Request) {
 		Closes: r.PostForm.Get("poll_closes"), Multiple: r.PostForm.Get("poll_multiple") == "1"}
 	event := eventDraft{Starts: r.PostForm.Get("event_starts"), Place: r.PostForm.Get("event_place"), RespondBy: r.PostForm.Get("event_respond_by")}
 	renderDraft := func(status int, message string) {
-		a.render(w, r, status, Page{View: "compose", Title: "Start a conversation", Board: b, Error: message,
-			TitleInput: title, BodyInput: body, PollDraft: draft, EventDraft: event})
+		page := Page{View: "compose", Title: "Start a conversation", Board: b, Error: message,
+			TitleInput: title, BodyInput: body, PollDraft: draft, EventDraft: event}
+		if status >= 400 {
+			page.Notice = a.keepFailedDraft(r, draftTarget{board: b.ID}, title, body)
+			page.Draft.Title = title
+		}
+		a.render(w, r, status, page)
 	}
 	if r.PostForm.Get("load_images") == "1" {
 		renderDraft(200, "")
@@ -1023,13 +1071,13 @@ func (a *App) reply(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if message := replyTextProblem(body); message != "" {
-		a.showTopic(w, r, 422, message, body)
+		a.showTopic(w, r, 422, message, body, a.keepFailedDraft(r, draftTarget{topic: topic.ID}, "", body))
 		return
 	}
 	images, cleanup, err := a.prepareImages(r)
 	if err != nil {
 		cleanup()
-		a.showTopic(w, r, 422, err.Error(), body)
+		a.showTopic(w, r, 422, err.Error(), body, a.keepFailedDraft(r, draftTarget{topic: topic.ID}, "", body))
 		return
 	}
 	id, count, err := a.store.Reply(r.Context(), topic.ID, state(r).User.ID, body, images...)

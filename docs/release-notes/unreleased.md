@@ -72,3 +72,17 @@ mentions off under **Your account**, **Notifications**. The SSH reader lists
 your mentions on `m`.
 
 Migration 030 adds the mentions table and the setting.
+
+## Drafts
+
+A reply or new conversation you are writing is saved as you type, so a
+closed tab or a lost connection no longer loses it. Without JavaScript,
+**Save draft** does the same, and a post that cannot be sent keeps its text
+as a draft. Drafts are private, hold one reply per conversation and one new
+conversation per board, and Recent and the board list mark where you have
+one with "You have a draft here". A draft goes when you post or discard it,
+when you can no longer post there, and 30 days after its last save. Each
+member keeps up to 200. Your account archive includes them, and the SSH
+editor opens with your draft and keeps one when you press Esc.
+
+Migration 031 adds the drafts table.
