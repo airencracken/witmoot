@@ -566,5 +566,21 @@
     "after": "\t\t\tbranding.Palette = \"\"",
     "package": "./internal/forum",
     "run": "^TestOwnerSitePaletteSetting$"
+  },
+  {
+    "name": "scheduled times keep to the horizon",
+    "file": "internal/forum/local_time.go",
+    "before": "\tat, err := displaytime.ParseFuture(value, location, now, scheduleHorizon)",
+    "after": "\tat, err := displaytime.ParseFuture(value, location, now, 2*scheduleHorizon)",
+    "package": "./internal/forum",
+    "run": "^TestParseLocalTimeReadsWallClockInTheMembersZone$"
+  },
+  {
+    "name": "scheduled times must be in the future",
+    "file": "internal/forum/local_time.go",
+    "before": "\tat, err := displaytime.ParseFuture(value, location, now, scheduleHorizon)",
+    "after": "\tat, err := displaytime.ParseFuture(value, location, now.Add(-time.Hour), scheduleHorizon)",
+    "package": "./internal/forum",
+    "run": "^TestParseLocalTimeReadsWallClockInTheMembersZone$"
   }
 ]

@@ -121,3 +121,11 @@ work with a link to revoke them. Creating a key asks for your current
 password.
 
 Migration 034 adds API keys. This needs the comfylib release that adds `apiscope`.
+
+## Event and poll times across clock changes
+
+Event, respond-by and poll closing times now read daylight saving changes
+the way calendar apps do: a time skipped when clocks go forward moves on
+by the gap, and a time that happens twice when clocks go back means the
+first one. Witmoot now uses comfylib's shared `displaytime.ParseFuture`
+for this.
