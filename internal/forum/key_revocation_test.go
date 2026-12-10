@@ -37,6 +37,7 @@ func withPassword(t *testing.T, f accessFixture) *testClient {
 }
 
 func TestAPIKeysSurviveTheMembersOwnPasswordChange(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	reader := withPassword(t, f)
 	key := apiKeyFor(t, f, f.reader)
@@ -54,6 +55,7 @@ func TestAPIKeysSurviveTheMembersOwnPasswordChange(t *testing.T) {
 }
 
 func TestPasswordResetsRevokeAPIKeys(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	s, ctx := f.app.store, t.Context()
 	// A reset link.
@@ -82,6 +84,7 @@ func TestPasswordResetsRevokeAPIKeys(t *testing.T) {
 // Ending sessions and revoking keys happen in one transaction: if the keys
 // cannot go, nothing changes.
 func TestPasswordResetRevokesKeysAtomically(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	s, ctx := f.app.store, t.Context()
 	apiKeyFor(t, f, f.reader)
@@ -122,6 +125,7 @@ func TestPasswordResetRevokesKeysAtomically(t *testing.T) {
 }
 
 func TestSuspensionAndDeletionRevokeAPIKeys(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	s, ctx := f.app.store, t.Context()
 	key := apiKeyFor(t, f, f.reader)
@@ -154,6 +158,7 @@ func TestSuspensionAndDeletionRevokeAPIKeys(t *testing.T) {
 
 // An owner-issued reset link, copied or emailed, revokes keys when redeemed.
 func TestOwnerIssuedResetRevokesAPIKeys(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	key := apiKeyFor(t, f, f.reader)
 	owner := sessionClient(t, f.app, f.owner)

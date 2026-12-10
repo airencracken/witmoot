@@ -62,6 +62,7 @@ func decodeUnread(t *testing.T, w *httptest.ResponseRecorder) apiUnreadResponse 
 // Every API route declares a scope and enforces it through the real
 // middleware, and nothing under the prefix is registered outside the router.
 func TestAPIRoutesDeclareTheirScopes(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	router := f.app.apiRoutes()
 	n := 0
@@ -102,6 +103,7 @@ func TestAPIRoutesDeclareTheirScopes(t *testing.T) {
 }
 
 func TestAPIUnreadContract(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	s, ctx := f.app.store, t.Context()
 	f.app.config.BaseURL = "https://forum.example"
@@ -155,6 +157,7 @@ func TestAPIUnreadContract(t *testing.T) {
 }
 
 func TestAPIUnreadPages(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	s, ctx := f.app.store, t.Context()
 	for i := range pageSize + 3 {
@@ -198,6 +201,7 @@ func TestAPIUnreadPages(t *testing.T) {
 }
 
 func TestAPIFollowsCurrentAccess(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	s, ctx := f.app.store, t.Context()
 	if err := s.saveReadingProgress(ctx, f.reader, f.topicID, f.postID); err != nil {
@@ -227,6 +231,7 @@ func TestAPIFollowsCurrentAccess(t *testing.T) {
 }
 
 func TestAPIRefusesWhatIsNotAKey(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	key := apiKeyFor(t, f, f.reader)
 	prefix, _ := token.SplitPrefixed(apiKeyScheme, key)
@@ -281,6 +286,7 @@ func TestAPIRefusesWhatIsNotAKey(t *testing.T) {
 
 // More mentions than a page asks for another page even when replies fit.
 func TestAPIUnreadPagesFollowMentions(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	s, ctx := f.app.store, t.Context()
 	if err := s.saveReadingProgress(ctx, f.reader, f.topicID, f.postID); err != nil {
@@ -304,6 +310,7 @@ func TestAPIUnreadPagesFollowMentions(t *testing.T) {
 
 // No random string authenticates.
 func TestAPIRandomKeysNeverAuthenticate(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	apiKeyFor(t, f, f.reader)
 	rng := rand.New(rand.NewPCG(1, 2))
@@ -325,6 +332,7 @@ func TestAPIRandomKeysNeverAuthenticate(t *testing.T) {
 }
 
 func TestAPIKeysAreManagedFromTheAccount(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	reader := withPassword(t, f)
 	page := reader.request("GET", "/account", nil, nil).Body.String()
@@ -392,6 +400,7 @@ func TestAPIKeysAreManagedFromTheAccount(t *testing.T) {
 }
 
 func TestAPIKeyRoutesExist(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	reader := sessionClient(t, f.app, f.reader)
 	guest := sessionClient(t, f.app, nil)
@@ -416,6 +425,7 @@ func TestAPIKeyRoutesExist(t *testing.T) {
 }
 
 func TestAPIKeyLastUseIsThrottled(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	key := apiKeyFor(t, f, f.reader)
 	s, ctx := f.app.store, t.Context()
@@ -450,6 +460,7 @@ func TestAPIKeyLastUseIsThrottled(t *testing.T) {
 }
 
 func TestAPIKeySchema(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	s := f.app.store
 	hash := strings.Repeat("a", 64)
@@ -484,6 +495,7 @@ func TestAPIKeySchema(t *testing.T) {
 
 // Guessing the password through the key form is paced like signing in.
 func TestAPIKeyPasswordGuessesArePaced(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	reader := withPassword(t, f)
 	limited := false
