@@ -81,7 +81,7 @@ func mentionEnds(after string) bool {
 	case '.', ':':
 		if len(after) > 1 {
 			next, _ := utf8.DecodeRuneInString(after[1:])
-			return !(unicode.IsLetter(next) || unicode.IsDigit(next) || next == '/')
+			return !unicode.IsLetter(next) && !unicode.IsDigit(next) && next != '/'
 		}
 	}
 	return true

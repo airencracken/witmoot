@@ -300,13 +300,17 @@ func TestScaleQueryPlansAndLatency(t *testing.T) {
 			}
 			for _, reader := range []*User{member, owner} {
 				timing := timeScale(t, 5, func() error { return c.run(reader) })
-				fmt.Fprintf(out, "SCALE %-32s %-6s median %8s slowest %8s\n", c.name, reader.Role, timing.median.Round(10*time.Microsecond), timing.slowest.Round(10*time.Microsecond))
+				if _, err := fmt.Fprintf(out, "SCALE %-32s %-6s median %8s slowest %8s\n", c.name, reader.Role, timing.median.Round(10*time.Microsecond), timing.slowest.Round(10*time.Microsecond)); err != nil {
+					t.Fatal(err)
+				}
 				if timing.median > budget && !c.unbudgeted {
 					t.Errorf("%s for the %s took %s, over the %s budget; scans: %s", c.name, reader.Role, timing.median, budget, scanLines(plan))
 				}
 			}
 			if os.Getenv("WITMOOT_SCALE_PLANS") != "" {
-				fmt.Fprintf(out, "PLAN %s\n  %s\n", c.name, strings.Join(plan, "\n  "))
+				if _, err := fmt.Fprintf(out, "PLAN %s\n  %s\n", c.name, strings.Join(plan, "\n  ")); err != nil {
+					t.Fatal(err)
+				}
 			}
 		})
 	}

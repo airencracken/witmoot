@@ -63,7 +63,7 @@ func TestParseMentionsIsConservative(t *testing.T) {
 // capped, and parsing never panics or takes long on hostile input.
 func TestParseMentionsProperty(t *testing.T) {
 	random := rand.New(rand.NewPCG(5, 8))
-	alphabet := []rune("ab_-@`.:/ \n(\"'xyzAB09é‮\x00@@``")
+	alphabet := []rune("ab_-@`.:/ \n(\"'xyzAB09é\u202e\x00@@``")
 	for range 3000 {
 		runes := make([]rune, random.IntN(120))
 		for i := range runes {
