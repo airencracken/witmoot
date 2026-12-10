@@ -148,7 +148,9 @@ Turning it on mails a confirmation link to the member's address, and no
 digest is sent until it is used to confirm; it works once, for 24 hours, and
 only for that address. Changing the address needs a new confirmation.
 Confirmation mails are limited to one every ten minutes and five a day per
-member, and say nothing about the forum beyond its name. A digest
+member, whichever addresses they go to, and three a day to any one address
+across all members. Members can change their address once every ten
+minutes. Confirmation mails say nothing about the forum beyond its name. A digest
 goes out within five minutes of the day and hour each member picks, in
 their own time zone. A digest lists mentions, new conversations and replies
 on boards the member can read when it is sent, and polls closing in the next

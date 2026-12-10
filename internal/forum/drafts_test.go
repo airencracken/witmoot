@@ -484,14 +484,18 @@ func TestBackgroundSweepsDrafts(t *testing.T) {
 	if _, err := s.db.Exec("INSERT INTO drafts(user_id,topic_id,body,updated_at) VALUES(?,?,'stale',?)", f.writer.ID, f.topicID, time.Now().Add(-draftLifetime-time.Hour).Unix()); err != nil {
 		t.Fatal(err)
 	}
+	old := time.Now().Add(-emailConfirmKeep - time.Hour).Unix()
+	if _, err := s.db.Exec("INSERT INTO email_confirmations(token_hash,user_id,email,created_at,expires_at) VALUES(?,?,'a@example.org',?,?)", strings.Repeat("c", 64), f.writer.ID, old, old+1); err != nil {
+		t.Fatal(err)
+	}
 	ctx, cancel := context.WithCancel(t.Context())
 	done := make(chan struct{})
 	go func() { defer close(done); f.app.RunBackground(ctx) }()
 	deadline := time.Now().Add(5 * time.Second)
-	for draftCount(t, f, "1") != 0 {
+	for draftCount(t, f, "1") != 0 || confirmationRows(t, f) != 0 {
 		if time.Now().After(deadline) {
 			cancel()
-			t.Fatal("the background loop did not sweep the stale draft")
+			t.Fatal("the background loop did not sweep the stale draft and confirmation")
 		}
 		time.Sleep(10 * time.Millisecond)
 	}
@@ -501,4 +505,13 @@ func TestBackgroundSweepsDrafts(t *testing.T) {
 	case <-time.After(5 * time.Second):
 		t.Fatal("the background loop did not stop with its context")
 	}
+}
+
+func confirmationRows(t *testing.T, f accessFixture) int {
+	t.Helper()
+	var n int
+	if err := f.app.store.db.QueryRow("SELECT count(*) FROM email_confirmations").Scan(&n); err != nil {
+		t.Fatal(err)
+	}
+	return n
 }

@@ -127,7 +127,10 @@ func (a *App) saveEmail(w http.ResponseWriter, r *http.Request) {
 		a.render(w, r, 422, a.accountPage(r, "That does not look like an email address.", "", email))
 		return
 	}
-	if err := a.store.SetEmail(r.Context(), user.ID, email); err != nil {
+	if err := a.store.changeEmail(r.Context(), user.ID, email, a.clock()); errors.Is(err, errEmailTooSoon) {
+		a.render(w, r, http.StatusTooManyRequests, a.accountPage(r, err.Error(), "", user.Email))
+		return
+	} else if err != nil {
 		a.serverError(w, r, err)
 		return
 	}

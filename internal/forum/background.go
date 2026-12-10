@@ -29,6 +29,9 @@ func (a *App) RunBackground(ctx context.Context) {
 			if err := a.store.SweepDrafts(ctx); err != nil && ctx.Err() == nil {
 				slog.Error("sweep drafts", "error", err)
 			}
+			if err := a.store.pruneEmailConfirmations(ctx, a.clock()); err != nil && ctx.Err() == nil {
+				slog.Error("prune email confirmations", "error", err)
+			}
 		}
 		if err := a.SendDigests(ctx); err != nil && ctx.Err() == nil {
 			slog.Error("send weekly digests", "error", err)

@@ -248,22 +248,6 @@
     "run": "^TestAddressChangeAndConfirmationMoveTogether$"
   },
   {
-    "name": "resends are spaced apart",
-    "file": "internal/forum/email_confirm.go",
-    "before": "\tif recent > 0 || today >= emailConfirmDaily {",
-    "after": "\tif today >= emailConfirmDaily {",
-    "package": "./internal/forum",
-    "run": "^TestConfirmationResendsArePaced$"
-  },
-  {
-    "name": "resends are capped per day",
-    "file": "internal/forum/email_confirm.go",
-    "before": "\tif recent > 0 || today >= emailConfirmDaily {",
-    "after": "\tif recent > 0 {",
-    "package": "./internal/forum",
-    "run": "^TestConfirmationResendsArePaced$"
-  },
-  {
     "name": "a failed confirmation mail gives back its allowance",
     "file": "internal/forum/email_confirm.go",
     "before": "\t\tif _, dropErr := a.store.db.ExecContext(r.Context(), \"DELETE FROM email_confirmations WHERE token_hash=?\", token.Hash(code)); dropErr != nil {",
@@ -296,19 +280,99 @@
     "run": "^TestConfirmationLinksExpireAndBindToTheAddress$"
   },
   {
-    "name": "an address change drops waiting links",
-    "file": "internal/forum/migrations/033_email_confirmation.sql",
-    "before": "    DELETE FROM email_confirmations WHERE user_id = NEW.id;\n",
-    "after": "    SELECT 2;\n",
-    "package": "./internal/forum",
-    "run": "^TestConfirmationLinksExpireAndBindToTheAddress$"
-  },
-  {
     "name": "the confirmation mail carries no forum content",
     "file": "internal/forum/email_confirm.go",
     "before": "confirmationMessage(email, a.siteName(r), a.config.BaseURL+\"/digest/confirm/\"+code)",
     "after": "confirmationMessage(email, a.siteName(r)+\" for \"+state(r).User.Username, a.config.BaseURL+\"/digest/confirm/\"+code)",
     "package": "./internal/forum",
     "run": "^TestTurningOnTheDigestConfirmsTheAddressFirst$"
+  },
+  {
+    "name": "resends are spaced apart",
+    "file": "internal/forum/email_confirm.go",
+    "before": "\tif recent > 0 || today >= emailConfirmDaily || toAddress >= emailConfirmPerAddress {",
+    "after": "\tif today >= emailConfirmDaily || toAddress >= emailConfirmPerAddress {",
+    "package": "./internal/forum",
+    "run": "^TestConfirmationResendsArePaced$"
+  },
+  {
+    "name": "resends are capped per member per day",
+    "file": "internal/forum/email_confirm.go",
+    "before": "\tif recent > 0 || today >= emailConfirmDaily || toAddress >= emailConfirmPerAddress {",
+    "after": "\tif recent > 0 || toAddress >= emailConfirmPerAddress {",
+    "package": "./internal/forum",
+    "run": "^TestChangingAddressDoesNotResetThePace$"
+  },
+  {
+    "name": "resends are capped per address across members",
+    "file": "internal/forum/email_confirm.go",
+    "before": "\tif recent > 0 || today >= emailConfirmDaily || toAddress >= emailConfirmPerAddress {",
+    "after": "\tif recent > 0 || today >= emailConfirmDaily {",
+    "package": "./internal/forum",
+    "run": "^TestOneAddressCannotBeFlooded$"
+  },
+  {
+    "name": "the member's count covers every address",
+    "file": "internal/forum/email_confirm.go",
+    "before": " (SELECT count(*) FROM email_confirmations WHERE user_id=?1 AND created_at>?3),",
+    "after": " (SELECT count(*) FROM email_confirmations WHERE user_id=?1 AND created_at>?3 AND email=?4),",
+    "package": "./internal/forum",
+    "run": "^TestChangingAddressDoesNotResetThePace$"
+  },
+  {
+    "name": "an address change kills waiting links",
+    "file": "internal/forum/migrations/033_email_confirmation.sql",
+    "before": "    UPDATE email_confirmations SET used_at = max(created_at, CAST(strftime('%s', 'now') AS INTEGER))\n    WHERE user_id = NEW.id AND used_at IS NULL;\n",
+    "after": "    SELECT 2;\n",
+    "package": "./internal/forum",
+    "run": "^TestDeadLinksCannotConfirm$"
+  },
+  {
+    "name": "an address change keeps the rows that pace sending",
+    "file": "internal/forum/migrations/033_email_confirmation.sql",
+    "before": "    UPDATE email_confirmations SET used_at = max(created_at, CAST(strftime('%s', 'now') AS INTEGER))\n    WHERE user_id = NEW.id AND used_at IS NULL;\n",
+    "after": "    DELETE FROM email_confirmations WHERE user_id = NEW.id;\n",
+    "package": "./internal/forum",
+    "run": "^TestChangingAddressDoesNotResetThePace$"
+  },
+  {
+    "name": "address changes are paced",
+    "file": "internal/forum/email_confirm.go",
+    "before": " WHERE id=?3 AND (email=?1 OR email_changed_at<=?4)`",
+    "after": " WHERE id=?3 AND (email=?1 OR email_changed_at<=?4 OR 1)`",
+    "package": "./internal/forum",
+    "run": "^TestEmailChangesArePaced$"
+  },
+  {
+    "name": "re-saving an address does not restart the wait",
+    "file": "internal/forum/email_confirm.go",
+    "before": "email_changed_at=CASE WHEN email=?1 THEN email_changed_at ELSE ?2 END",
+    "after": "email_changed_at=CASE WHEN email=?1 THEN ?2 ELSE ?2 END",
+    "package": "./internal/forum",
+    "run": "^TestEmailChangesArePaced$"
+  },
+  {
+    "name": "the account page uses the paced change",
+    "file": "internal/forum/reset.go",
+    "before": "\tif err := a.store.changeEmail(r.Context(), user.ID, email, a.clock()); errors.Is(err, errEmailTooSoon) {",
+    "after": "\tif err := a.store.SetEmail(r.Context(), user.ID, email); errors.Is(err, errEmailTooSoon) {",
+    "package": "./internal/forum",
+    "run": "^TestEmailChangesArePaced$"
+  },
+  {
+    "name": "cleanup keeps the counted window",
+    "file": "internal/forum/email_confirm.go",
+    "before": "\t_, err := s.db.ExecContext(ctx, \"DELETE FROM email_confirmations WHERE created_at<?\", now.Add(-emailConfirmKeep).Unix())",
+    "after": "\t_, err := s.db.ExecContext(ctx, \"DELETE FROM email_confirmations WHERE created_at<?\", now.Unix())",
+    "package": "./internal/forum",
+    "run": "^TestEmailConfirmationCleanupKeepsTheWindow$"
+  },
+  {
+    "name": "the background loop prunes confirmations",
+    "file": "internal/forum/background.go",
+    "before": "\t\t\tif err := a.store.pruneEmailConfirmations(ctx, a.clock()); err != nil && ctx.Err() == nil {",
+    "after": "\t\t\tif err := error(nil); err != nil && ctx.Err() == nil {",
+    "package": "./internal/forum",
+    "run": "^TestBackgroundSweepsDrafts$"
   }
 ]

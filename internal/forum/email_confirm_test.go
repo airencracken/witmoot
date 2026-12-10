@@ -3,6 +3,8 @@
 package forum
 
 import (
+	"database/sql"
+	"fmt"
 	"net/http"
 	"net/url"
 	"regexp"
@@ -137,6 +139,7 @@ func TestConfirmationLinksExpireAndBindToTheAddress(t *testing.T) {
 	code = issue()
 	reader := sessionClient(t, f.app, f.reader)
 	requireStatus(t, reader.post("/account/email", url.Values{"email": {"other@example.org"}}), http.StatusSeeOther)
+	f.clock.Set(f.clock.Now().Add(emailChangeGap))
 	requireStatus(t, reader.post("/account/email", url.Values{"email": {"reader@example.org"}}), http.StatusSeeOther)
 	if err := s.confirmEmail(ctx, code, f.clock.Now()); err != errConfirmLink {
 		t.Fatalf("a link for a replaced address: %v", err)
@@ -243,7 +246,7 @@ func TestConfirmationResendsArePaced(t *testing.T) {
 	if code := resend(); code != http.StatusTooManyRequests {
 		t.Fatalf("an immediate resend: %d", code)
 	}
-	for range emailConfirmDaily - 1 {
+	for range emailConfirmPerAddress - 1 {
 		f.clock.Set(f.clock.Now().Add(emailConfirmGap + time.Second))
 		if code := resend(); code != http.StatusSeeOther {
 			t.Fatalf("a paced resend: %d", code)
@@ -251,13 +254,12 @@ func TestConfirmationResendsArePaced(t *testing.T) {
 	}
 	f.clock.Set(f.clock.Now().Add(emailConfirmGap + time.Second))
 	if code := resend(); code != http.StatusTooManyRequests {
-		t.Fatalf("a resend past the daily cap: %d", code)
+		t.Fatalf("a resend past the address's daily cap: %d", code)
 	}
-	if n := len(f.mailer.messages()); n != emailConfirmDaily {
-		t.Fatalf("%d confirmation mails, want %d", n, emailConfirmDaily)
+	if n := len(f.mailer.messages()); n != emailConfirmPerAddress {
+		t.Fatalf("%d confirmation mails, want %d", n, emailConfirmPerAddress)
 	}
-	// Only the newest link matters to the member, but every link in the
-	// window still works once; a day later the allowance is back.
+	// A day later the allowance is back.
 	f.clock.Set(f.clock.Now().Add(24 * time.Hour))
 	if code := resend(); code != http.StatusSeeOther {
 		t.Fatalf("a resend the next day: %d", code)
@@ -274,6 +276,132 @@ func TestConfirmationResendsArePaced(t *testing.T) {
 	}
 }
 
+// Switching between addresses does not reset the member's allowance: every
+// send in the last day counts, whichever address it went to.
+func TestChangingAddressDoesNotResetThePace(t *testing.T) {
+	f := digestSetup(t)
+	f.unconfirmed(t)
+	s, ctx := f.app.store, t.Context()
+	addresses := []string{"one@example.org", "two@example.org"}
+	for i := range emailConfirmDaily {
+		f.clock.Set(f.clock.Now().Add(emailConfirmGap + time.Second))
+		if err := s.changeEmail(ctx, f.reader.ID, addresses[i%2], f.clock.Now()); err != nil {
+			t.Fatal(err)
+		}
+		if code, _, err := s.issueEmailConfirmation(ctx, f.reader.ID, f.clock.Now()); err != nil || code == "" {
+			t.Fatalf("send %d: %v", i+1, err)
+		}
+	}
+	f.clock.Set(f.clock.Now().Add(emailConfirmGap + time.Second))
+	if err := s.changeEmail(ctx, f.reader.ID, "three@example.org", f.clock.Now()); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := s.issueEmailConfirmation(ctx, f.reader.ID, f.clock.Now()); err != errConfirmTooSoon {
+		t.Fatalf("a fresh address reset the member's limit: %v", err)
+	}
+	// The killed links are still there, still counted, and cannot confirm.
+	var rows, live int
+	if err := s.db.QueryRow("SELECT count(*), count(*) FILTER (WHERE used_at IS NULL) FROM email_confirmations WHERE user_id=?", f.reader.ID).Scan(&rows, &live); err != nil || rows != emailConfirmDaily || live != 0 {
+		t.Fatalf("confirmation rows: %d, live %d, %v", rows, live, err)
+	}
+}
+
+// Several members cannot flood one outsider's inbox.
+func TestOneAddressCannotBeFlooded(t *testing.T) {
+	f := digestSetup(t)
+	s, ctx := f.app.store, t.Context()
+	victim := "outsider@example.org"
+	var members []int64
+	for i := range emailConfirmPerAddress + 1 {
+		id := testMember(t, s, fmt.Sprintf("flooder%d", i))
+		if err := s.changeEmail(ctx, id, victim, f.clock.Now()); err != nil {
+			t.Fatal(err)
+		}
+		members = append(members, id)
+	}
+	for i, id := range members {
+		_, _, err := s.issueEmailConfirmation(ctx, id, f.clock.Now())
+		if i < emailConfirmPerAddress && err != nil {
+			t.Fatalf("member %d: %v", i, err)
+		}
+		if i == emailConfirmPerAddress && err != errConfirmTooSoon {
+			t.Fatalf("the address was mailed %d times in a day: %v", i+1, err)
+		}
+	}
+}
+
+func TestDeadLinksCannotConfirm(t *testing.T) {
+	f := digestSetup(t)
+	f.unconfirmed(t)
+	s, ctx := f.app.store, t.Context()
+	code, _, err := s.issueEmailConfirmation(ctx, f.reader.ID, f.clock.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.SetEmail(ctx, f.reader.ID, "away@example.org"); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.SetEmail(ctx, f.reader.ID, "reader@example.org"); err != nil {
+		t.Fatal(err)
+	}
+	var used sql.NullInt64
+	if err := s.db.QueryRow("SELECT used_at FROM email_confirmations WHERE user_id=?", f.reader.ID).Scan(&used); err != nil || !used.Valid {
+		t.Fatalf("the link was not kept as dead: %v %v", used, err)
+	}
+	if err := s.confirmEmail(ctx, code, f.clock.Now()); err != errConfirmLink {
+		t.Fatalf("a dead link confirmed: %v", err)
+	}
+	if e, err := s.emailState(ctx, f.reader.ID, f.clock.Now()); err != nil || e.Pending || e.Confirmed {
+		t.Fatalf("state after a dead link: %+v %v", e, err)
+	}
+}
+
+func TestEmailChangesArePaced(t *testing.T) {
+	f := digestSetup(t)
+	reader := sessionClient(t, f.app, f.reader)
+	requireStatus(t, reader.post("/account/email", url.Values{"email": {"first@example.org"}}), http.StatusSeeOther)
+	if w := reader.post("/account/email", url.Values{"email": {"second@example.org"}}); w.Code != http.StatusTooManyRequests {
+		t.Fatalf("an immediate second change: %d", w.Code)
+	}
+	// Saving the same address again is not a change and does not restart
+	// the wait.
+	start := f.clock.Now()
+	f.clock.Set(start.Add(emailChangeGap / 2))
+	requireStatus(t, reader.post("/account/email", url.Values{"email": {"first@example.org"}}), http.StatusSeeOther)
+	f.clock.Set(start.Add(emailChangeGap))
+	requireStatus(t, reader.post("/account/email", url.Values{"email": {"second@example.org"}}), http.StatusSeeOther)
+	var email string
+	if err := f.app.store.db.QueryRow("SELECT email FROM users WHERE id=?", f.reader.ID).Scan(&email); err != nil || email != "second@example.org" {
+		t.Fatalf("address after paced changes: %q %v", email, err)
+	}
+}
+
+func TestEmailConfirmationCleanupKeepsTheWindow(t *testing.T) {
+	f := digestSetup(t)
+	s := f.app.store
+	now := f.clock.Now()
+	for i, age := range []time.Duration{time.Hour, 24 * time.Hour, 48 * time.Hour, emailConfirmKeep - time.Minute, emailConfirmKeep + time.Minute, 30 * 24 * time.Hour} {
+		created := now.Add(-age).Unix()
+		if _, err := s.db.Exec("INSERT INTO email_confirmations(token_hash,user_id,email,created_at,expires_at) VALUES(?,?,'a@example.org',?,?)",
+			fmt.Sprintf("%064d", i), f.reader.ID, created, created+1); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := s.pruneEmailConfirmations(t.Context(), now); err != nil {
+		t.Fatal(err)
+	}
+	var kept, oldest int64
+	if err := s.db.QueryRow("SELECT count(*), min(created_at) FROM email_confirmations").Scan(&kept, &oldest); err != nil {
+		t.Fatal(err)
+	}
+	if kept != 4 || oldest < now.Add(-emailConfirmKeep).Unix() {
+		t.Fatalf("cleanup kept %d rows, oldest %s", kept, time.Unix(oldest, 0))
+	}
+	if emailConfirmKeep <= 24*time.Hour {
+		t.Fatal("cleanup would drop rows the daily limits still count")
+	}
+}
+
 // Changing the address and dropping its confirmation happen together.
 func TestAddressChangeAndConfirmationMoveTogether(t *testing.T) {
 	f := digestSetup(t)
@@ -286,7 +414,7 @@ func TestAddressChangeAndConfirmationMoveTogether(t *testing.T) {
 	if _, err := s.db.Exec("UPDATE users SET confirmed_email=email WHERE id=?", f.reader.ID); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.db.Exec(`CREATE TEMP TRIGGER fail_confirm_cleanup BEFORE DELETE ON email_confirmations BEGIN SELECT RAISE(ABORT, 'test failure'); END`); err != nil {
+	if _, err := s.db.Exec(`CREATE TEMP TRIGGER fail_confirm_cleanup BEFORE UPDATE OF used_at ON email_confirmations BEGIN SELECT RAISE(ABORT, 'test failure'); END`); err != nil {
 		t.Fatal(err)
 	}
 	if err := s.SetEmail(ctx, f.reader.ID, "else@example.org"); err == nil {

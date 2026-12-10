@@ -20,15 +20,25 @@ const (
 	emailConfirmTTL = 24 * time.Hour
 	// emailConfirmGap is the least time between two confirmation mails.
 	emailConfirmGap = 10 * time.Minute
-	// emailConfirmDaily caps confirmation mails per member per day, so the
-	// form cannot be used to flood someone else's inbox.
+	// emailConfirmDaily caps confirmation mails per member per day, whatever
+	// addresses they were sent to.
 	emailConfirmDaily = 5
+	// emailConfirmPerAddress caps confirmation mails to one address per day
+	// across all members, so several accounts cannot flood one inbox.
+	emailConfirmPerAddress = 3
+	// emailChangeGap is the least time between two address changes from the
+	// account page.
+	emailChangeGap = 10 * time.Minute
+	// emailConfirmKeep is how long confirmation rows are kept; it must be
+	// longer than the 24-hour window the limits count.
+	emailConfirmKeep = 72 * time.Hour
 )
 
 var (
 	errConfirmTooSoon = userError("A confirmation link was sent a moment ago. Check your inbox, or ask again in a few minutes.")
 	errConfirmLink    = userError("This confirmation link is invalid, has been used, or has expired. Ask for a new one from your account.")
 	errNoEmail        = userError("Add an email address before turning on the weekly digest.")
+	errEmailTooSoon   = userError("You changed your email address a moment ago. Try again in a few minutes.")
 )
 
 // emailState is where a member's address stands with confirmation.
@@ -69,15 +79,17 @@ func (s *Store) issueEmailConfirmation(ctx context.Context, userID int64, now ti
 	if confirmed {
 		return "", email, nil
 	}
-	if _, err := tx.ExecContext(ctx, "DELETE FROM email_confirmations WHERE user_id=? AND created_at<=?", userID, now.Add(-24*time.Hour).Unix()); err != nil {
+	// Every send counts, live or dead, whichever address it went to.
+	day := now.Add(-24 * time.Hour).Unix()
+	var recent, today, toAddress int
+	if err := tx.QueryRowContext(ctx, `SELECT
+ (SELECT count(*) FROM email_confirmations WHERE user_id=?1 AND created_at>?2),
+ (SELECT count(*) FROM email_confirmations WHERE user_id=?1 AND created_at>?3),
+ (SELECT count(*) FROM email_confirmations WHERE email=?4 AND created_at>?3)`,
+		userID, now.Add(-emailConfirmGap).Unix(), day, email).Scan(&recent, &today, &toAddress); err != nil {
 		return "", "", err
 	}
-	var recent, today int
-	if err := tx.QueryRowContext(ctx, "SELECT count(*) FILTER (WHERE created_at>?), count(*) FROM email_confirmations WHERE user_id=?",
-		now.Add(-emailConfirmGap).Unix(), userID).Scan(&recent, &today); err != nil {
-		return "", "", err
-	}
-	if recent > 0 || today >= emailConfirmDaily {
+	if recent > 0 || today >= emailConfirmDaily || toAddress >= emailConfirmPerAddress {
 		return "", "", errConfirmTooSoon
 	}
 	code, hash := token.New()
@@ -221,4 +233,34 @@ func (a *App) confirmEmailHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	a.render(w, r, http.StatusOK, Page{View: "confirm-email", Title: "Email confirmed", Notice: "confirmed"})
+}
+
+// changeEmail is the account page's address change: paced, and recorded so
+// the next change can be paced too. The trigger on users drops the old
+// confirmation and kills waiting links in the same statement.
+func (s *Store) changeEmail(ctx context.Context, userID int64, email string, now time.Time) error {
+	result, err := s.db.ExecContext(ctx, `UPDATE users SET email=?1, email_changed_at=CASE WHEN email=?1 THEN email_changed_at ELSE ?2 END
+ WHERE id=?3 AND (email=?1 OR email_changed_at<=?4)`, email, now.Unix(), userID, now.Add(-emailChangeGap).Unix())
+	if err != nil {
+		return err
+	}
+	if n, err := result.RowsAffected(); err != nil {
+		return err
+	} else if n == 0 {
+		var exists bool
+		if err := s.db.QueryRowContext(ctx, "SELECT EXISTS (SELECT 1 FROM users WHERE id=?)", userID).Scan(&exists); err != nil {
+			return err
+		}
+		if !exists {
+			return sql.ErrNoRows
+		}
+		return errEmailTooSoon
+	}
+	return nil
+}
+
+// pruneEmailConfirmations drops rows older than the limits look at.
+func (s *Store) pruneEmailConfirmations(ctx context.Context, now time.Time) error {
+	_, err := s.db.ExecContext(ctx, "DELETE FROM email_confirmations WHERE created_at<?", now.Add(-emailConfirmKeep).Unix())
+	return err
 }
