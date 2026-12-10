@@ -54,5 +54,7 @@ handles attaching images, creating polls and events, voting, and answering.
 
 A thread with a poll or a "who's coming" event shows it at the top: each
 answer with its votes, percentage and voters, or the headcount with everyone's
-names. Times use your display time zone from **Your account**. See
+names, marking your own vote and answer. Each post shows when it was written
+and, if it was edited, when. Archived boards are marked in the board list and
+in their threads. Times use your display time zone from **Your account**. See
 [polls and who's coming](polls-and-events.md).

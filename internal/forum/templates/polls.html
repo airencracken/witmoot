@@ -99,7 +99,7 @@
 {{define "event-responses"}}
 <div class="extra-results" id="event-responses" hx-get="/topics/{{.Topic.ID}}/event/responses" hx-trigger="every 30s" hx-swap="outerHTML">
 	<h3 class="headcount">{{.Event.Headcount}}</h3>
-	{{if .Event.Mine}}<p class="muted">Your answer: {{if eq .Event.Mine "yes"}}Yes{{if .Event.MyGuests}}, with {{.Event.MyGuests}} {{if eq .Event.MyGuests 1}}guest{{else}}guests{{end}}{{end}}{{else if eq .Event.Mine "maybe"}}Maybe{{else}}No{{end}}</p>{{end}}
+	{{if .Event.Mine}}<p class="muted">Your answer: {{.Event.MyAnswer}}</p>{{end}}
 	<dl class="event-answers">
 		{{if .Event.Yes}}<div><dt>Coming</dt><dd>{{.Event.Names .Event.Yes}}</dd></div>{{end}}
 		{{if .Event.Maybe}}<div><dt>Maybe</dt><dd>{{.Event.Names .Event.Maybe}}</dd></div>{{end}}

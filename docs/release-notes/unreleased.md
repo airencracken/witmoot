@@ -49,3 +49,12 @@ posts are on their boards. `make test-scale` builds the same forum and checks
 the query plans and timings.
 
 Migration 029 stores each conversation's post count and keeps it up to date.
+
+## The same facts in every view
+
+The SSH reader now shows when each post was written and last edited, in your
+display time zone, marks archived boards and their threads, and shows your
+own poll vote, how many people voted and your answer to "who's coming", as
+the browser does. Readable archives show when a post was edited, call a poll
+that closed on time closed, and the community archive now includes thread
+notes.

@@ -157,6 +157,26 @@ WHERE r.topic_id=? AND u.deleted=0 ORDER BY u.username COLLATE NOCASE, u.id`, []
 	return event, nil
 }
 
+// MyAnswer describes the reader's own answer, such as "Yes, with 2 guests".
+// The browser and the SSH reader both show it.
+func (e topicEvent) MyAnswer() string {
+	switch e.Mine {
+	case "yes":
+		switch e.MyGuests {
+		case 0:
+			return "Yes"
+		case 1:
+			return "Yes, with 1 guest"
+		}
+		return fmt.Sprintf("Yes, with %d guests", e.MyGuests)
+	case "maybe":
+		return "Maybe"
+	case "no":
+		return "No"
+	}
+	return ""
+}
+
 // Headcount summarises the answers, such as "6 coming, 2 maybe".
 func (e topicEvent) Headcount() string {
 	if len(e.Yes)+len(e.Maybe)+len(e.No) == 0 {

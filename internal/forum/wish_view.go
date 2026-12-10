@@ -40,7 +40,7 @@ type wishModel struct {
 	targetPost                                          int64
 	audience                                            Audience
 	audienceLabel                                       string
-	canPost                                             bool
+	canPost, archived                                   bool
 	draft                                               *wishDraft
 	images                                              *wishImagePanel
 	profile                                             colorprofile.Profile
@@ -59,6 +59,7 @@ type wishResult struct {
 	audience      Audience
 	audienceLabel string
 	canPost       bool
+	archived      bool
 	more, revoked bool
 	err           error
 }
@@ -84,6 +85,7 @@ func (m wishModel) load() tea.Cmd {
 			}
 			result.title = topic.Title
 			result.canPost = boardWriteError(topic.BoardAccess, topic.BoardArchived) == nil
+			result.archived = topic.BoardArchived
 			result.audienceLabel = topic.AudienceLabel()
 			result.note, err = m.app.store.threadNote(ctx, topic, &user)
 			if err != nil {
@@ -111,6 +113,7 @@ func (m wishModel) load() tea.Cmd {
 			}
 			result.title = board.Name
 			result.canPost = boardWriteError(board.Access, board.Archived) == nil
+			result.archived = board.Archived
 			mode, err := m.app.store.Mode(ctx)
 			if err != nil {
 				result.err = err
@@ -183,6 +186,7 @@ func (m wishModel) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 		m.loading = false
 		m.canPost = msg.canPost && msg.err == nil
 		m.audience, m.audienceLabel = msg.audience, msg.audienceLabel
+		m.archived = msg.archived && msg.err == nil
 		if msg.err != nil {
 			m.message = "This view is unavailable. Press Esc to go back."
 			m.posts, m.topics, m.boards = nil, nil, nil
@@ -344,6 +348,10 @@ func (m wishModel) View() tea.View {
 		lines, target := m.threadLines(width)
 		content = lines[min(max(m.scroll, target), max(0, len(lines)-room)):]
 	case m.boardID != 0:
+		if m.archived {
+			content = append(content, wishArchived)
+			room--
+		}
 		start := max(0, m.topicIndex-room+1)
 		for i, topic := range m.topics[min(start, len(m.topics)):] {
 			content = append(content, wishSelection(i+start == m.topicIndex, wishText(topic.Title, false)))
@@ -351,7 +359,11 @@ func (m wishModel) View() tea.View {
 	default:
 		start := max(0, m.boardIndex-room+1)
 		for i, board := range m.boards[min(start, len(m.boards)):] {
-			content = append(content, wishSelection(i+start == m.boardIndex, wishText(board.Name, false)))
+			name := wishText(board.Name, false)
+			if board.Archived {
+				name += " (archived)"
+			}
+			content = append(content, wishSelection(i+start == m.boardIndex, name))
 		}
 	}
 	if m.notice != "" {
@@ -372,8 +384,15 @@ func (m wishModel) threadScroll(width, room int) int {
 	return min(max(m.scroll, target), max(0, len(lines)-room))
 }
 
+// wishArchived matches the browser's notice on an archived board.
+const wishArchived = "Archived board. You can read its conversations, but posting and editing are paused until an owner restores it."
+
 func (m wishModel) threadLines(width int) ([]string, int) {
 	var lines []string
+	if m.archived {
+		lines = strings.Split(ansi.Hardwrap(wishArchived+"\n", width, true), "\n")
+	}
+	stamp := (Page{timezone: m.timezone}).Stamp
 	if m.note.Body != "" {
 		text := "Thread note\n" + wishText(m.note.Body, true) + "\n"
 		if len(m.note.Posts) > 0 {
@@ -393,7 +412,11 @@ func (m wishModel) threadLines(width int) ([]string, int) {
 		if post.ID == m.targetPost {
 			target = len(lines)
 		}
-		header := fmt.Sprintf("#%d  %s", post.Number, wishText(post.Author, false))
+		// Times use the member's display time zone, as in the browser.
+		header := fmt.Sprintf("#%d  %s  %s", post.Number, wishText(post.Author, false), stamp(post.CreatedAt))
+		if post.EditedAt > 0 {
+			header += "  (edited " + stamp(post.EditedAt) + ")"
+		}
 		if !post.Removed && len(post.Images) > 0 {
 			header += fmt.Sprintf("  [%d image(s)]", len(post.Images))
 		}
@@ -438,6 +461,9 @@ func wishExtras(event *topicEvent, poll *topicPoll, location *time.Location) str
 			text.WriteString(" at " + wishText(event.Place, false))
 		}
 		text.WriteString("\n" + event.Headcount() + "\n")
+		if event.Mine != "" {
+			text.WriteString("Your answer: " + event.MyAnswer() + "\n")
+		}
 		for _, group := range []struct {
 			label   string
 			answers []eventResponse
@@ -462,12 +488,20 @@ func wishExtras(event *topicEvent, poll *topicPoll, location *time.Location) str
 			kind = "any number of answers"
 		}
 		fmt.Fprintf(&text, "Poll: %s (%s)\n", wishText(poll.Question, false), kind)
+		people := "people have"
+		if poll.Voters == 1 {
+			people = "person has"
+		}
+		fmt.Fprintf(&text, "%d %s voted\n", poll.Voters, people)
 		for _, choice := range poll.Choices {
 			votes := "votes"
 			if choice.Votes == 1 {
 				votes = "vote"
 			}
 			line := fmt.Sprintf("  %s: %d %s, %d%%", wishText(choice.Label, false), choice.Votes, votes, choice.Percent)
+			if choice.Selected {
+				line += " (your vote)"
+			}
 			if len(choice.Voters) > 0 {
 				line += " (" + wishText(choice.VoterList(), false) + ")"
 			}

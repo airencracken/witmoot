@@ -3,6 +3,7 @@ package forum
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 )
 
 // ContributionBoard names a board one of the member's messages lives in, so an
@@ -83,6 +84,14 @@ type ContributionResponse struct {
 	Guests   int
 }
 
+// ContributionNote is a conversation's thread note, for the community archive.
+type ContributionNote struct {
+	TopicID  int64
+	Body     string
+	PostIDs  []int64
+	Revision int64
+}
+
 // Contributions is everything one member has written, gathered in one pass.
 type Contributions struct {
 	Boards  []ContributionBoard
@@ -90,6 +99,7 @@ type Contributions struct {
 	Posts   []ContributionPost
 	Polls   []ContributionPoll
 	Events  []ContributionEvent
+	Notes   []ContributionNote
 	Policy  *CommunityPolicy
 	Members []exportMember
 }
@@ -187,6 +197,17 @@ func (s *Store) contributions(ctx context.Context, member *User, authorID int64)
 			return out, err
 		}
 		out.Policy, err = communityPolicy(ctx, tx)
+		if err != nil {
+			return out, err
+		}
+		out.Notes, err = collect(ctx, tx, "SELECT topic_id,body,posts,revision FROM thread_notes WHERE body != '' ORDER BY topic_id", nil, func(rows *sql.Rows) (n ContributionNote, err error) {
+			var raw string
+			if err := rows.Scan(&n.TopicID, &n.Body, &raw, &n.Revision); err != nil {
+				return n, err
+			}
+			n.PostIDs = []int64{}
+			return n, json.Unmarshal([]byte(raw), &n.PostIDs)
+		})
 		if err != nil {
 			return out, err
 		}

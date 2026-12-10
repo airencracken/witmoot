@@ -29,19 +29,20 @@ const (
 // download, which is exactly the mistake worth designing against.
 
 type exportManifest struct {
-	Format     string           `json:"format"`
-	Version    int              `json:"version"`
-	ExportedAt string           `json:"exported_at"`
-	Site       exportSite       `json:"site"`
-	Account    exportAccount    `json:"account"`
-	Boards     []exportBoard    `json:"boards"`
-	Topics     []exportTopic    `json:"topics"`
-	Posts      []exportPost     `json:"posts"`
-	Polls      []exportPoll     `json:"polls,omitempty"`
-	Events     []exportEvent    `json:"events,omitempty"`
-	Note       string           `json:"note"`
-	Members    []exportMember   `json:"members,omitempty"`
-	Policy     *CommunityPolicy `json:"policy,omitempty"`
+	Format     string             `json:"format"`
+	Version    int                `json:"version"`
+	ExportedAt string             `json:"exported_at"`
+	Site       exportSite         `json:"site"`
+	Account    exportAccount      `json:"account"`
+	Boards     []exportBoard      `json:"boards"`
+	Topics     []exportTopic      `json:"topics"`
+	Posts      []exportPost       `json:"posts"`
+	Polls      []exportPoll       `json:"polls,omitempty"`
+	Events     []exportEvent      `json:"events,omitempty"`
+	Notes      []exportThreadNote `json:"thread_notes,omitempty"`
+	Note       string             `json:"note"`
+	Members    []exportMember     `json:"members,omitempty"`
+	Policy     *CommunityPolicy   `json:"policy,omitempty"`
 }
 
 type exportSite struct {
@@ -129,6 +130,16 @@ type exportEvent struct {
 	Place      string           `json:"place,omitempty"`
 	RespondBy  string           `json:"respond_by,omitempty"`
 	Responses  []exportResponse `json:"responses"`
+}
+
+// exportThreadNote is a conversation's thread note, with the IDs of the posts it
+// points to. Only the community archive carries notes: a note has no single
+// author, so a member archive cannot claim it as theirs.
+type exportThreadNote struct {
+	TopicID  int64   `json:"topic_id"`
+	Body     string  `json:"body"`
+	PostIDs  []int64 `json:"post_ids"`
+	Revision int64   `json:"revision"`
 }
 
 type exportResponse struct {
@@ -269,6 +280,9 @@ func (a *App) handleExport(w http.ResponseWriter, r *http.Request, community boo
 	}
 
 	manifest.Polls, manifest.Events = exportExtras(contributions)
+	for _, n := range contributions.Notes {
+		manifest.Notes = append(manifest.Notes, exportThreadNote(n))
+	}
 
 	temp, err := os.CreateTemp("", "witmoot-export-*.zip")
 	if err != nil {
@@ -373,6 +387,35 @@ func (v exportView) Stamp(value string) string {
 		return (Page{timezone: v.timezone}).Stamp(instant.Unix())
 	}
 	return value
+}
+
+// Past reports whether a manifest time had passed when the archive was made,
+// so a poll that closed on time reads as closed, as it does on the site.
+func (v exportView) Past(value string) bool {
+	at, err := time.Parse(time.RFC3339, value)
+	exported, exportErr := time.Parse(time.RFC3339, v.Manifest.ExportedAt)
+	return err == nil && exportErr == nil && !at.After(exported)
+}
+
+// Note returns the thread note for a conversation, if the archive has one.
+func (v exportView) Note(topicID int64) *exportThreadNote {
+	for i := range v.Manifest.Notes {
+		if v.Manifest.Notes[i].TopicID == topicID {
+			return &v.Manifest.Notes[i]
+		}
+	}
+	return nil
+}
+
+// PostNumber is a post's number in its conversation, or 0 when the archive
+// does not hold it.
+func (v exportView) PostNumber(id int64) int64 {
+	for _, p := range v.Manifest.Posts {
+		if p.ID == id {
+			return p.Number
+		}
+	}
+	return 0
 }
 
 // exportFilename is the name the browser saves the archive as.

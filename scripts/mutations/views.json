@@ -1,0 +1,74 @@
+[
+  {
+    "name": "the SSH reader shows times in the member's zone",
+    "file": "internal/forum/wish_view.go",
+    "before": "stamp := (Page{timezone: m.timezone}).Stamp",
+    "after": "stamp := (Page{}).Stamp",
+    "package": "./internal/forum",
+    "run": "^TestViewsAgreeOnTimesInTheReadersZone$"
+  },
+  {
+    "name": "the SSH reader shows when a post was edited",
+    "file": "internal/forum/wish_view.go",
+    "before": "if post.EditedAt > 0 {",
+    "after": "if false {",
+    "package": "./internal/forum",
+    "run": "^TestViewsAgreeOnTimesInTheReadersZone$"
+  },
+  {
+    "name": "archives show when a post was edited",
+    "file": "internal/forum/templates/export.html",
+    "before": "edited {{$.Stamp $post.EditedAt}}",
+    "after": "edited",
+    "package": "./internal/forum",
+    "run": "^TestViewsAgreeOnTimesInTheReadersZone$"
+  },
+  {
+    "name": "the SSH reader marks archived boards",
+    "file": "internal/forum/wish_view.go",
+    "before": "m.archived = msg.archived && msg.err == nil",
+    "after": "m.archived = false",
+    "package": "./internal/forum",
+    "run": "^TestViewsAgreeOnArchivedBoards$"
+  },
+  {
+    "name": "the SSH reader marks the member's own vote",
+    "file": "internal/forum/wish_view.go",
+    "before": "if choice.Selected {",
+    "after": "if false {",
+    "package": "./internal/forum",
+    "run": "^TestViewsAgreeOnPollsAndAnswers$"
+  },
+  {
+    "name": "the SSH reader counts voters as the browser does",
+    "file": "internal/forum/wish_view.go",
+    "before": "fmt.Fprintf(&text, \"%d %s voted\\n\", poll.Voters, people)",
+    "after": "_ = people",
+    "package": "./internal/forum",
+    "run": "^TestViewsAgreeOnPollsAndAnswers$"
+  },
+  {
+    "name": "both views word a member's guests the same way",
+    "file": "internal/forum/events.go",
+    "before": "return fmt.Sprintf(\"Yes, with %d guests\", e.MyGuests)",
+    "after": "return \"Yes\"",
+    "package": "./internal/forum",
+    "run": "^TestViewsAgreeOnPollsAndAnswers$"
+  },
+  {
+    "name": "archives say a poll that closed on time is closed",
+    "file": "internal/forum/templates/export.html",
+    "before": "{{if $.Past .ClosesAt}}closed{{else}}closes{{end}}",
+    "after": "closes",
+    "package": "./internal/forum",
+    "run": "^TestViewsAgreeOnPollsAndAnswers$"
+  },
+  {
+    "name": "the community archive carries thread notes",
+    "file": "internal/forum/export_store.go",
+    "before": "FROM thread_notes WHERE body != ''",
+    "after": "FROM thread_notes WHERE body = ''",
+    "package": "./internal/forum",
+    "run": "^TestViewsAgreeOnWhatEachMemberMaySee$"
+  }
+]

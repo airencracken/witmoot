@@ -33,7 +33,9 @@ conversation, private and empty ones included, every post with its author,
 and available shared previews. It also records the site mode, public contact
 and house rules, board descriptions and order, restricted and archived boards,
 groups and their members, and every board grant and denial. Every poll and event is included with all
-votes and answers and the members who gave them. Anyone moving the
+votes and answers and the members who gave them, and every thread note with
+the posts it points to, under `thread_notes`. Member archives leave thread
+notes out, because a note can be written by the starter or an owner. Anyone moving the
 material elsewhere has what they need to keep private conversations private.
 
 Passwords, sessions, email addresses, reset links and Imvault keys are left
