@@ -57,7 +57,7 @@ Download a Linux binary or Debian package from
 the [binary installation guide](docs/releases.md), or run the published image
 with [Docker Compose](docs/containers.md).
 
-Building from source? Requires Go 1.26.11 or later (or Go 1.27.4 or later on the
+Building from source? Requires Go 1.26.12 or later (or Go 1.27.5 or later on the
 1.27 series).
 
 ```bash

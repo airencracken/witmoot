@@ -26,8 +26,9 @@ backups. A restored database with enrolled accounts requires the same key.
 
 ## Source install on Gentoo / OpenRC
 
-You need Go 1.26.11 or later, Make, `app-admin/logrotate` and
-`app-misc/ca-certificates`. The first build downloads the pinned Go modules.
+You need Go 1.26.12 or later (or 1.27.5 or later on the 1.27 series), Make,
+`app-admin/logrotate` and `app-misc/ca-certificates`. The first build
+downloads the pinned Go modules.
 As root, from the source checkout, create the service account once, then
 install:
 
