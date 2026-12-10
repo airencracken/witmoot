@@ -87,4 +87,5 @@ ALTER TABLE users DROP COLUMN digest_hour; ALTER TABLE users DROP COLUMN digest_
 ALTER TABLE users DROP COLUMN digest_enabled;
 DROP TRIGGER email_change_clears_confirmation; DROP TABLE email_confirmations;
 ALTER TABLE users DROP COLUMN confirmed_email; ALTER TABLE users DROP COLUMN email_changed_at;
+DROP TRIGGER forget_deleted_member_keys; DROP TABLE api_keys;
 `

@@ -42,6 +42,10 @@ func (a *App) accountPage(r *http.Request, message, notice, email string) Page {
 			page.MentionsOff = !enabled
 		}
 		page.DigestAvailable = a.digestAvailable()
+		page.APIScopes = apiScopes.Scopes()
+		if keys, err := a.store.apiKeys(r.Context(), user.ID); err == nil {
+			page.APIKeys = keys
+		}
 		if e, err := a.store.emailState(r.Context(), user.ID, a.clock()); err == nil {
 			page.EmailState = e
 		}
@@ -76,6 +80,8 @@ func (a *App) account(w http.ResponseWriter, r *http.Request) {
 		notice = "Your weekly digest setting has been saved."
 	case "digest-confirm", "email-confirm", "confirm-sent":
 		notice = "We sent a confirmation link to your email address. Digests start once you open it."
+	case "key-revoked":
+		notice = "The API key has been revoked. Anything using it can no longer read your unread list."
 	case "digest-pending":
 		notice = "Your weekly digest setting has been saved. Open the confirmation link we sent to start receiving it."
 	}

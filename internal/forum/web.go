@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"github.com/airencracken/comfylib/admin"
 	"github.com/airencracken/comfylib/analytics"
+	"github.com/airencracken/comfylib/apiscope"
 	"github.com/airencracken/comfylib/autobackup"
 	"github.com/airencracken/comfylib/displaytime"
 	"github.com/airencracken/comfylib/navigation"
@@ -96,6 +97,9 @@ type Page struct {
 	Digest          digestSchedule
 	DigestAvailable bool
 	EmailState      emailState
+	APIKeys         []apiKey
+	NewAPIKey       string
+	APIScopes       []apiscope.Scope
 	Unsubscribe     unsubscribeForm
 	DraftTopics     map[int64]bool
 	MentionsOff     bool
@@ -304,6 +308,9 @@ func New(store *Store, config Config) (*App, error) {
 	mux.HandleFunc("POST /account/mentions", a.signedIn(a.saveMentionPreference))
 	mux.HandleFunc("POST /account/digest", a.signedIn(a.saveDigestPreference))
 	mux.HandleFunc("POST /account/digest/confirm", a.signedIn(a.resendEmailConfirmation))
+	mux.HandleFunc("POST /account/keys", a.signedIn(a.createAPIKeyHandler))
+	mux.HandleFunc("POST /account/keys/{id}/revoke", a.signedIn(a.revokeAPIKeyHandler))
+	mux.Handle(apiPrefix, a.apiAuthenticate(a.apiRoutes()))
 	mux.HandleFunc("GET /digest/confirm/{token}", a.showEmailConfirmation)
 	mux.HandleFunc("POST /digest/confirm/{token}", a.confirmEmailHandler)
 	mux.HandleFunc("GET /digest/unsubscribe", a.showUnsubscribe)

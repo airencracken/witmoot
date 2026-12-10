@@ -1,0 +1,114 @@
+[
+  {
+    "name": "keys must match their digest",
+    "file": "internal/forum/api.go",
+    "before": "\tif !token.VerifyPrefixed(presented, hash) {",
+    "after": "\tif false {",
+    "package": "./internal/forum",
+    "run": "^TestAPIRefusesWhatIsNotAKey$"
+  },
+  {
+    "name": "suspended members' keys do not work",
+    "file": "internal/forum/api.go",
+    "before": " FROM api_keys k JOIN users u ON u.id=k.user_id WHERE k.prefix=? AND u.suspended=0 AND u.deleted=0`",
+    "after": " FROM api_keys k JOIN users u ON u.id=k.user_id WHERE k.prefix=? AND u.deleted=0`",
+    "package": "./internal/forum",
+    "run": "^TestAPIRefusesWhatIsNotAKey$"
+  },
+  {
+    "name": "unreadable scopes grant nothing",
+    "file": "internal/forum/api.go",
+    "before": "\t\tgrant = apiScopes.None()",
+    "after": "\t\tgrant = apiScopes.All()",
+    "package": "./internal/forum",
+    "run": "^TestAPIKeyLastUseIsThrottled$"
+  },
+  {
+    "name": "last use is written at most once a minute",
+    "file": "internal/forum/api.go",
+    "before": "\tif now.Unix()-lastUsed >= int64(apiKeyTouch/time.Second) {",
+    "after": "\tif now.Unix()-lastUsed >= 0 {",
+    "package": "./internal/forum",
+    "run": "^TestAPIKeyLastUseIsThrottled$"
+  },
+  {
+    "name": "the API follows the forum mode",
+    "file": "internal/forum/api.go",
+    "before": "\tif !(requestState{User: user, Mode: mode}).canRead() {",
+    "after": "\tif !(requestState{User: user, Mode: ModeOpen}).canRead() && mode != \"\" {",
+    "package": "./internal/forum",
+    "run": "^TestAPIFollowsCurrentAccess$"
+  },
+  {
+    "name": "API mentions follow current access",
+    "file": "internal/forum/api.go",
+    "before": "CROSS JOIN posts p ON p.id=m.post_id AND p.removed=0 JOIN visible_topics t ON t.id=m.topic_id\n WHERE m.user_id=? AND m.read_at IS NULL ORDER BY m.post_id DESC LIMIT ? OFFSET ?\n)\nSELECT p.id,p.topic_id,CASE WHEN u.deleted THEN 'Former member' ELSE u.username END,p.created_at,t.title,t.board_id,b.name,\n (SELECT count(*) FROM posts earlier WHERE earlier.topic_id=p.topic_id AND earlier.id<=p.id)\nFROM mention_page page CROSS JOIN posts p ON p.id=page.post_id JOIN users u ON u.id=p.author_id\nJOIN visible_topics t ON t.id=p.topic_id JOIN visible_boards b ON b.id=t.board_id",
+    "after": "CROSS JOIN posts p ON p.id=m.post_id AND p.removed=0 JOIN topics t ON t.id=m.topic_id\n WHERE m.user_id=? AND m.read_at IS NULL ORDER BY m.post_id DESC LIMIT ? OFFSET ?\n)\nSELECT p.id,p.topic_id,CASE WHEN u.deleted THEN 'Former member' ELSE u.username END,p.created_at,t.title,t.board_id,b.name,\n (SELECT count(*) FROM posts earlier WHERE earlier.topic_id=p.topic_id AND earlier.id<=p.id)\nFROM mention_page page CROSS JOIN posts p ON p.id=page.post_id JOIN users u ON u.id=p.author_id\nJOIN topics t ON t.id=p.topic_id JOIN boards b ON b.id=t.board_id",
+    "package": "./internal/forum",
+    "run": "^TestAPIFollowsCurrentAccess$"
+  },
+  {
+    "name": "API mentions are only unread ones",
+    "file": "internal/forum/api.go",
+    "before": " WHERE m.user_id=? AND m.read_at IS NULL ORDER BY m.post_id DESC LIMIT ? OFFSET ?",
+    "after": " WHERE m.user_id=? ORDER BY m.post_id DESC LIMIT ? OFFSET ?",
+    "package": "./internal/forum",
+    "run": "^TestAPIUnreadContract$"
+  },
+  {
+    "name": "reply totals count replies",
+    "file": "internal/forum/unread.go",
+    "before": "SELECT count(*),coalesce(sum(replies),0) FROM (",
+    "after": "SELECT count(*),count(*) FROM (",
+    "package": "./internal/forum",
+    "run": "^TestAPIUnreadContract$"
+  },
+  {
+    "name": "more mentions ask for another page",
+    "file": "internal/forum/api.go",
+    "before": "\tif moreReplies || moreMentions {",
+    "after": "\tif moreReplies || false && moreMentions {",
+    "package": "./internal/forum",
+    "run": "^TestAPIUnreadPagesFollowMentions$"
+  },
+  {
+    "name": "more replies ask for another page",
+    "file": "internal/forum/api.go",
+    "before": "\tif moreReplies || moreMentions {",
+    "after": "\tif false && moreReplies || moreMentions {",
+    "package": "./internal/forum",
+    "run": "^TestAPIUnreadPages$"
+  },
+  {
+    "name": "members keep at most the key limit",
+    "file": "internal/forum/api.go",
+    "before": "\tif count >= apiKeyLimit {",
+    "after": "\tif count > apiKeyLimit {",
+    "package": "./internal/forum",
+    "run": "^TestAPIKeysAreManagedFromTheAccount$"
+  },
+  {
+    "name": "key names stay on one line",
+    "file": "internal/forum/api.go",
+    "before": "\tif !validText(name, 1, apiKeyNameLimit) || strings.ContainsAny(name, \"\\r\\n\\t\") {",
+    "after": "\tif !validText(name, 1, apiKeyNameLimit) {",
+    "package": "./internal/forum",
+    "run": "^TestAPIKeysAreManagedFromTheAccount$"
+  },
+  {
+    "name": "members revoke only their own keys",
+    "file": "internal/forum/api.go",
+    "before": "\"DELETE FROM api_keys WHERE id=? AND user_id=?\", keyID, userID)",
+    "after": "\"DELETE FROM api_keys WHERE id=? OR user_id=?\", keyID, 0*userID)",
+    "package": "./internal/forum",
+    "run": "^TestAPIKeysAreManagedFromTheAccount$"
+  },
+  {
+    "name": "API errors are JSON",
+    "file": "internal/forum/api.go",
+    "before": "\twriteAPIJSON(w, refusal.Status, apiError{Error: code, Message: refusal.Message})",
+    "after": "\tw.WriteHeader(refusal.Status)",
+    "package": "./internal/forum",
+    "run": "^TestAPIRefusesWhatIsNotAKey$"
+  }
+]

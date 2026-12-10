@@ -278,6 +278,8 @@ func TestScaleQueryPlansAndLatency(t *testing.T) {
 		{name: "digest polls", query: digestPollsQuery, args: append(readerArgs(member), member.ID, weekEnd, weekEnd+int64(digestPollWindow/time.Second), digestItems), run: digestRun(digestPollsQuery, func(u *User) []any {
 			return []any{u.ID, weekEnd, weekEnd + int64(digestPollWindow/time.Second), digestItems}
 		})},
+		{name: "API unread totals", query: unreadTotalsQuery, args: append(readerArgs(member), member.ID, member.ID, member.ID), run: func(u *User) error { _, _, err := s.unreadTotals(ctx, u); return err }},
+		{name: "API unread mentions", query: unreadMentionListQuery, args: append(readerArgs(member), member.ID, pageSize+1, 0), run: func(u *User) error { _, _, err := s.unreadMentionList(ctx, u, pageSize, 0); return err }},
 		{name: "unread mentions count", query: unreadMentionsQuery, args: append(readerArgs(member), member.ID), run: func(u *User) error { _, err := s.unreadMentions(ctx, u); return err }},
 		{name: "long conversation first page", query: postsQuery, args: append(readerArgs(member), scaleLongTopic, scaleLongTopic, 0, pageSize+1), run: func(u *User) error { _, _, err := s.Posts(ctx, scaleLongTopic, pageSize, 0, u); return err }},
 		{name: "long conversation middle page", query: postsQuery, args: append(readerArgs(member), scaleLongTopic, scaleLongTopic, middle, pageSize+1), run: func(u *User) error { _, _, err := s.Posts(ctx, scaleLongTopic, pageSize, middle, u); return err }},

@@ -7,25 +7,43 @@ import (
 	"net/http"
 )
 
-// unreadQuery takes the reader, the reader ID three times, then the page
-// limit and offset.
-const unreadQuery = visibleTopics + `, reading_marks AS (
+// unreadMarks finds where the reader stopped in each conversation; it takes
+// the reader ID twice.
+const unreadMarks = `, reading_marks AS (
  SELECT topic_id,post_id FROM reading_progress WHERE user_id=?
  UNION ALL
  SELECT topic_id,post_id FROM reading_bookmarks WHERE user_id=?
 ), positions AS (
  SELECT topic_id,max(post_id) AS post_id FROM reading_marks GROUP BY topic_id
-), unread_page AS MATERIALIZED (
+)`
+
+// unreadGroups is one row per conversation with replies after the reader's
+// mark; it takes the reader ID, so their own posts do not count.
+const unreadGroups = `
  SELECT t.id AS topic_id,min(p.id) AS first_id,max(p.id) AS last_id,count(*) AS replies
  FROM positions pos JOIN visible_topics t ON t.id=pos.topic_id
  JOIN visible_boards b ON b.id=t.board_id JOIN posts p ON p.topic_id=t.id
  WHERE b.archived=0 AND p.id>pos.post_id AND p.removed=0 AND p.author_id<>?
- GROUP BY t.id ORDER BY last_id DESC LIMIT ? OFFSET ?
+ GROUP BY t.id`
+
+// unreadQuery takes the reader, the reader ID three times, then the page
+// limit and offset.
+const unreadQuery = visibleTopics + unreadMarks + `, unread_page AS MATERIALIZED (` + unreadGroups + ` ORDER BY last_id DESC LIMIT ? OFFSET ?
 )
 SELECT unread.topic_id,t.title,t.board_id,b.name,unread.first_id,unread.replies,
  (SELECT count(*) FROM posts prior WHERE prior.topic_id=t.id AND prior.id<=unread.first_id)
 FROM unread_page unread JOIN visible_topics t ON t.id=unread.topic_id JOIN visible_boards b ON b.id=t.board_id
 ORDER BY unread.last_id DESC`
+
+// unreadTotalsQuery counts the conversations and replies unreadQuery pages
+// through; it takes the reader and the reader ID three times.
+const unreadTotalsQuery = visibleTopics + unreadMarks + `
+SELECT count(*),coalesce(sum(replies),0) FROM (` + unreadGroups + `)`
+
+func (s *Store) unreadTotals(ctx context.Context, reader *User) (conversations, replies int, err error) {
+	err = s.db.QueryRowContext(ctx, unreadTotalsQuery, append(readerArgs(reader), reader.ID, reader.ID, reader.ID)...).Scan(&conversations, &replies)
+	return conversations, replies, err
+}
 
 type unreadConversation struct {
 	First Post

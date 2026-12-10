@@ -136,6 +136,12 @@ p { margin-bottom: 18px; }
 .digest-when select { width: 100%; }
 .unsubscribe-card form { margin-top: 1rem; }
 .digest-pending { margin-top: 1rem; }
+.api-keys { list-style: none; margin: 1rem 0; padding: 0; }
+.api-keys li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; padding: .7rem 0; border-top: 1px solid var(--comfy-border); }
+.api-keys li > div { min-width: 0; overflow-wrap: anywhere; }
+.api-keys li span { display: block; font-size: 13px; }
+.api-key-new { margin: 1rem 0; }
+.api-key-value { width: 100%; font-family: ui-monospace, monospace; font-size: 13px; }
 .digest-pending p { margin: 0 0 .6rem; }
 .empty-state { padding: 55px 25px; text-align: center; }
 .empty-mark { display: inline-block; font-family: var(--comfy-heading-font); font-size: 38px; font-style: italic; color: var(--comfy-muted); margin-bottom: 10px; }

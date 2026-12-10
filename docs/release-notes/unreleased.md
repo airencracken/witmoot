@@ -103,3 +103,14 @@ account page says they are not available.
 
 Migration 032 adds the digest settings and the record of sent weeks, and
 migration 033 adds email confirmation.
+
+## Read-only API keys
+
+Members can create read-only API keys under **Your account**, **API keys**,
+for dashboards and widgets. `GET /api/v1/unread` returns the key owner's
+unread replies and mentions with titles, boards, counts and links, paged,
+and never what posts say. Keys use the shared Comfyware scope mechanism:
+every route declares the scope it needs and anything undeclared is
+refused. See [the API guide](../api.md).
+
+Migration 034 adds API keys. This needs the comfylib release that adds `apiscope`.

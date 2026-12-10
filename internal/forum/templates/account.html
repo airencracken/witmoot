@@ -61,6 +61,34 @@
 		<p class="field-help">Weekly digests are not available here: this forum does not send email{{if .MailEnabled}} without a public address set by its owner{{end}}.</p>
 		{{end}}
 	</section>
+	<section class="paper account-section" aria-labelledby="account-api-keys-title" id="account-api-keys">
+		<h2 id="account-api-keys-title">API keys</h2>
+		<p class="field-help">A key lets another app, such as a dashboard widget, read your unread replies and mentions: titles, boards and counts, never what posts say. Keys stop working if you revoke them or your account is suspended.</p>
+		{{if .NewAPIKey}}
+		<div class="comfy-notice api-key-new" role="status">
+			<p><strong>Copy your new key now.</strong> It is shown only once.</p>
+			<label for="new-api-key">New API key</label>
+			<input id="new-api-key" class="api-key-value" type="text" value="{{.NewAPIKey}}" readonly spellcheck="false" autocomplete="off">
+			<p class="field-help">Send it as <code>Authorization: Bearer</code> to <code>/api/v1/unread</code>.</p>
+		</div>
+		{{end}}
+		{{if .APIKeys}}
+		<ul class="api-keys">
+			{{range .APIKeys}}
+			<li>
+				<div><strong>{{.Name}}</strong><span class="muted">{{range $i, $s := .Scopes}}{{if $i}}, {{end}}{{$s.Label}}{{end}} · created {{$.Stamp .CreatedAt}} · {{if .LastUsedAt}}last used {{$.Stamp .LastUsedAt}}{{else}}never used{{end}}</span></div>
+				<form action="/account/keys/{{.ID}}/revoke" method="post" hx-disabled-elt="find button[type='submit']">{{template "csrf" $}}<button type="submit" class="secondary small" aria-label="Revoke {{.Name}}">Revoke</button></form>
+			</li>
+			{{end}}
+		</ul>
+		{{else}}<p class="muted">You have no API keys.</p>{{end}}
+		<form action="/account/keys" method="post" hx-disabled-elt="find button[type='submit']">
+			{{template "csrf" .}}
+			<label for="api-key-name">Name for a new key</label><input id="api-key-name" name="name" maxlength="60" required placeholder="Kitchen dashboard" aria-describedby="api-key-scope">
+			<p class="field-help" id="api-key-scope">{{range .APIScopes}}{{.Label}}: {{.Description}}{{end}}</p>
+			<button type="submit" class="secondary">Create read-only key</button>
+		</form>
+	</section>
 	<section class="paper account-section" aria-labelledby="account-signin">
 		<h2 id="account-signin">Sign-in</h2>
 		<h3>Change your password</h3>
