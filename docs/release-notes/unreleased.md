@@ -113,4 +113,11 @@ and never what posts say. Keys use the shared Comfyware scope mechanism:
 every route declares the scope it needs and anything undeclared is
 refused. See [the API guide](../api.md).
 
+A password reset, whether by reset link, `witmoot set-password` or the
+admin terminal, revokes the account's API keys in the same transaction
+that signs out its sessions, and suspension revokes them too. Changing
+your own password keeps them, and the account page says how many still
+work with a link to revoke them. Creating a key asks for your current
+password.
+
 Migration 034 adds API keys. This needs the comfylib release that adds `apiscope`.

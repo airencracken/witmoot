@@ -105,15 +105,27 @@ func (s *Store) DeleteAuthTokensForUser(ctx context.Context, userID int64, purpo
 	return err
 }
 
-// SetPassword replaces an account's password and revokes its sessions and reset
-// links together. A failure leaves all three unchanged.
+// SetPassword is an operator's password reset, from the command line or the
+// admin terminal. It replaces the password and revokes the account's
+// sessions, reset links and API keys together; a failure changes none.
 func (s *Store) SetPassword(ctx context.Context, userID int64, passwordHash string) error {
+	return s.replacePassword(ctx, userID, passwordHash, true)
+}
+
+// ChangePassword is a member changing their own password. Sessions and reset
+// links end as with a reset, but API keys keep working: the member knew the
+// old password and the account page says how many keys remain.
+func (s *Store) ChangePassword(ctx context.Context, userID int64, passwordHash string) error {
+	return s.replacePassword(ctx, userID, passwordHash, false)
+}
+
+func (s *Store) replacePassword(ctx context.Context, userID int64, passwordHash string, revokeKeys bool) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
 	}
 	defer rollback(tx)
-	if err := setPassword(ctx, tx, userID, passwordHash); err != nil {
+	if err := setPassword(ctx, tx, userID, passwordHash, revokeKeys); err != nil {
 		return err
 	}
 	return tx.Commit()
@@ -131,13 +143,17 @@ func (s *Store) ResetPassword(ctx context.Context, tokenHash, passwordHash strin
 	if err != nil {
 		return User{}, err
 	}
-	if err := setPassword(ctx, tx, u.ID, passwordHash); err != nil {
+	if err := setPassword(ctx, tx, u.ID, passwordHash, true); err != nil {
 		return User{}, err
 	}
 	return u, tx.Commit()
 }
 
-func setPassword(ctx context.Context, tx *sql.Tx, userID int64, passwordHash string) error {
+// setPassword replaces the password and ends sessions and reset links. With
+// revokeKeys, as for any reset, it also revokes API keys in the same
+// transaction, so nobody keeps reading through a key after losing the
+// account's password.
+func setPassword(ctx context.Context, tx *sql.Tx, userID int64, passwordHash string, revokeKeys bool) error {
 	result, err := tx.ExecContext(ctx, "UPDATE users SET password_hash = ? WHERE id = ?", passwordHash, userID)
 	if err != nil {
 		return err
@@ -151,6 +167,11 @@ func setPassword(ctx context.Context, tx *sql.Tx, userID int64, passwordHash str
 	}
 	if _, err := tx.ExecContext(ctx, "DELETE FROM sessions WHERE user_id = ?", userID); err != nil {
 		return err
+	}
+	if revokeKeys {
+		if _, err := tx.ExecContext(ctx, "DELETE FROM api_keys WHERE user_id = ?", userID); err != nil {
+			return err
+		}
 	}
 	_, err = tx.ExecContext(ctx, "DELETE FROM auth_tokens WHERE user_id = ? AND purpose = ?", userID, string(TokenPasswordReset))
 	return err

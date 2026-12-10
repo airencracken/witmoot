@@ -326,12 +326,21 @@ func TestAPIRandomKeysNeverAuthenticate(t *testing.T) {
 
 func TestAPIKeysAreManagedFromTheAccount(t *testing.T) {
 	f := privateBoardFixture(t)
-	reader := sessionClient(t, f.app, f.reader)
+	reader := withPassword(t, f)
 	page := reader.request("GET", "/account", nil, nil).Body.String()
 	if !strings.Contains(page, `id="account-api-keys"`) || !strings.Contains(page, "You have no API keys.") || !strings.Contains(page, "Read: See your unread replies") {
 		t.Fatalf("account keys section:\n%s", page)
 	}
-	w := reader.post("/account/keys", url.Values{"name": {"Kitchen <dashboard>"}})
+	// Creating a key asks for the current password.
+	for _, wrong := range []url.Values{{"name": {"No password"}}, {"name": {"Bad password"}, "current_password": {"not it"}}} {
+		if w := reader.post("/account/keys", wrong); w.Code != http.StatusForbidden || !strings.Contains(w.Body.String(), "Enter your current password") {
+			t.Fatalf("a key without the password: %d", w.Code)
+		}
+	}
+	if n, _ := f.app.store.apiKeys(t.Context(), f.reader.ID); len(n) != 0 {
+		t.Fatal("a key was created without the password")
+	}
+	w := reader.post("/account/keys", url.Values{"name": {"Kitchen <dashboard>"}, "current_password": {"a long test password"}})
 	requireStatus(t, w, http.StatusOK)
 	match := regexp.MustCompile(`value="(wit_[0-9a-z]{12}_[0-9a-z]{32})"`).FindStringSubmatch(w.Body.String())
 	if match == nil || w.Header().Get("Cache-Control") != "no-store" || !strings.Contains(w.Body.String(), "Kitchen &lt;dashboard&gt;") {
@@ -353,6 +362,7 @@ func TestAPIKeysAreManagedFromTheAccount(t *testing.T) {
 	}
 	// Names are checked.
 	for _, bad := range []url.Values{{"name": {""}}, {"name": {strings.Repeat("n", 61)}}, {"name": {"tab\there"}}, {"name": {"a", "b"}}} {
+		bad.Set("current_password", "a long test password")
 		if w := reader.post("/account/keys", bad); w.Code != http.StatusUnprocessableEntity && w.Code != http.StatusBadRequest {
 			t.Errorf("name %q: %d", bad, w.Code)
 		}
@@ -376,7 +386,7 @@ func TestAPIKeysAreManagedFromTheAccount(t *testing.T) {
 	for range apiKeyLimit {
 		apiKeyFor(t, f, f.reader)
 	}
-	if w := reader.post("/account/keys", url.Values{"name": {"One too many"}}); w.Code != http.StatusUnprocessableEntity || !strings.Contains(w.Body.String(), "20 API keys") {
+	if w := reader.post("/account/keys", url.Values{"name": {"One too many"}, "current_password": {"a long test password"}}); w.Code != http.StatusUnprocessableEntity || !strings.Contains(w.Body.String(), "20 API keys") {
 		t.Fatalf("past the limit: %d", w.Code)
 	}
 }
@@ -469,5 +479,26 @@ func TestAPIKeySchema(t *testing.T) {
 	}
 	if !slices.Equal(apiScopes.All().Names(), []string{"read"}) {
 		t.Fatalf("declared scopes: %v", apiScopes.All().Names())
+	}
+}
+
+// Guessing the password through the key form is paced like signing in.
+func TestAPIKeyPasswordGuessesArePaced(t *testing.T) {
+	f := privateBoardFixture(t)
+	reader := withPassword(t, f)
+	limited := false
+	for range 30 {
+		w := reader.post("/account/keys", url.Values{"name": {"Guess"}, "current_password": {"wrong guess"}})
+		if w.Code == http.StatusTooManyRequests {
+			limited = true
+			break
+		}
+		requireStatus(t, w, http.StatusForbidden)
+	}
+	if !limited {
+		t.Fatal("thirty wrong passwords were all checked")
+	}
+	if w := reader.post("/account/keys", url.Values{"name": {"Right"}, "current_password": {"a long test password"}}); w.Code != http.StatusTooManyRequests {
+		t.Fatalf("the right password got through the limit: %d", w.Code)
 	}
 }

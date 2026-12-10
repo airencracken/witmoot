@@ -60,10 +60,20 @@ func (a *App) accountPage(r *http.Request, message, notice, email string) Page {
 }
 
 func (a *App) account(w http.ResponseWriter, r *http.Request) {
-	notice := ""
+	notice, keysStillWork := "", 0
 	switch r.URL.Query().Get("saved") {
 	case "password":
 		notice = "Your password has been changed. Other devices have been signed out."
+		// Keys are kept on a password change the member made themselves; say
+		// how many still work so they can revoke any they doubt.
+		if n, err := a.store.apiKeyCount(r.Context(), state(r).User.ID); err == nil && n > 0 {
+			keys := "1 API key still works"
+			if n > 1 {
+				keys = fmt.Sprintf("%d API keys still work", n)
+			}
+			notice += " " + keys + "."
+			keysStillWork = n
+		}
 	case "email":
 		notice = "Your email address has been saved."
 	case "avatar":
@@ -85,7 +95,9 @@ func (a *App) account(w http.ResponseWriter, r *http.Request) {
 	case "digest-pending":
 		notice = "Your weekly digest setting has been saved. Open the confirmation link we sent to start receiving it."
 	}
-	a.render(w, r, 200, a.accountPage(r, "", notice, state(r).User.Email))
+	page := a.accountPage(r, "", notice, state(r).User.Email)
+	page.KeysStillWork = keysStillWork
+	a.render(w, r, 200, page)
 }
 
 // changePassword is the signed-in member's own change form. It asks for the
@@ -115,7 +127,7 @@ func (a *App) changePassword(w http.ResponseWriter, r *http.Request) {
 		a.serverError(w, r, err)
 		return
 	}
-	if err := a.store.SetPassword(r.Context(), user.ID, newHash); err != nil {
+	if err := a.store.ChangePassword(r.Context(), user.ID, newHash); err != nil {
 		a.serverError(w, r, err)
 		return
 	}

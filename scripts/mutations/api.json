@@ -110,5 +110,85 @@
     "after": "\tw.WriteHeader(refusal.Status)",
     "package": "./internal/forum",
     "run": "^TestAPIRefusesWhatIsNotAKey$"
+  },
+  {
+    "name": "resets revoke API keys",
+    "file": "internal/forum/reset_store.go",
+    "before": "\tif revokeKeys {\n",
+    "after": "\tif false && revokeKeys {\n",
+    "package": "./internal/forum",
+    "run": "^TestPasswordResetsRevokeAPIKeys$"
+  },
+  {
+    "name": "reset links revoke API keys",
+    "file": "internal/forum/reset_store.go",
+    "before": "\tif err := setPassword(ctx, tx, u.ID, passwordHash, true); err != nil {",
+    "after": "\tif err := setPassword(ctx, tx, u.ID, passwordHash, false); err != nil {",
+    "package": "./internal/forum",
+    "run": "^TestPasswordResetsRevokeAPIKeys$"
+  },
+  {
+    "name": "operator resets revoke API keys",
+    "file": "internal/forum/reset_store.go",
+    "before": "\treturn s.replacePassword(ctx, userID, passwordHash, true)",
+    "after": "\treturn s.replacePassword(ctx, userID, passwordHash, false)",
+    "package": "./internal/forum",
+    "run": "^TestPasswordResetsRevokeAPIKeys$"
+  },
+  {
+    "name": "a member's own password change keeps keys",
+    "file": "internal/forum/reset.go",
+    "before": "\tif err := a.store.ChangePassword(r.Context(), user.ID, newHash); err != nil {",
+    "after": "\tif err := a.store.SetPassword(r.Context(), user.ID, newHash); err != nil {",
+    "package": "./internal/forum",
+    "run": "^TestAPIKeysSurviveTheMembersOwnPasswordChange$"
+  },
+  {
+    "name": "the password notice counts working keys",
+    "file": "internal/forum/reset.go",
+    "before": "\t\tif n, err := a.store.apiKeyCount(r.Context(), state(r).User.ID); err == nil && n > 0 {",
+    "after": "\t\tif n, err := a.store.apiKeyCount(r.Context(), state(r).User.ID); err == nil && n > 99 {",
+    "package": "./internal/forum",
+    "run": "^TestAPIKeysSurviveTheMembersOwnPasswordChange$"
+  },
+  {
+    "name": "suspension revokes API keys",
+    "file": "internal/forum/community_store.go",
+    "before": "\t\t\t\"DELETE FROM api_keys WHERE user_id = ?\",",
+    "after": "\t\t\t\"SELECT ?\",",
+    "package": "./internal/forum",
+    "run": "^TestSuspensionAndDeletionRevokeAPIKeys$"
+  },
+  {
+    "name": "deleting an account revokes its keys",
+    "file": "internal/forum/migrations/034_api_keys.sql",
+    "before": "    DELETE FROM api_keys WHERE user_id = NEW.id;\n",
+    "after": "    SELECT NEW.id;\n",
+    "package": "./internal/forum",
+    "run": "^TestSuspensionAndDeletionRevokeAPIKeys$"
+  },
+  {
+    "name": "creating a key needs the current password",
+    "file": "internal/forum/api.go",
+    "before": "\tif bcrypt.CompareHashAndPassword([]byte(hash), []byte(r.PostForm.Get(\"current_password\"))) != nil {",
+    "after": "\tif bcrypt.CompareHashAndPassword([]byte(hash), []byte(r.PostForm.Get(\"current_password\"))) != nil && false {",
+    "package": "./internal/forum",
+    "run": "^TestAPIKeysAreManagedFromTheAccount$"
+  },
+  {
+    "name": "key password guesses are paced",
+    "file": "internal/forum/api.go",
+    "before": "\tif !a.limiter.allow(limit) {",
+    "after": "\tif !a.limiter.allow(limit) && false {",
+    "package": "./internal/forum",
+    "run": "^TestAPIKeyPasswordGuessesArePaced$"
+  },
+  {
+    "name": "the password notice links to the keys",
+    "file": "internal/forum/reset.go",
+    "before": "\tpage.KeysStillWork = keysStillWork\n",
+    "after": "\tpage.KeysStillWork = 0 * keysStillWork\n",
+    "package": "./internal/forum",
+    "run": "^TestAPIKeysSurviveTheMembersOwnPasswordChange$"
   }
 ]

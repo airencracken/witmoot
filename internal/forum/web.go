@@ -99,6 +99,7 @@ type Page struct {
 	EmailState      emailState
 	APIKeys         []apiKey
 	NewAPIKey       string
+	KeysStillWork   int
 	APIScopes       []apiscope.Scope
 	Unsubscribe     unsubscribeForm
 	DraftTopics     map[int64]bool

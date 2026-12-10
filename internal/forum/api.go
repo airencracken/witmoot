@@ -7,6 +7,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"strings"
@@ -14,6 +15,7 @@ import (
 
 	"github.com/airencracken/comfylib/apiscope"
 	"github.com/airencracken/comfylib/token"
+	"golang.org/x/crypto/bcrypt"
 )
 
 const (
@@ -97,6 +99,12 @@ func (s *Store) apiKeys(ctx context.Context, userID int64) ([]apiKey, error) {
 			}
 			return k, nil
 		})
+}
+
+func (s *Store) apiKeyCount(ctx context.Context, userID int64) (int, error) {
+	var n int
+	err := s.db.QueryRowContext(ctx, "SELECT count(*) FROM api_keys WHERE user_id=?", userID).Scan(&n)
+	return n, err
 }
 
 func (s *Store) revokeAPIKey(ctx context.Context, userID, keyID int64) error {
@@ -327,10 +335,27 @@ func (a *App) apiServerError(w http.ResponseWriter, err error) {
 // travels in a URL or a redirect. Every response is already no-store.
 func (a *App) createAPIKeyHandler(w http.ResponseWriter, r *http.Request) {
 	user := state(r).User
-	if len(r.PostForm["name"]) > 1 {
+	if len(r.PostForm["name"]) > 1 || len(r.PostForm["current_password"]) > 1 {
 		a.fail(w, r, http.StatusBadRequest, "Send each field once.")
 		return
 	}
+	// A key outlives the session that made it, so creating one asks for the
+	// password again, with the same pacing as signing in.
+	limit := fmt.Sprintf("api-key:%d", user.ID)
+	if !a.limiter.allow(limit) {
+		a.render(w, r, http.StatusTooManyRequests, a.accountPage(r, "Too many attempts. Wait a few minutes before trying again.", "", user.Email))
+		return
+	}
+	_, hash, err := a.store.Credentials(r.Context(), user.Username)
+	if err != nil {
+		a.serverError(w, r, err)
+		return
+	}
+	if bcrypt.CompareHashAndPassword([]byte(hash), []byte(r.PostForm.Get("current_password"))) != nil {
+		a.render(w, r, http.StatusForbidden, a.accountPage(r, "Enter your current password to create an API key.", "", user.Email))
+		return
+	}
+	a.limiter.refund(limit)
 	key, err := a.store.createAPIKey(r.Context(), user.ID, r.PostForm.Get("name"), a.clock())
 	if errors.Is(err, errAPIKeyName) || errors.Is(err, errAPIKeyLimit) {
 		page := a.accountPage(r, err.Error(), "", user.Email)

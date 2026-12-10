@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"database/sql"
 	"io"
 	"os"
 	"path/filepath"
@@ -252,5 +253,44 @@ func closeTest(t testing.TB, c io.Closer) {
 	t.Helper()
 	if err := c.Close(); err != nil {
 		t.Error(err)
+	}
+}
+
+// The set-password command is a reset: it revokes API keys with the sessions.
+func TestSetPasswordCommandRevokesAPIKeys(t *testing.T) {
+	data := filepath.Join(t.TempDir(), "data")
+	t.Setenv("WITMOOT_DATA_DIR", data)
+	provisionOwner(t, data, "alex", "a long test password")
+	path := filepath.Join(data, "witmoot.db")
+	count := func() int {
+		t.Helper()
+		db, err := sql.Open("sqlite", path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer closeTest(t, db)
+		var n int
+		if err := db.QueryRow("SELECT count(*) FROM api_keys").Scan(&n); err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+	db, err := sql.Open("sqlite", path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec("INSERT INTO api_keys(user_id,name,prefix,key_hash,scopes,created_at) SELECT id,'widget','aaaaaaaaaaaa',?,'read',1 FROM users WHERE username='alex'", strings.Repeat("a", 64)); err != nil {
+		t.Fatal(err)
+	}
+	closeTest(t, db)
+	if count() != 1 {
+		t.Fatal("the key was not stored")
+	}
+	var output bytes.Buffer
+	if err := runCommand([]string{"set-password", "--username", "alex", "--password-stdin"}, strings.NewReader("a different long password"), &output); err != nil {
+		t.Fatal(err)
+	}
+	if n := count(); n != 0 {
+		t.Fatalf("%d API keys survived set-password", n)
 	}
 }

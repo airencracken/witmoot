@@ -4,7 +4,7 @@
 	{{if .FactorEnabled}}<p><a href="/account/two-factor">Two-factor sign-in</a></p>{{end}}
 	<p class="muted">Signed in as <strong>{{.User.Username}}</strong>.</p>
 	{{template "error" .}}
-	{{if .Notice}}<p class="comfy-notice save-notice" role="status">{{.Notice}}</p>{{end}}
+	{{if .Notice}}<p class="comfy-notice save-notice" role="status">{{.Notice}}{{if .KeysStillWork}} <a href="#account-api-keys">Review or revoke your API keys</a>.{{end}}</p>{{end}}
 	<section class="paper account-section" aria-labelledby="account-profile">
 		<h2 id="account-profile">Profile</h2>
 		<p><a href="/members/{{.User.ID}}">View your profile</a> · <a href="/account/profile">Edit your name, bio, and links</a></p>
@@ -63,7 +63,7 @@
 	</section>
 	<section class="paper account-section" aria-labelledby="account-api-keys-title" id="account-api-keys">
 		<h2 id="account-api-keys-title">API keys</h2>
-		<p class="field-help">A key lets another app, such as a dashboard widget, read your unread replies and mentions: titles, boards and counts, never what posts say. Keys stop working if you revoke them or your account is suspended.</p>
+		<p class="field-help">A key lets another app, such as a dashboard widget, read your unread replies and mentions: titles, boards and counts, never what posts say. Keys stop working if you revoke them, your password is reset, or your account is suspended. Changing your own password keeps them.</p>
 		{{if .NewAPIKey}}
 		<div class="comfy-notice api-key-new" role="status">
 			<p><strong>Copy your new key now.</strong> It is shown only once.</p>
@@ -86,6 +86,7 @@
 			{{template "csrf" .}}
 			<label for="api-key-name">Name for a new key</label><input id="api-key-name" name="name" maxlength="60" required placeholder="Kitchen dashboard" aria-describedby="api-key-scope">
 			<p class="field-help" id="api-key-scope">{{range .APIScopes}}{{.Label}}: {{.Description}}{{end}}</p>
+			<label for="api-key-password">Current password</label><input id="api-key-password" type="password" name="current_password" autocomplete="current-password" required>
 			<button type="submit" class="secondary">Create read-only key</button>
 		</form>
 	</section>

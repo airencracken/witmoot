@@ -6,7 +6,8 @@ say: only conversation titles, board names, counts and links.
 
 ## Keys
 
-Create a key under **Your account**, **API keys**. The key is shown once;
+Create a key under **Your account**, **API keys**; creating one asks for
+your current password, with the same pacing as signing in. The key is shown once;
 Witmoot keeps only a digest of it. Keys look like `wit_` followed by two
 groups of lowercase letters and digits, and are sent as a bearer token:
 
@@ -20,7 +21,12 @@ Every API route names the scope it needs; anything under `/api/v1/` that
 is not a declared route answers 404 or 405. Browser sessions never
 authenticate API requests.
 
-A key stops working when you revoke it or your account is suspended. A
+A key stops working when you revoke it, when your password is reset (by a
+reset link, `witmoot set-password` or the admin terminal, in the same
+transaction that signs out your sessions), when your account is suspended,
+and when it is deleted. Changing your own password from the account page
+keeps your keys, and the page then says how many still work and links to
+them so you can revoke any you no longer trust. A
 member can hold up to 20 keys, and the account page shows when each was
 last used.
 
