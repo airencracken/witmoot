@@ -326,8 +326,8 @@ func TestFailedResetPreservesLinkPasswordAndSessions(t *testing.T) {
 	}
 }
 
+// Not parallel: it replaces the process-wide default logger.
 func TestResetTokensNeverReachTheLogs(t *testing.T) {
-	t.Parallel()
 	var logs bytes.Buffer
 	previous := slog.Default()
 	slog.SetDefault(slog.New(slog.NewTextHandler(&logs, &slog.HandlerOptions{Level: slog.LevelDebug})))
