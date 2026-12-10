@@ -9,6 +9,7 @@ import (
 )
 
 func TestMemberProfileMigrationPreservesAccounts(t *testing.T) {
+	t.Parallel()
 	ctx := t.Context()
 	path := filepath.Join(t.TempDir(), "witmoot.db")
 	before, err := sql.Open("sqlite", path)

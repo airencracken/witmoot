@@ -10,6 +10,7 @@ import (
 )
 
 func TestCLIRefusesMigrationAndSnapshotKeepsOriginalSchema(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "witmoot.db")
 	old, err := sql.Open("sqlite", path)
 	if err != nil {

@@ -67,6 +67,7 @@ func postAvatarMultipart(t *testing.T, client *testClient, fields url.Values, fi
 }
 
 func TestAvatarNormalizationAndStorage(t *testing.T) {
+	t.Parallel()
 	store := testStore(t)
 	ctx := context.Background()
 	user := testMember(t, store, "alex")
@@ -102,6 +103,7 @@ func TestAvatarNormalizationAndStorage(t *testing.T) {
 }
 
 func TestMemberCanUploadAndRemoveAvatar(t *testing.T) {
+	t.Parallel()
 	app, client := newTestApp(t, false)
 	userID := signInTest(t, app, client, false)
 	ctx := context.Background()
@@ -139,6 +141,7 @@ func TestMemberCanUploadAndRemoveAvatar(t *testing.T) {
 }
 
 func TestAvatarAccessFollowsTheBoard(t *testing.T) {
+	t.Parallel()
 	app, client := newTestApp(t, false)
 	userID := signInTest(t, app, client, false)
 	requireStatus(t, postAvatarMultipart(t, client, nil, pngAvatarFixture(t, 64, 64)), http.StatusSeeOther)
@@ -155,6 +158,7 @@ func TestAvatarAccessFollowsTheBoard(t *testing.T) {
 }
 
 func TestOwnerCanRemoveAMemberAvatar(t *testing.T) {
+	t.Parallel()
 	app, owner := newTestApp(t, false)
 	signInTest(t, app, owner, true)
 	ctx := context.Background()
@@ -174,6 +178,7 @@ func TestOwnerCanRemoveAMemberAvatar(t *testing.T) {
 }
 
 func TestImportAvatarFromImvault(t *testing.T) {
+	t.Parallel()
 	app, client, ownerID, fixture := imageTestApp(t)
 	// The fixture serves a decodable image for this test.
 	fixture.imageBytes = pngAvatarFixture(t, 240, 240)
@@ -199,6 +204,7 @@ func TestImportAvatarFromImvault(t *testing.T) {
 }
 
 func TestAvatarExportIncludesTheImage(t *testing.T) {
+	t.Parallel()
 	app, client := newTestApp(t, false)
 	userID := signInTest(t, app, client, false)
 	if err := app.store.SaveAvatar(context.Background(), userID, pngAvatarFixture(t, 96, 96)); err != nil {
@@ -216,6 +222,7 @@ func TestAvatarExportIncludesTheImage(t *testing.T) {
 }
 
 func TestAvatarCacheChangesWhenImageChangesWithinOneSecond(t *testing.T) {
+	t.Parallel()
 	app, client := newTestApp(t, false)
 	userID := signInTest(t, app, client, false)
 	ctx := context.Background()
@@ -252,6 +259,7 @@ func grayPNG(t *testing.T, width, height int) []byte {
 // Avatars and branding images share one decoded-pixel limit, so a small file
 // cannot expand into a much larger decode on either path.
 func TestAvatarsShareTheBrandingPixelLimit(t *testing.T) {
+	t.Parallel()
 	store := testStore(t)
 	ctx := context.Background()
 	user := testMember(t, store, "alex")

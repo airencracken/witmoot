@@ -25,6 +25,7 @@ import (
 var lineBreaks = []string{"\r\n", "\n", "\r", "\u0085", "\x85", "\u2028", "\u2029", "\v", "\f", "\t", "\x00"}
 
 func TestSingleLineRejectsEveryLineBreak(t *testing.T) {
+	t.Parallel()
 	for _, value := range []string{"", "Our little board", "Café crew", "日本語の掲示板", "a - b: c", "=?utf-8?q?x?="} {
 		if !SingleLine(value) {
 			t.Errorf("rejected %q", value)
@@ -40,6 +41,7 @@ func TestSingleLineRejectsEveryLineBreak(t *testing.T) {
 }
 
 func TestBoardNamesAndCategoriesMustBeOneLine(t *testing.T) {
+	t.Parallel()
 	app, client := newTestApp(t, false)
 	ownerID := signInTest(t, app, client, true)
 	form := func(name, category string) url.Values {
@@ -61,6 +63,7 @@ func TestBoardNamesAndCategoriesMustBeOneLine(t *testing.T) {
 }
 
 func TestSiteNamesMustBeOneLine(t *testing.T) {
+	t.Parallel()
 	for _, br := range lineBreaks {
 		name := "Our board" + br + "Bcc: victim@example.org"
 		if err := CheckSiteName(name); err == nil {
@@ -99,6 +102,7 @@ func TestSiteNamesMustBeOneLine(t *testing.T) {
 // Whatever site name the settings page or WITMOOT_NAME accepts, the reset
 // email's subject stays on one line, so the mail sender never refuses it.
 func TestAcceptedSiteNamesGiveOneLineSubjects(t *testing.T) {
+	t.Parallel()
 	seed := rand.Uint64()
 	t.Logf("seed %d", seed)
 	random := rand.New(rand.NewPCG(seed, 0))
@@ -133,6 +137,7 @@ func TestAcceptedSiteNamesGiveOneLineSubjects(t *testing.T) {
 // An unknown TLS mode is a startup error, never a quiet fall back to sending
 // in plain text.
 func TestUnknownMailTLSModeStopsStartup(t *testing.T) {
+	t.Parallel()
 	relay := smtp.Config{Host: "relay.example.org", Port: 587, From: "Board <no-reply@example.org>"}
 	for _, mode := range []smtp.TLSMode{"plaintext", "STARTTLS ", "tls", "off"} {
 		relay.Mode = mode
@@ -256,6 +261,7 @@ func (f *fakeRelay) received() []string {
 // The reset link travels through comfylib's sender to a real socket, with the
 // site name as a one-line subject.
 func TestResetMailReachesTheRelay(t *testing.T) {
+	t.Parallel()
 	relay := startFakeRelay(t)
 	app, err := New(testStore(t), Config{Name: "Café crew", Mail: smtp.Config{Host: "127.0.0.1", Port: relay.port(), From: "Board <no-reply@example.org>", Mode: smtp.TLSNone}})
 	if err != nil {

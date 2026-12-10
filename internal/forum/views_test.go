@@ -16,6 +16,7 @@ import (
 // Every view the handlers set must map to a template that exists, and any
 // other view must fall back to the plain error page instead of a helper.
 func TestPageTemplatesCoverEveryViewAndRejectOthers(t *testing.T) {
+	t.Parallel()
 	app, _ := newTestApp(t, false)
 	for view, name := range pageTemplates {
 		if app.templates.Lookup(name) == nil {
@@ -59,6 +60,7 @@ func TestPageTemplatesCoverEveryViewAndRejectOthers(t *testing.T) {
 }
 
 func TestUnknownViewRendersEscapedErrorPage(t *testing.T) {
+	t.Parallel()
 	app, _ := newTestApp(t, false)
 	r := httptest.NewRequest("GET", "/", nil)
 	r = r.WithContext(context.WithValue(r.Context(), stateKey{}, requestState{Mode: ModePrivate}))
@@ -75,6 +77,7 @@ func TestUnknownViewRendersEscapedErrorPage(t *testing.T) {
 
 // One partial draws the shared theme menu for visitors and members alike.
 func TestThemePickerComesFromOnePartial(t *testing.T) {
+	t.Parallel()
 	layout, err := os.ReadFile("templates/layout.html")
 	if err != nil {
 		t.Fatal(err)
@@ -94,6 +97,7 @@ func TestThemePickerComesFromOnePartial(t *testing.T) {
 
 // Templates indent with tabs only, and files are named after what they draw.
 func TestTemplatesUseTabsAndNamedFiles(t *testing.T) {
+	t.Parallel()
 	files, err := filepath.Glob("templates/*.html")
 	if err != nil {
 		t.Fatal(err)

@@ -40,6 +40,7 @@ func extrasCount(t *testing.T, db *sql.DB, topic int64) (polls, choices, votes, 
 }
 
 func TestTopicExtrasRoutesExist(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	id := extrasTopic(t, f, f.writer.ID)
 	writer := sessionClient(t, f.app, f.writer)
@@ -73,6 +74,7 @@ func TestTopicExtrasRoutesExist(t *testing.T) {
 }
 
 func TestDeletingABoardRemovesPollAndEventData(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	s := f.app.store
 	id := extrasTopic(t, f, f.writer.ID)
@@ -95,6 +97,7 @@ func TestDeletingABoardRemovesPollAndEventData(t *testing.T) {
 }
 
 func TestAccountDeletionForgetsVotesAnswersAndStartedExtras(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	s := f.app.store
 	voter := boardWriter(t, f, "voter")
@@ -133,6 +136,7 @@ func TestAccountDeletionForgetsVotesAnswersAndStartedExtras(t *testing.T) {
 // Upgrading from schema 27 keeps existing polls and votes, and adds the
 // multiple choice, closing time and event storage.
 func TestPollAndEventMigrationKeepsExistingVotes(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "schema-27.db")
 	db, err := sql.Open("sqlite", path)
 	if err != nil {
@@ -232,6 +236,7 @@ func readArchive(t *testing.T, client *testClient, path string) (exportManifest,
 }
 
 func TestExportsIncludePollsAndEventsWithTheRightScope(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	s := f.app.store
 	voter := boardWriter(t, f, "voter")

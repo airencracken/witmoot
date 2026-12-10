@@ -11,6 +11,7 @@ import (
 )
 
 func TestReadingBookmarksArePrivateAndRespectBoardAccess(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	reader := sessionClient(t, f.app, f.reader)
 	other := sessionClient(t, f.app, f.writer)
@@ -49,6 +50,7 @@ func TestReadingBookmarksArePrivateAndRespectBoardAccess(t *testing.T) {
 }
 
 func TestReadingBookmarkMovesToTheCorrectPageAndRequiresExistingParents(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	ctx := t.Context()
 	var last int64

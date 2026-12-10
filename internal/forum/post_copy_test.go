@@ -7,6 +7,7 @@ import (
 )
 
 func TestPostBodyKeepsStoredAndAuthoredText(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		body         string
 		removed      bool
@@ -25,6 +26,7 @@ func TestPostBodyKeepsStoredAndAuthoredText(t *testing.T) {
 }
 
 func TestPostTerminologyAcrossRoutes(t *testing.T) {
+	t.Parallel()
 	a, owner := newTestApp(t, false)
 	ownerID := signInTest(t, a, owner, true)
 	topic, err := a.store.CreateTopic(t.Context(), 1, ownerID, "Post wording", "Test body", AudienceMembers)

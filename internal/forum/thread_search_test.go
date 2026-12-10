@@ -11,6 +11,7 @@ import (
 )
 
 func TestThreadSearchLinksToExactVisiblePosts(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	s := f.app.store
 	ctx := t.Context()

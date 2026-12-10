@@ -11,6 +11,7 @@ import (
 )
 
 func TestGroupRoutesAreOwnerOnlyAndCSRFProtected(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	g := createTestGroup(t, f, "Private circle", f.writer.ID)
 	base := fmt.Sprintf("/groups/%d", g.ID)
@@ -50,6 +51,7 @@ func TestGroupRoutesAreOwnerOnlyAndCSRFProtected(t *testing.T) {
 }
 
 func TestGroupFormsCreateRenameValidateAndConfirmDeletion(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	owner := sessionClient(t, f.app, f.owner)
 	member := strconv.FormatInt(f.writer.ID, 10)
@@ -93,6 +95,7 @@ func TestGroupFormsCreateRenameValidateAndConfirmDeletion(t *testing.T) {
 }
 
 func TestBoardGroupFormRejectsInvalidPermissionsAtomically(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	g := createTestGroup(t, f, "Friends", f.writer.ID)
 	owner := sessionClient(t, f.app, f.owner)

@@ -9,6 +9,7 @@ import (
 )
 
 func TestOwnerMetricsTotalsPermissionsAndFailure(t *testing.T) {
+	t.Parallel()
 	a, owner := newTestApp(t, false)
 	signInTest(t, a, owner, true)
 	hash, err := HashPassword("a long test password")

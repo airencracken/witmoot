@@ -13,7 +13,7 @@ import (
 
 func testStore(t testing.TB) *Store {
 	t.Helper()
-	s, err := OpenStore(filepath.Join(t.TempDir(), "test.db"))
+	s, err := openMigratedStore(filepath.Join(t.TempDir(), "test.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -42,6 +42,7 @@ func testMember(t *testing.T, s *Store, name string) int64 {
 }
 
 func TestMigrationPersistenceAndConstraints(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "private board?#.db")
 	s, err := OpenStore(path)
 	if err != nil {
@@ -80,6 +81,7 @@ func TestMigrationPersistenceAndConstraints(t *testing.T) {
 }
 
 func TestTopicCreationIsAtomic(t *testing.T) {
+	t.Parallel()
 	s := testStore(t)
 	ctx := context.Background()
 	user := testMember(t, s, "alex")
@@ -96,6 +98,7 @@ func TestTopicCreationIsAtomic(t *testing.T) {
 }
 
 func TestInvitationIsSingleUseAtomicAndExpiring(t *testing.T) {
+	t.Parallel()
 	s := testStore(t)
 	ctx := context.Background()
 	owner := testInvitationOwner(t, s, "owner")
@@ -143,6 +146,7 @@ func TestInvitationIsSingleUseAtomicAndExpiring(t *testing.T) {
 }
 
 func TestSearchTreatsWildcardsAndSQLAsText(t *testing.T) {
+	t.Parallel()
 	s := testStore(t)
 	ctx := context.Background()
 	user := testMember(t, s, "alex")
@@ -165,6 +169,7 @@ func TestSearchTreatsWildcardsAndSQLAsText(t *testing.T) {
 }
 
 func TestPaginationAndReplyOrder(t *testing.T) {
+	t.Parallel()
 	s := testStore(t)
 	ctx := context.Background()
 	user := testMember(t, s, "alex")
@@ -198,6 +203,7 @@ func TestPaginationAndReplyOrder(t *testing.T) {
 }
 
 func TestSessionsExpireAndLogoutInvalidates(t *testing.T) {
+	t.Parallel()
 	s := testStore(t)
 	ctx := context.Background()
 	user := testMember(t, s, "alex")
@@ -224,6 +230,7 @@ func TestSessionsExpireAndLogoutInvalidates(t *testing.T) {
 var testReader = &User{Role: "owner"}
 
 func TestUpgradePreservesPrivateContentAndSavedMode(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "upgrade.db")
 	db, err := sql.Open("sqlite", path)
 	if err != nil {
@@ -301,6 +308,7 @@ func TestUpgradePreservesPrivateContentAndSavedMode(t *testing.T) {
 // Transactions lock the database when they begin, so another process waits
 // for them instead of failing halfway through a read-then-write.
 func TestTransactionsTakeTheWriteLockImmediately(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "locks.db")
 	s, err := OpenStore(path)
 	if err != nil {

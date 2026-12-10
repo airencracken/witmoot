@@ -9,6 +9,7 @@ import (
 )
 
 func TestMemberProfileStorageAtomicitySchemaAndProperties(t *testing.T) {
+	t.Parallel()
 	s := testStore(t)
 	ctx := t.Context()
 	a, b := testMember(t, s, "alice"), testMember(t, s, "bobby")

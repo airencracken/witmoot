@@ -12,6 +12,7 @@ import (
 )
 
 func TestUnreadRepliesUsePrivateReadingPositionAndBoardAccess(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	s := f.app.store
 	r := sessionClient(t, f.app, f.reader)
@@ -78,6 +79,7 @@ func TestUnreadRepliesUsePrivateReadingPositionAndBoardAccess(t *testing.T) {
 }
 
 func TestReadingOpeningPostDoesNotAddResumeLink(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	r := sessionClient(t, f.app, f.reader)
 	topic := fmt.Sprintf("/topics/%d", f.topicID)
@@ -91,6 +93,7 @@ func TestReadingOpeningPostDoesNotAddResumeLink(t *testing.T) {
 }
 
 func TestUnreadRepliesPaginationAndArchive(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	s := f.app.store
 	ctx := t.Context()

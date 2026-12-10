@@ -12,6 +12,7 @@ import (
 )
 
 func TestRestoreRehearsalMigratesAndRequiresConnectionKey(t *testing.T) {
+	t.Parallel()
 	s := testStore(t)
 	ctx := t.Context()
 	user := testMember(t, s, "rory")

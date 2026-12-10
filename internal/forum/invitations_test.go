@@ -17,6 +17,7 @@ import (
 )
 
 func TestInvitationOptionsAndRevocation(t *testing.T) {
+	t.Parallel()
 	s := testStore(t)
 	ctx := context.Background()
 	owner := testInvitationOwner(t, s, "owner")
@@ -64,6 +65,7 @@ func TestInvitationOptionsAndRevocation(t *testing.T) {
 }
 
 func TestMultiUseInvitationRaceAndRollback(t *testing.T) {
+	t.Parallel()
 	s := testStore(t)
 	ctx := context.Background()
 	owner := testInvitationOwner(t, s, "owner")
@@ -121,6 +123,7 @@ func testInvitationOwner(t *testing.T, s *Store, name string) int64 {
 }
 
 func TestInvitationMigrationPreservesExistingLinks(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "upgrade.db")
 	db, err := sql.Open("sqlite", path)
 	if err != nil {
@@ -171,6 +174,7 @@ func TestInvitationMigrationPreservesExistingLinks(t *testing.T) {
 }
 
 func TestInvitationManagementRoutes(t *testing.T) {
+	t.Parallel()
 	a, owner := newTestApp(t, false)
 	signInTest(t, a, owner, true)
 	a.config.BaseURL = "https://board.example.org"
@@ -209,6 +213,7 @@ func TestInvitationManagementRoutes(t *testing.T) {
 }
 
 func TestInvitationInputValidationAndURL(t *testing.T) {
+	t.Parallel()
 	a, c := newTestApp(t, false)
 	signInTest(t, a, c, true)
 	for _, form := range []url.Values{
@@ -249,6 +254,7 @@ func TestInvitationInputValidationAndURL(t *testing.T) {
 }
 
 func TestDelegatedInvitationsTrackAndRestrictCustody(t *testing.T) {
+	t.Parallel()
 	a, owner := newTestApp(t, false)
 	ownerID := signInTest(t, a, owner, true)
 	delegate := memberClient(t, a, "jules")
@@ -336,6 +342,7 @@ func invitationStatuses(t *testing.T, s *Store, creator int64) map[string]string
 }
 
 func TestRemovingInvitePermissionRevokesOpenInvitations(t *testing.T) {
+	t.Parallel()
 	f := newDelegateFixture(t)
 	ctx := context.Background()
 	if err := f.s.SetInvitePermission(ctx, f.delegate, false); err != nil {
@@ -365,6 +372,7 @@ func TestRemovingInvitePermissionRevokesOpenInvitations(t *testing.T) {
 }
 
 func TestRegisterRequiresInviterPermission(t *testing.T) {
+	t.Parallel()
 	f := newDelegateFixture(t)
 	ctx := context.Background()
 	// Simulate a permission removed by an older release, which left the
@@ -389,6 +397,7 @@ func TestRegisterRequiresInviterPermission(t *testing.T) {
 }
 
 func TestInvitePermissionRemovalIsAtomic(t *testing.T) {
+	t.Parallel()
 	for _, stage := range []struct{ name, event, table string }{
 		{"permission", "UPDATE", "users"}, {"invitations", "UPDATE", "invitations"},
 	} {
@@ -412,6 +421,7 @@ func TestInvitePermissionRemovalIsAtomic(t *testing.T) {
 }
 
 func TestInvitePermissionHTTPRevokesAndExplains(t *testing.T) {
+	t.Parallel()
 	a, owner := newTestApp(t, false)
 	signInTest(t, a, owner, true)
 	delegate := memberClient(t, a, "jules")
@@ -444,6 +454,7 @@ func TestInvitePermissionHTTPRevokesAndExplains(t *testing.T) {
 }
 
 func TestInvitationExpiryNamesItsTimeZoneOnce(t *testing.T) {
+	t.Parallel()
 	a, owner := newTestApp(t, false)
 	signInTest(t, a, owner, true)
 	requireStatus(t, owner.post("/invites", url.Values{"max_uses": {"1"}, "expires_days": {"7"}}), 200)

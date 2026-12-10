@@ -7,6 +7,7 @@ import (
 )
 
 func TestSuspensionPreservesGrantsAndExplainsEffectiveGroupAccess(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	ctx := context.Background()
 	g := createTestGroup(t, f, "Friends", f.writer.ID, f.reader.ID)
@@ -49,6 +50,7 @@ func TestSuspensionPreservesGrantsAndExplainsEffectiveGroupAccess(t *testing.T) 
 }
 
 func TestMemberActionSequencesPreserveRevisionAndActivity(t *testing.T) {
+	t.Parallel()
 	f := newCommunityFixture(t)
 	ctx := context.Background()
 	random := rand.New(rand.NewSource(42))

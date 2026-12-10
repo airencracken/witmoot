@@ -8,6 +8,7 @@ import (
 
 // Shared sign-ins start sessions for active accounts only.
 func TestSharedSignInOnlyForActiveAccounts(t *testing.T) {
+	t.Parallel()
 	a, _ := newTestApp(t, false)
 	id := testMember(t, a.store, "sharedmember")
 	request := httptest.NewRequest("GET", "http://example.test/auth/shared/callback", nil)

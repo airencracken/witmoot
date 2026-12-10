@@ -33,6 +33,7 @@ func recentReply(t *testing.T, s *Store, topic, author int64, body string) int64
 }
 
 func TestRecentPostsOrderPaginationAndPermalinks(t *testing.T) {
+	t.Parallel()
 	app, _ := newTestApp(t, false)
 	s, ctx := app.store, t.Context()
 	id := testMember(t, s, "reader")
@@ -111,6 +112,7 @@ func TestRecentPostsOrderPaginationAndPermalinks(t *testing.T) {
 }
 
 func TestRecentPostsAccessIsFilteredBeforePagination(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	s, ctx := f.app.store, t.Context()
 	public := recentTopic(t, s, 1, f.writer.ID, "Public conversation", "public message", AudiencePublic)
@@ -192,6 +194,7 @@ func TestRecentPostsAccessIsFilteredBeforePagination(t *testing.T) {
 }
 
 func TestRecentPostsRemovalArchivesAndAtomicWrites(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	s, ctx := f.app.store, t.Context()
 	// A failed topic/attachment write must not leave a feed item behind.
@@ -240,6 +243,7 @@ func TestRecentPostsRemovalArchivesAndAtomicWrites(t *testing.T) {
 }
 
 func TestRecentPostsHTTPRenderingPaginationAndAdversarialInputs(t *testing.T) {
+	t.Parallel()
 	app, _ := newTestApp(t, false)
 	s, ctx := app.store, t.Context()
 	id := testMember(t, s, "author")
@@ -301,6 +305,7 @@ func TestRecentPostsHTTPRenderingPaginationAndAdversarialInputs(t *testing.T) {
 }
 
 func TestRecentPostsSharedImagesAndReferencesRemainLocal(t *testing.T) {
+	t.Parallel()
 	app, client, owner, vault := imageTestApp(t)
 	ctx := t.Context()
 	topic, err := app.store.CreateTopic(ctx, 1, owner, "Shared pictures", "https://music.example/recommendations/42 https://vault.example/a/summer", AudienceMembers,
@@ -340,6 +345,7 @@ func TestRecentPostsSharedImagesAndReferencesRemainLocal(t *testing.T) {
 }
 
 func TestRecentPostsMigrationPreservesMessagesAndCreatesIndex(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "before-recent.db")
 	db, err := sql.Open("sqlite", path)
 	if err != nil {

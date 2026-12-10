@@ -20,6 +20,7 @@ import (
 )
 
 func TestWishAttachmentPreviewHonorsImageRoutePermissions(t *testing.T) {
+	t.Parallel()
 	app, _, owner, upstream := imageTestApp(t)
 	ctx := t.Context()
 	upstream.imageBytes = pngAvatarFixture(t, 48, 36)
@@ -105,6 +106,7 @@ func TestWishAttachmentPreviewHonorsImageRoutePermissions(t *testing.T) {
 }
 
 func TestWishAttachmentPreviewBounds(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name string
 		data []byte

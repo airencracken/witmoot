@@ -12,6 +12,7 @@ import (
 )
 
 func TestAuthorCanEditWithTimestampEscapingAndAttachmentsPreserved(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	ctx := context.Background()
 	c := sessionClient(t, f.app, f.writer)
@@ -54,6 +55,7 @@ func TestAuthorCanEditWithTimestampEscapingAndAttachmentsPreserved(t *testing.T)
 }
 
 func TestEditsRequireAuthorCSRFAndValidBody(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	ctx := context.Background()
 	path := fmt.Sprintf("/posts/%d/edit", f.postID)
@@ -84,6 +86,7 @@ func TestEditsRequireAuthorCSRFAndValidBody(t *testing.T) {
 }
 
 func TestConcurrentEditsHaveOneWinner(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	var wg sync.WaitGroup
 	results := make(chan error, 2)
@@ -111,6 +114,7 @@ func TestConcurrentEditsHaveOneWinner(t *testing.T) {
 }
 
 func TestEditRedirectsToThePostsPageWithoutBumpingConversation(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	ctx := context.Background()
 	id := f.postID
@@ -138,6 +142,7 @@ func TestEditRedirectsToThePostsPageWithoutBumpingConversation(t *testing.T) {
 }
 
 func TestStorePostFollowsTheReadersAccess(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	ctx := context.Background()
 	for _, reader := range []*User{f.owner, f.writer, f.reader} {

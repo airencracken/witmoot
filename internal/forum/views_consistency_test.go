@@ -178,6 +178,7 @@ func stamp(user *User, unix int64) string {
 }
 
 func TestViewsAgreeOnTimesInTheReadersZone(t *testing.T) {
+	t.Parallel()
 	f := newConsistencyFixture(t)
 	for _, c := range []struct {
 		name   string
@@ -225,6 +226,7 @@ func TestViewsAgreeOnTimesInTheReadersZone(t *testing.T) {
 }
 
 func TestViewsAgreeOnWhatEachMemberMaySee(t *testing.T) {
+	t.Parallel()
 	f := newConsistencyFixture(t)
 	samReply, removedText := "Sam's reply before the break", "Something to take back"
 	placeholder := postBody("", true, "")
@@ -282,6 +284,7 @@ func TestViewsAgreeOnWhatEachMemberMaySee(t *testing.T) {
 }
 
 func TestViewsAgreeOnArchivedBoards(t *testing.T) {
+	t.Parallel()
 	f := newConsistencyFixture(t)
 	web, ok := webView(t, f, f.reader, f.archivedTopic)
 	if !ok || !strings.Contains(web, "Archived board.") || strings.Contains(web, `id="reply"`) {
@@ -307,6 +310,7 @@ func TestViewsAgreeOnArchivedBoards(t *testing.T) {
 }
 
 func TestViewsAgreeOnPollsAndAnswers(t *testing.T) {
+	t.Parallel()
 	f := newConsistencyFixture(t)
 	// Each fact as the browser and the SSH reader word it.
 	type fact struct{ web, ssh string }

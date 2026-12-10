@@ -13,6 +13,7 @@ import (
 )
 
 func TestArchivePreservesAccessAndBlocksWrites(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	s, ctx := f.app.store, context.Background()
 	b, err := s.Board(ctx, f.boardID, f.owner)
@@ -109,6 +110,7 @@ func TestArchivePreservesAccessAndBlocksWrites(t *testing.T) {
 }
 
 func TestBoardActionsRequireOwnerConfirmationAndFreshRevision(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	s, ctx := f.app.store, context.Background()
 	owner := sessionClient(t, f.app, f.owner)
@@ -179,6 +181,7 @@ func TestBoardActionsRequireOwnerConfirmationAndFreshRevision(t *testing.T) {
 }
 
 func TestBoardDeletionRollsBackAllContentOnFailure(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	s, ctx := f.app.store, context.Background()
 	if err := s.ChangeBoard(ctx, f.owner.ID, f.boardID, 0, "archive", ""); err != nil {
@@ -220,6 +223,7 @@ func TestBoardDeletionRollsBackAllContentOnFailure(t *testing.T) {
 }
 
 func TestLifecycleMigrationKeepsDataAndRetiresDeletedURLs(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "upgrade.db")
 	db, err := sql.Open("sqlite", path)
 	if err != nil {
@@ -302,6 +306,7 @@ func TestLifecycleMigrationKeepsDataAndRetiresDeletedURLs(t *testing.T) {
 }
 
 func TestArchiveRouteRespectsSiteModes(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	ctx := context.Background()
 	if err := f.app.store.ChangeBoard(ctx, f.owner.ID, f.boardID, 0, "archive", ""); err != nil {

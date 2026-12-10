@@ -14,6 +14,7 @@ import (
 // The account page groups its forms into Profile, Sign-in, and Your data, in
 // that order, and the avatar form carries the animation preference.
 func TestAccountPageSectionsAndShortHelp(t *testing.T) {
+	t.Parallel()
 	app, client := newTestApp(t, false)
 	signInTest(t, app, client, false)
 	body := client.request("GET", "/account", nil, nil).Body.String()
@@ -45,6 +46,7 @@ func TestAccountPageSectionsAndShortHelp(t *testing.T) {
 // Saving the avatar form without a picture stores only the preference, and a
 // refused picture changes neither the avatar nor the preference.
 func TestAvatarFormSavesPreferenceAtomically(t *testing.T) {
+	t.Parallel()
 	app, client := newTestApp(t, false)
 	id := signInTest(t, app, client, false)
 	ctx := t.Context()
@@ -87,6 +89,7 @@ func TestAvatarFormSavesPreferenceAtomically(t *testing.T) {
 
 // Limits appear in the error that a picture breaking them gets.
 func TestAvatarErrorsStateTheirLimits(t *testing.T) {
+	t.Parallel()
 	app, client := newTestApp(t, false)
 	signInTest(t, app, client, false)
 	for name, c := range map[string]struct {
@@ -110,6 +113,7 @@ func TestAvatarErrorsStateTheirLimits(t *testing.T) {
 // Limits are binary values, and the copy that states them uses IEC units
 // that match those values exactly.
 func TestUploadLimitsAndTheirCopyAgree(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct {
 		limit   int64
 		want    int64

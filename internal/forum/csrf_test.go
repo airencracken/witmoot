@@ -41,6 +41,7 @@ func userEmail(t *testing.T, a *App, name string) string {
 // A signed-in token belongs to its session: another member's token is refused,
 // even when it is planted as the cookie too, and the refusal changes nothing.
 func TestCSRFTokenIsBoundToTheSession(t *testing.T) {
+	t.Parallel()
 	app, owner := newTestApp(t, false)
 	signInTest(t, app, owner, true)
 	member := memberClient(t, app, "jules")
@@ -67,6 +68,7 @@ func TestCSRFTokenIsBoundToTheSession(t *testing.T) {
 // A cookie planted by a neighbouring host, or left from before sign-in, does
 // not stand in for the session's token, and is replaced on the next response.
 func TestPlantedCSRFCookieIsRefusedWhenSignedIn(t *testing.T) {
+	t.Parallel()
 	app, client := newTestApp(t, false)
 	signInTest(t, app, client, true)
 	planted := testToken()
@@ -86,6 +88,7 @@ func TestPlantedCSRFCookieIsRefusedWhenSignedIn(t *testing.T) {
 // Every state-changing method needs the token, not only POST. With the token,
 // the request reaches the router, which refuses methods it does not serve.
 func TestEveryStateChangingMethodNeedsTheToken(t *testing.T) {
+	t.Parallel()
 	app, owner := newTestApp(t, false)
 	signInTest(t, app, owner, true)
 	anonymous := &testClient{app: app, cookies: make(map[string]*http.Cookie)}
@@ -123,6 +126,7 @@ func TestEveryStateChangingMethodNeedsTheToken(t *testing.T) {
 
 // Signed-out forms, sign-in above all, keep the double-submit cookie.
 func TestSignedOutFormsKeepDoubleSubmit(t *testing.T) {
+	t.Parallel()
 	app, client := newTestApp(t, false)
 	hash, err := HashPassword("a long test password")
 	if err != nil {
@@ -194,6 +198,7 @@ func orderedMultipart(t *testing.T, c *testClient, path string, fields [][2]stri
 // Multipart forms work with and without JavaScript when the token is their
 // first field, as the templates write it; elsewhere it is not looked for.
 func TestMultipartFormsCarryTheTokenInTheirFirstPart(t *testing.T) {
+	t.Parallel()
 	app, client := newTestApp(t, false)
 	userID := signInTest(t, app, client, true)
 	token := csrfCookie(t, client)
@@ -265,6 +270,7 @@ func (c *countingReader) Read(p []byte) (int, error) {
 // part, however large the upload behind it, so a stranger cannot make the
 // server spool an upload it will throw away.
 func TestMultipartTokenCheckReadsOnlyTheFirstPart(t *testing.T) {
+	t.Parallel()
 	app, client := newTestApp(t, false)
 	signInTest(t, app, client, true)
 	large := strings.Repeat("x", 4<<20)
@@ -297,6 +303,7 @@ func TestMultipartTokenCheckReadsOnlyTheFirstPart(t *testing.T) {
 
 // Finding the token leaves the body exactly as it arrived for the handler.
 func TestFirstPartTokenRestoresTheBody(t *testing.T) {
+	t.Parallel()
 	check := func(token string, fields map[string]string, preamble []byte) bool {
 		var body bytes.Buffer
 		body.Write(preamble)
@@ -339,6 +346,7 @@ func TestFirstPartTokenRestoresTheBody(t *testing.T) {
 
 // Property: a token derived from one session never validates for another.
 func TestSessionTokensNeverValidateAcrossSessions(t *testing.T) {
+	t.Parallel()
 	derive := func(a, b [32]byte) bool {
 		x, y := hex.EncodeToString(a[:]), hex.EncodeToString(b[:])
 		tx := sessionCSRFToken(x)
@@ -385,6 +393,7 @@ func TestSessionTokensNeverValidateAcrossSessions(t *testing.T) {
 // Every uploading form in the templates puts its token first, which is the
 // only place the middleware looks for it in a multipart body.
 func TestMultipartTemplatesPutTheTokenFirst(t *testing.T) {
+	t.Parallel()
 	files, err := filepath.Glob("templates/*.html")
 	if err != nil {
 		t.Fatal(err)

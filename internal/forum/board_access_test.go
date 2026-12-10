@@ -71,6 +71,7 @@ func sessionClient(t *testing.T, app *App, user *User) *testClient {
 }
 
 func TestPrivateBoardReadAndWriteMatrix(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	ctx := context.Background()
 	for _, tc := range []struct {
@@ -136,6 +137,7 @@ func TestPrivateBoardReadAndWriteMatrix(t *testing.T) {
 }
 
 func TestRevokedBoardAccessBlocksStaleFormsAndImages(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	ctx := context.Background()
 	c := sessionClient(t, f.app, f.writer)
@@ -178,6 +180,7 @@ func TestRevokedBoardAccessBlocksStaleFormsAndImages(t *testing.T) {
 }
 
 func TestBoardSettingsAreOwnerOnlyAtomicAndConflictChecked(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	ctx := context.Background()
 	c := sessionClient(t, f.app, f.writer)
@@ -226,6 +229,7 @@ func TestBoardSettingsAreOwnerOnlyAtomicAndConflictChecked(t *testing.T) {
 }
 
 func TestRestrictingExistingBoardFiltersEveryReadAndOldAudience(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	ctx := context.Background()
 	id, err := f.app.store.CreateTopic(ctx, 1, f.writer.ID, "Once public", "Public before restriction", AudiencePublic)

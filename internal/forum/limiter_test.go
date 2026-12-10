@@ -18,6 +18,7 @@ func requestFrom(address string) *http.Request {
 }
 
 func TestIPv6AddressesInOneNetworkShareABudget(t *testing.T) {
+	t.Parallel()
 	a := &App{}
 	l := newLimiter()
 	allowed := 0
@@ -37,6 +38,7 @@ func TestIPv6AddressesInOneNetworkShareABudget(t *testing.T) {
 // Through the routes, too: rotating addresses inside one /64 does not buy a
 // fresh budget, while IPv4 neighbours keep their own.
 func TestSignInBudgetCoversTheWholeIPv6Network(t *testing.T) {
+	t.Parallel()
 	app, client := newTestApp(t, false)
 	client.request("GET", "/login", nil, nil)
 	form := url.Values{"username": {"nobody"}, "password": {"incorrect"}, "csrf": {client.cookies[app.cookieName("csrf")].Value}}
@@ -68,6 +70,7 @@ func TestSignInBudgetCoversTheWholeIPv6Network(t *testing.T) {
 // index and order agree, and no client exceeds its budget within a window.
 
 func TestSuccessfulSignInsDoNotSpendTheBudget(t *testing.T) {
+	t.Parallel()
 	app, client := newTestApp(t, false)
 	signInTest(t, app, client, false)
 	for i := range rateAttempts + 5 {

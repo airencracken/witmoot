@@ -9,6 +9,7 @@ import (
 )
 
 func TestHTMXRedirectRefreshesFragmentDestinations(t *testing.T) {
+	t.Parallel()
 	app := &App{}
 	for _, tc := range []struct {
 		name, current, target string
@@ -58,6 +59,7 @@ func TestHTMXRedirectRefreshesFragmentDestinations(t *testing.T) {
 }
 
 func TestRepliesRefreshSavedPostAcrossPages(t *testing.T) {
+	t.Parallel()
 	app, client := newTestApp(t, false)
 	user := signInTest(t, app, client, false)
 	id, err := app.store.CreateTopic(t.Context(), 1, user, "Consecutive replies", "Starting message", AudienceMembers)
@@ -107,6 +109,7 @@ func TestRepliesRefreshSavedPostAcrossPages(t *testing.T) {
 }
 
 func TestInvalidRepliesDoNotPostOrRedirect(t *testing.T) {
+	t.Parallel()
 	app, client := newTestApp(t, false)
 	user := signInTest(t, app, client, false)
 	id, err := app.store.CreateTopic(t.Context(), 1, user, "Reply validation", "Starting message", AudienceMembers)

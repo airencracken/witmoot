@@ -47,6 +47,7 @@ func newCommunityFixture(t *testing.T) communityFixture {
 }
 
 func TestSuspensionRevokesAccessAndRestorePreservesContributions(t *testing.T) {
+	t.Parallel()
 	f := newCommunityFixture(t)
 	ctx := context.Background()
 	if err := f.s.ChangeMember(ctx, f.owner, f.member, 0, "suspend", "jules"); err != nil {
@@ -120,6 +121,7 @@ func TestSuspensionRevokesAccessAndRestorePreservesContributions(t *testing.T) {
 }
 
 func TestMemberActionsRequireOwnerConfirmationAndCurrentRevision(t *testing.T) {
+	t.Parallel()
 	f := newCommunityFixture(t)
 	ctx := context.Background()
 	for _, tc := range []struct {
@@ -154,6 +156,7 @@ func TestMemberActionsRequireOwnerConfirmationAndCurrentRevision(t *testing.T) {
 }
 
 func TestSuspensionIsAtomicAtEveryWrite(t *testing.T) {
+	t.Parallel()
 	for _, stage := range []struct{ name, event, table string }{
 		{"account", "UPDATE", "users"}, {"sessions", "DELETE", "sessions"},
 		{"resets", "DELETE", "auth_tokens"}, {"invitations", "UPDATE", "invitations"},
@@ -182,6 +185,7 @@ func TestSuspensionIsAtomicAtEveryWrite(t *testing.T) {
 }
 
 func TestConcurrentSuspensionAndSignInCannotRestoreAccess(t *testing.T) {
+	t.Parallel()
 	f := newCommunityFixture(t)
 	ctx := context.Background()
 	var wg sync.WaitGroup
@@ -219,6 +223,7 @@ func TestConcurrentSuspensionAndSignInCannotRestoreAccess(t *testing.T) {
 }
 
 func TestRemovalErasesTextImagesAndSearchButKeepsReplyContext(t *testing.T) {
+	t.Parallel()
 	f := newCommunityFixture(t)
 	ctx := context.Background()
 	reply, _, err := f.s.Reply(ctx, f.topic, f.member, "A useful reply")
@@ -255,6 +260,7 @@ func TestRemovalErasesTextImagesAndSearchButKeepsReplyContext(t *testing.T) {
 }
 
 func TestRemovalConfirmationCannotDeleteNewEditsOrReplaceReplyTitle(t *testing.T) {
+	t.Parallel()
 	f := newCommunityFixture(t)
 	ctx := context.Background()
 	if _, err := f.s.RemovePost(ctx, f.member, f.post, 0, false); !errors.Is(err, errOwner) {
@@ -283,6 +289,7 @@ func TestRemovalConfirmationCannotDeleteNewEditsOrReplaceReplyTitle(t *testing.T
 }
 
 func TestRemovalIsAtomicAtEveryWrite(t *testing.T) {
+	t.Parallel()
 	for _, stage := range []struct{ name, event, table string }{
 		{"images", "DELETE", "attachments"}, {"message", "UPDATE", "posts"},
 		{"title", "UPDATE", "topics"}, {"activity", "INSERT", "community_events"},
@@ -310,6 +317,7 @@ func TestRemovalIsAtomicAtEveryWrite(t *testing.T) {
 }
 
 func TestCommunitySchemaUpgradeAndConstraints(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "old.db")
 	db, err := sql.Open("sqlite", path)
 	if err != nil {

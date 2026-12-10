@@ -8,6 +8,7 @@ import (
 )
 
 func TestSegmentsFindBareAddresses(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name string
 		text string
@@ -83,6 +84,7 @@ func TestSegmentsFindBareAddresses(t *testing.T) {
 }
 
 func TestPostBodyRendersLinksAndEscapesEverythingElse(t *testing.T) {
+	t.Parallel()
 	app, client := newTestApp(t, false)
 	user := signInTest(t, app, client, false)
 	id, err := app.store.CreateTopic(t.Context(), 1, user, "A recipe",
@@ -102,6 +104,7 @@ func TestPostBodyRendersLinksAndEscapesEverythingElse(t *testing.T) {
 }
 
 func TestPostBodyDoesNotLinkOtherSchemes(t *testing.T) {
+	t.Parallel()
 	app, client := newTestApp(t, false)
 	user := signInTest(t, app, client, false)
 	id, err := app.store.CreateTopic(t.Context(), 1, user, "Careful", "javascript:alert(1)", AudienceMembers)

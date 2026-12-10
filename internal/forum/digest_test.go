@@ -106,6 +106,7 @@ func (f digestFixture) send(t *testing.T, at time.Time) []smtp.Message {
 }
 
 func TestDigestSlotsFollowTheMembersWeek(t *testing.T) {
+	t.Parallel()
 	berlin, _ := time.LoadLocation("Europe/Berlin")
 	auckland, _ := time.LoadLocation("Pacific/Auckland")
 	for _, c := range []struct {
@@ -135,6 +136,7 @@ func TestDigestSlotsFollowTheMembersWeek(t *testing.T) {
 }
 
 func TestDigestIsSentOnceAtTheChosenTime(t *testing.T) {
+	t.Parallel()
 	f := digestSetup(t)
 	s, ctx := f.app.store, t.Context()
 	if _, _, err := s.Reply(ctx, f.topicID, f.writer.ID, "A reply @reader"); err != nil {
@@ -202,6 +204,7 @@ func TestDigestIsSentOnceAtTheChosenTime(t *testing.T) {
 // A digest starts where the last one ended, so nothing is told twice even
 // when two digests are less than a week apart.
 func TestDigestStartsWhereTheLastEnded(t *testing.T) {
+	t.Parallel()
 	f := digestSetup(t)
 	s, ctx := f.app.store, t.Context()
 	at := f.slot.Add(time.Minute)
@@ -227,6 +230,7 @@ func TestDigestStartsWhereTheLastEnded(t *testing.T) {
 }
 
 func TestDigestShowsOnlyWhatTheMemberMayReadAtSendTime(t *testing.T) {
+	t.Parallel()
 	f := digestSetup(t)
 	s, ctx := f.app.store, t.Context()
 	if _, _, err := s.Reply(ctx, f.topicID, f.writer.ID, "Hidden news @reader"); err != nil {
@@ -283,6 +287,7 @@ func TestDigestShowsOnlyWhatTheMemberMayReadAtSendTime(t *testing.T) {
 }
 
 func TestDigestListsPollsClosingSoon(t *testing.T) {
+	t.Parallel()
 	f := digestSetup(t)
 	s, ctx := f.app.store, t.Context()
 	topic, err := s.CreateTopic(ctx, 1, f.writer.ID, "Picnic day", "Pick one", AudiencePublic)
@@ -322,6 +327,7 @@ func TestDigestListsPollsClosingSoon(t *testing.T) {
 }
 
 func TestDigestSkipsQuietWeeksAndUnreachableMembers(t *testing.T) {
+	t.Parallel()
 	f := digestSetup(t)
 	s := f.app.store
 	if _, err := s.db.Exec("UPDATE posts SET created_at=?1; UPDATE topics SET created_at=?1", f.slot.AddDate(0, -1, 0).Unix()); err != nil {
@@ -375,6 +381,7 @@ func TestDigestSkipsQuietWeeksAndUnreachableMembers(t *testing.T) {
 }
 
 func TestDigestRetriesAfterAFailedSend(t *testing.T) {
+	t.Parallel()
 	f := digestSetup(t)
 	if _, err := f.app.store.CreateTopic(t.Context(), 1, f.writer.ID, "News", "Hello", AudiencePublic); err != nil {
 		t.Fatal(err)
@@ -395,6 +402,7 @@ func TestDigestRetriesAfterAFailedSend(t *testing.T) {
 
 // Overlapping runs, as from a restart mid-run, still send one per week.
 func TestDigestRunsDoNotOverlap(t *testing.T) {
+	t.Parallel()
 	f := digestSetup(t)
 	if _, err := f.app.store.CreateTopic(t.Context(), 1, f.writer.ID, "News", "Hello", AudiencePublic); err != nil {
 		t.Fatal(err)
@@ -420,6 +428,7 @@ func TestDigestRunsDoNotOverlap(t *testing.T) {
 // Whatever times the scheduler wakes at, each member gets at most one digest
 // per week, never before their slot, and never for a slot before they chose.
 func TestDigestScheduleProperty(t *testing.T) {
+	t.Parallel()
 	f := digestSetup(t)
 	if _, err := f.app.store.CreateTopic(t.Context(), 1, f.writer.ID, "News", "Hello", AudiencePublic); err != nil {
 		t.Fatal(err)
@@ -471,6 +480,7 @@ func digestUnsubscribeLink(t *testing.T, body string) *url.URL {
 }
 
 func TestDigestUnsubscribeTakesOneSignedClick(t *testing.T) {
+	t.Parallel()
 	f := digestSetup(t)
 	if _, err := f.app.store.CreateTopic(t.Context(), 1, f.writer.ID, "News", "Hello", AudiencePublic); err != nil {
 		t.Fatal(err)
@@ -517,6 +527,7 @@ func TestDigestUnsubscribeTakesOneSignedClick(t *testing.T) {
 }
 
 func TestDigestSettings(t *testing.T) {
+	t.Parallel()
 	f := digestSetup(t)
 	reader := sessionClient(t, f.app, f.reader)
 	page := reader.request("GET", "/account", nil, nil).Body.String()
@@ -567,6 +578,7 @@ func TestDigestSettings(t *testing.T) {
 }
 
 func TestDigestIsVisiblyUnavailableWithoutMail(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct {
 		name   string
 		mailer smtp.Sender
@@ -600,6 +612,7 @@ func TestDigestIsVisiblyUnavailableWithoutMail(t *testing.T) {
 }
 
 func TestDigestRoutesExist(t *testing.T) {
+	t.Parallel()
 	f := digestSetup(t)
 	reader := sessionClient(t, f.app, f.reader)
 	guest := sessionClient(t, f.app, nil)
@@ -617,6 +630,7 @@ func TestDigestRoutesExist(t *testing.T) {
 }
 
 func TestDigestSchema(t *testing.T) {
+	t.Parallel()
 	f := digestSetup(t)
 	s := f.app.store
 	for _, c := range []struct {

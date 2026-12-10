@@ -27,6 +27,7 @@ func eventTopic(t *testing.T, f accessFixture, author int64, spec eventSpec) int
 }
 
 func TestEventAuthorizationAndResponses(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	s := f.app.store
 	if err := s.SetTimezone(t.Context(), f.writer.ID, "America/New_York"); err != nil {
@@ -83,6 +84,7 @@ func TestEventAuthorizationAndResponses(t *testing.T) {
 }
 
 func TestEventAdversarialAnswers(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	writer := sessionClient(t, f.app, f.writer)
 	id := eventTopic(t, f, f.writer.ID, eventSpec{StartsAt: time.Now().Add(time.Hour).Unix()})
@@ -128,6 +130,7 @@ func TestEventAdversarialAnswers(t *testing.T) {
 }
 
 func TestEventAnswersCloseAtRespondByOrStart(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	s := f.app.store
 	writer := sessionClient(t, f.app, f.writer)
@@ -159,6 +162,7 @@ func TestEventAnswersCloseAtRespondByOrStart(t *testing.T) {
 }
 
 func TestEventRespectsSuspensionArchivesAndRemovedPosts(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	ctx := t.Context()
 	s := f.app.store
@@ -204,6 +208,7 @@ func TestEventRespectsSuspensionArchivesAndRemovedPosts(t *testing.T) {
 }
 
 func TestEventDraftParsing(t *testing.T) {
+	t.Parallel()
 	now := time.Date(2026, 12, 9, 12, 0, 0, 0, time.UTC)
 	for _, tc := range []struct {
 		name  string
@@ -237,6 +242,7 @@ func TestEventDraftParsing(t *testing.T) {
 }
 
 func TestEventSchemaRefusesInvalidRows(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	id := eventTopic(t, f, f.writer.ID, eventSpec{StartsAt: time.Now().Add(time.Hour).Unix()})
 	for _, statement := range []string{
@@ -256,6 +262,7 @@ func TestEventSchemaRefusesInvalidRows(t *testing.T) {
 }
 
 func TestEventHeadcountProperty(t *testing.T) {
+	t.Parallel()
 	if err := quick.Check(func(raw []uint8) bool {
 		var event topicEvent
 		wantComing, answered := 0, 0
@@ -288,6 +295,7 @@ func TestEventHeadcountProperty(t *testing.T) {
 // Through the store, the headcount equals Yes answers plus their guests,
 // whatever order answers arrive in.
 func TestEventStoredHeadcountProperty(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	s := f.app.store
 	members := []*User{f.writer}
@@ -334,6 +342,7 @@ func TestEventStoredHeadcountProperty(t *testing.T) {
 }
 
 func TestConcurrentEventAnswersKeepOneAnswerEach(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	s := f.app.store
 	members := []*User{f.writer}
@@ -371,6 +380,7 @@ func TestConcurrentEventAnswersKeepOneAnswerEach(t *testing.T) {
 }
 
 func TestEventResponsesFragment(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	id := eventTopic(t, f, f.writer.ID, eventSpec{StartsAt: time.Now().Add(time.Hour).Unix()})
 	if err := f.app.store.respondToEvent(t.Context(), id, f.writer.ID, "yes", 1); err != nil {

@@ -56,6 +56,7 @@ func activity(t *testing.T, a *App) (summary struct {
 // Site health counts requests by route pattern and security events by day,
 // with nothing that names a member, a conversation or an address.
 func TestSiteHealthCountsWithoutIdentifiers(t *testing.T) {
+	t.Parallel()
 	a, owner := newTestApp(t, false)
 	id := signInTest(t, a, owner, true)
 	member := memberClient(t, a, "jules")
@@ -118,6 +119,7 @@ func TestSiteHealthCountsWithoutIdentifiers(t *testing.T) {
 // Running out of attempts is counted once per refused request, and hostile
 // input never becomes a stored route.
 func TestSiteHealthCountsRateLimitsAndIgnoresHostileInput(t *testing.T) {
+	t.Parallel()
 	a, owner := newTestApp(t, false)
 	signInTest(t, a, owner, true)
 	visitor := &testClient{app: a, cookies: map[string]*http.Cookie{}}
@@ -144,6 +146,7 @@ func TestSiteHealthCountsRateLimitsAndIgnoresHostileInput(t *testing.T) {
 // Request counts wait in memory until Flush, which the server calls on
 // shutdown.
 func TestFlushSavesPendingRequestCounts(t *testing.T) {
+	t.Parallel()
 	a, owner := newTestApp(t, false)
 	signInTest(t, a, owner, true)
 	owner.request("GET", "/recent", nil, nil)
@@ -163,6 +166,7 @@ func TestFlushSavesPendingRequestCounts(t *testing.T) {
 // Upgrading drops the per-member and per-item table earlier versions kept,
 // and leaves everything else in place.
 func TestForgetActivityMigrationDropsIdentifyingRows(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "before-forget.db")
 	db, err := sql.Open("sqlite", path)
 	if err != nil {
@@ -213,6 +217,7 @@ func TestForgetActivityMigrationDropsIdentifyingRows(t *testing.T) {
 
 // A brand-new database migrates and passes the shared storage checks.
 func TestFreshDatabaseHasOnlySharedSiteHealthStorage(t *testing.T) {
+	t.Parallel()
 	s, err := OpenStore(filepath.Join(t.TempDir(), "fresh.db"))
 	if err != nil {
 		t.Fatal(err)

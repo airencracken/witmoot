@@ -11,6 +11,7 @@ import (
 )
 
 func TestResetTokenLifecycleAndSingleUse(t *testing.T) {
+	t.Parallel()
 	s := testStore(t)
 	ctx := context.Background()
 	owner := testInvitationOwner(t, s, "owner")
@@ -60,6 +61,7 @@ func TestResetTokenLifecycleAndSingleUse(t *testing.T) {
 }
 
 func TestOnlyNewestResetTokenWorks(t *testing.T) {
+	t.Parallel()
 	s := testStore(t)
 	ctx := context.Background()
 	owner := testInvitationOwner(t, s, "owner")
@@ -83,6 +85,7 @@ func TestOnlyNewestResetTokenWorks(t *testing.T) {
 }
 
 func TestSetPasswordEndsSessionsAndMembersReportPending(t *testing.T) {
+	t.Parallel()
 	s := testStore(t)
 	ctx := context.Background()
 	owner := testInvitationOwner(t, s, "owner")
@@ -118,6 +121,7 @@ func TestSetPasswordEndsSessionsAndMembersReportPending(t *testing.T) {
 }
 
 func TestSetPasswordRollsBackWhenRevocationFails(t *testing.T) {
+	t.Parallel()
 	for _, table := range []string{"sessions", "auth_tokens"} {
 		t.Run(table, func(t *testing.T) {
 			s := testStore(t)
@@ -153,6 +157,7 @@ func TestSetPasswordRollsBackWhenRevocationFails(t *testing.T) {
 }
 
 func TestResetPasswordSingleUseAndAccountIsolation(t *testing.T) {
+	t.Parallel()
 	s := testStore(t)
 	ctx := context.Background()
 	owner := testInvitationOwner(t, s, "owner")
@@ -210,6 +215,7 @@ func TestResetPasswordSingleUseAndAccountIsolation(t *testing.T) {
 }
 
 func TestSetEmailIsOptionalAndValidatedByCallers(t *testing.T) {
+	t.Parallel()
 	s := testStore(t)
 	ctx := context.Background()
 	owner := testInvitationOwner(t, s, "owner")

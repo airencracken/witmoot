@@ -28,6 +28,7 @@ func lowercaseProducts(text string) []string {
 }
 
 func TestLowercaseProductMatcher(t *testing.T) {
+	t.Parallel()
 	for text, want := range map[string]int{
 		"Your imvault library":             1,
 		"Open witmoot.":                    1,
@@ -52,6 +53,7 @@ func TestLowercaseProductMatcher(t *testing.T) {
 // Visible template text and the attributes people read must write product
 // names capitalised.
 func TestTemplatesCapitaliseProductNames(t *testing.T) {
+	t.Parallel()
 	files, err := filepath.Glob("templates/*.html")
 	if err != nil {
 		t.Fatal(err)
@@ -83,6 +85,7 @@ func TestTemplatesCapitaliseProductNames(t *testing.T) {
 // Strings written as interface copy start with a capital and contain a space.
 // Those must capitalise product names too.
 func TestUserFacingStringsCapitaliseProductNames(t *testing.T) {
+	t.Parallel()
 	for _, dir := range []string{".", "../imvault"} {
 		files, err := filepath.Glob(filepath.Join(dir, "*.go"))
 		if err != nil {

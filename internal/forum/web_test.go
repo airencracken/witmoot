@@ -104,6 +104,7 @@ func requireStatus(t *testing.T, w *httptest.ResponseRecorder, code int) {
 }
 
 func TestPrivateRoutesAndPublicLanding(t *testing.T) {
+	t.Parallel()
 	app, client := newTestApp(t, false)
 	user := testMember(t, app.store, "alex")
 	if _, err := app.store.CreateTopic(context.Background(), 1, user, "Secret family plans", "Secret address", AudienceMembers); err != nil {
@@ -133,6 +134,7 @@ func TestPrivateRoutesAndPublicLanding(t *testing.T) {
 }
 
 func TestInvitationsEndToEnd(t *testing.T) {
+	t.Parallel()
 	app, owner := newTestApp(t, false)
 	signInTest(t, app, owner, true)
 	w := owner.post("/invites", nil)
@@ -169,6 +171,7 @@ func TestInvitationsEndToEnd(t *testing.T) {
 }
 
 func TestPostingSearchEscapingAndHTMX(t *testing.T) {
+	t.Parallel()
 	app, client := newTestApp(t, false)
 	signInTest(t, app, client, false)
 	for _, path := range []string{"/", "/boards/1", "/boards/1/new", "/recent", "/search", "/search?q=recipe"} {
@@ -212,6 +215,7 @@ func TestPostingSearchEscapingAndHTMX(t *testing.T) {
 }
 
 func TestCSRFAndCrossOriginProtection(t *testing.T) {
+	t.Parallel()
 	app, client := newTestApp(t, false)
 	signInTest(t, app, client, true)
 	for _, path := range []string{"/login", "/join", "/logout", "/invites", "/boards/1/new", "/topics/1/replies"} {
@@ -230,6 +234,7 @@ func TestCSRFAndCrossOriginProtection(t *testing.T) {
 }
 
 func TestCookieSecurityAndLogout(t *testing.T) {
+	t.Parallel()
 	app, client := newTestApp(t, true)
 	signInTest(t, app, client, false)
 	session := client.cookies["__Host-witmoot_session"]
@@ -254,6 +259,7 @@ func TestCookieSecurityAndLogout(t *testing.T) {
 }
 
 func TestDefaultFavicon(t *testing.T) {
+	t.Parallel()
 	app, client := newTestApp(t, false)
 	signInTest(t, app, client, false)
 	w := client.request("GET", "/", nil, nil)
@@ -274,6 +280,7 @@ func TestDefaultFavicon(t *testing.T) {
 }
 
 func TestBadRoutesMethodsAndInput(t *testing.T) {
+	t.Parallel()
 	app, client := newTestApp(t, false)
 	signInTest(t, app, client, false)
 	for _, path := range []string{"/missing", "/boards/no", "/boards/999", "/topics/-1", "/topics/999", "/boards/999/new"} {
@@ -294,6 +301,7 @@ func TestBadRoutesMethodsAndInput(t *testing.T) {
 // Routes touched by the audit fixes keep their methods, their owner gates, and
 // their content types.
 func TestChangedRoutesExistWithTheirContracts(t *testing.T) {
+	t.Parallel()
 	app, owner := newTestApp(t, false)
 	signInTest(t, app, owner, true)
 	member := memberClient(t, app, "jules")
@@ -348,6 +356,7 @@ func TestChangedRoutesExistWithTheirContracts(t *testing.T) {
 }
 
 func TestPasswordValidation(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name, password string
 		valid          bool
@@ -361,6 +370,7 @@ func TestPasswordValidation(t *testing.T) {
 }
 
 func TestLoginFailureAndRateLimiting(t *testing.T) {
+	t.Parallel()
 	app, client := newTestApp(t, false)
 	client.request("GET", "/login", nil, nil)
 	w := client.post("/login", url.Values{"username": {"nobody"}, "password": {"incorrect"}})
@@ -378,6 +388,7 @@ func TestLoginFailureAndRateLimiting(t *testing.T) {
 }
 
 func TestReplyRedirectAtPageBoundary(t *testing.T) {
+	t.Parallel()
 	app, client := newTestApp(t, false)
 	user := signInTest(t, app, client, false)
 	id, err := app.store.CreateTopic(context.Background(), 1, user, "A long conversation", "First", AudienceMembers)
@@ -402,6 +413,7 @@ func TestReplyRedirectAtPageBoundary(t *testing.T) {
 }
 
 func TestUnicodeMessageAtCharacterLimit(t *testing.T) {
+	t.Parallel()
 	app, client := newTestApp(t, false)
 	signInTest(t, app, client, false)
 	// URL encoding expands each three-byte character to nine bytes. The request
@@ -411,6 +423,7 @@ func TestUnicodeMessageAtCharacterLimit(t *testing.T) {
 }
 
 func TestMissingRecordsAreNamedByTheirRoute(t *testing.T) {
+	t.Parallel()
 	app, owner := newTestApp(t, false)
 	signInTest(t, app, owner, true)
 	for _, tc := range []struct {

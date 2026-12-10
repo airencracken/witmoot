@@ -30,6 +30,7 @@ func requirePostCounts(t *testing.T, s *Store) {
 }
 
 func TestTopicPostCountsFollowEveryChange(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	s, ctx := f.app.store, t.Context()
 	requirePostCounts(t, s)
@@ -85,6 +86,7 @@ func TestTopicPostCountsFollowEveryChange(t *testing.T) {
 
 // Property: any mix of replies, moves and deletions keeps the counts true.
 func TestTopicPostCountsPropertyUnderRandomChanges(t *testing.T) {
+	t.Parallel()
 	s := testStore(t)
 	ctx := t.Context()
 	author := testMember(t, s, "writer")
@@ -116,6 +118,7 @@ func TestTopicPostCountsPropertyUnderRandomChanges(t *testing.T) {
 }
 
 func TestPostCountMigrationFillsExistingConversations(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "old.db")
 	db, err := sql.Open("sqlite", "file:"+path)
 	if err != nil {
@@ -153,6 +156,7 @@ func TestPostCountMigrationFillsExistingConversations(t *testing.T) {
 // separately, including each board's latest conversation when two share an
 // activity time.
 func TestBoardSummaryMatchesPerBoardCounts(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	s, ctx := f.app.store, t.Context()
 	random := rand.New(rand.NewPCG(3, 5))
@@ -217,6 +221,7 @@ func TestBoardSummaryMatchesPerBoardCounts(t *testing.T) {
 // The home page shows the same totals Stats reports, now that it adds them
 // up from the board list.
 func TestHomeTotalsMatchStats(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	s, ctx := f.app.store, t.Context()
 	if _, _, err := s.Reply(ctx, f.topicID, f.writer.ID, "Hello"); err != nil {
@@ -259,6 +264,7 @@ func TestHomeTotalsMatchStats(t *testing.T) {
 // Property: every page of a conversation, read through the index walk,
 // matches the same slice of the whole conversation.
 func TestConversationPagesMatchTheWholeConversation(t *testing.T) {
+	t.Parallel()
 	s := testStore(t)
 	ctx := t.Context()
 	author := testMember(t, s, "writer")
@@ -303,6 +309,7 @@ func TestConversationPagesMatchTheWholeConversation(t *testing.T) {
 // conversation, removed posts included, in a conversation long enough that
 // numbering every candidate would show.
 func TestReadingProgressResumesAtNearestVisiblePostInLongConversation(t *testing.T) {
+	t.Parallel()
 	s := testStore(t)
 	ctx := t.Context()
 	owner := testMember(t, s, "owner")
@@ -341,6 +348,7 @@ func TestReadingProgressResumesAtNearestVisiblePostInLongConversation(t *testing
 }
 
 func TestScaleHelpersReadPlans(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct {
 		plan []string
 		want []string
@@ -368,6 +376,7 @@ func TestScaleHelpersReadPlans(t *testing.T) {
 // a removed post shows none, and a post listed twice gets its images once
 // in each place.
 func TestPageImagesLoadTogetherOnTheirPosts(t *testing.T) {
+	t.Parallel()
 	s := testStore(t)
 	ctx := t.Context()
 	author := testMember(t, s, "writer")
@@ -421,6 +430,7 @@ func TestPageImagesLoadTogetherOnTheirPosts(t *testing.T) {
 // Recent stops at recentPageLimit pages: the last page says so and offers
 // no next page, and a deeper page is refused before it reaches the database.
 func TestRecentStopsAtItsPageLimit(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	s := f.app.store
 	if _, err := s.db.Exec(`WITH RECURSIVE seq(x) AS (SELECT 1 UNION ALL SELECT x+1 FROM seq WHERE x<?)

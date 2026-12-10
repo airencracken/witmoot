@@ -108,6 +108,7 @@ func imageTestApp(t *testing.T) (*App, *testClient, int64, *vaultFixture) {
 }
 
 func TestPrivateBoardImageAccessAndRevocation(t *testing.T) {
+	t.Parallel()
 	a, _, ownerID, upstream := imageTestApp(t)
 	ctx := context.Background()
 	reader := &User{ID: testMember(t, a.store, "reader"), Role: "member"}
@@ -148,6 +149,7 @@ func TestPrivateBoardImageAccessAndRevocation(t *testing.T) {
 }
 
 func TestBoardRevocationDuringUploadRollsBackReplyAndCleansImage(t *testing.T) {
+	t.Parallel()
 	a, _, ownerID, upstream := imageTestApp(t)
 	ctx := context.Background()
 	writer := &User{ID: testMember(t, a.store, "writer"), Role: "member"}
@@ -182,6 +184,7 @@ func TestBoardRevocationDuringUploadRollsBackReplyAndCleansImage(t *testing.T) {
 }
 
 func TestGroupRevocationDuringUploadRollsBackAndProtectsImages(t *testing.T) {
+	t.Parallel()
 	for _, compose := range []string{"topic", "reply"} {
 		t.Run(compose, func(t *testing.T) {
 			a, _, ownerID, upstream := imageTestApp(t)
@@ -236,6 +239,7 @@ func TestGroupRevocationDuringUploadRollsBackAndProtectsImages(t *testing.T) {
 }
 
 func TestBoardLifecycleDuringUploadCleansOnlyUnattachedImages(t *testing.T) {
+	t.Parallel()
 	for _, action := range []string{"archive", "delete"} {
 		for _, compose := range []string{"topic", "reply"} {
 			t.Run(action+"/"+compose, func(t *testing.T) {
@@ -341,6 +345,7 @@ func attachmentIDs(t *testing.T, a *App) []int64 {
 }
 
 func TestImageConnectionsAreEncryptedBoundAndRevocable(t *testing.T) {
+	t.Parallel()
 	a, c, id, _ := imageTestApp(t)
 	ctx := context.Background()
 	connection, err := a.store.Connection(ctx, id)
@@ -384,6 +389,7 @@ func TestImageConnectionsAreEncryptedBoundAndRevocable(t *testing.T) {
 }
 
 func TestImagesNeedAnEncryptionKey(t *testing.T) {
+	t.Parallel()
 	for _, key := range [][]byte{nil, bytes.Repeat([]byte{1}, 31), bytes.Repeat([]byte{1}, 33)} {
 		if _, err := New(testStore(t), Config{ImvaultURL: "https://vault.example", ImageKey: key}); err == nil {
 			t.Fatalf("enabled with a %d-byte encryption key", len(key))
@@ -396,6 +402,7 @@ func TestImagesNeedAnEncryptionKey(t *testing.T) {
 // comfylib, with forum.LoadImageKey and encryptImageToken. A key file
 // loaded through comfylib must still open tokens stored before the switch.
 func TestImageKeyFixtureStillOpensStoredTokens(t *testing.T) {
+	t.Parallel()
 	fixture, err := os.ReadFile("testdata/imvault.key")
 	if err != nil {
 		t.Fatal(err)
@@ -443,6 +450,7 @@ func TestImageKeyFixtureStillOpensStoredTokens(t *testing.T) {
 }
 
 func TestAllImagePathsAndAudienceGateway(t *testing.T) {
+	t.Parallel()
 	a, c, _, f := imageTestApp(t)
 	form := imageForm()
 	form.Set("image_ids", "own")
@@ -499,6 +507,7 @@ func TestAllImagePathsAndAudienceGateway(t *testing.T) {
 }
 
 func TestImageValidationAndCSRFBeforeUpload(t *testing.T) {
+	t.Parallel()
 	a, c, _, f := imageTestApp(t)
 	for _, tc := range []struct {
 		name   string
@@ -536,6 +545,7 @@ func TestImageValidationAndCSRFBeforeUpload(t *testing.T) {
 }
 
 func TestImageRollbackDeletesOnlyNewUploads(t *testing.T) {
+	t.Parallel()
 	a, c, _, f := imageTestApp(t)
 	if _, err := a.store.db.Exec(`CREATE TRIGGER reject_attachment BEFORE INSERT ON attachments BEGIN SELECT RAISE(ABORT,'test failure'); END`); err != nil {
 		t.Fatal(err)
@@ -566,6 +576,7 @@ func TestImageRollbackDeletesOnlyNewUploads(t *testing.T) {
 }
 
 func TestLibraryFragmentsPreserveSelection(t *testing.T) {
+	t.Parallel()
 	a, c, _, _ := imageTestApp(t)
 	w := c.request("GET", "/imvault/library", nil, map[string]string{"HX-Request": "true", "HX-Boosted": "true", "HX-Target": "body"})
 	requireStatus(t, w, 200)
@@ -584,6 +595,7 @@ func TestLibraryFragmentsPreserveSelection(t *testing.T) {
 }
 
 func TestConversationRenderingDoesNotContactImvault(t *testing.T) {
+	t.Parallel()
 	_, c, _, f := imageTestApp(t)
 	w := c.post("/boards/1/new", imageForm())
 	requireStatus(t, w, 303)
@@ -608,6 +620,7 @@ func TestConversationRenderingDoesNotContactImvault(t *testing.T) {
 }
 
 func TestLibraryLoadPreservesDraftWithoutPosting(t *testing.T) {
+	t.Parallel()
 	a, c, _, f := imageTestApp(t)
 	form := imageForm()
 	form.Set("load_images", "1")
@@ -645,6 +658,7 @@ func TestLibraryLoadPreservesDraftWithoutPosting(t *testing.T) {
 }
 
 func TestOwnerOnlyImagesAndReplyAtomicity(t *testing.T) {
+	t.Parallel()
 	a, c, _, _ := imageTestApp(t)
 	member := memberClient(t, a, "jules")
 	selectMode(t, c, ModePersonal)

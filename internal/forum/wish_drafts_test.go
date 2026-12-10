@@ -14,6 +14,7 @@ import (
 // The SSH editor shares drafts with the browser: it opens with the saved
 // draft, keeps what was typed when closed, and posting removes it.
 func TestWishComposerSharesDrafts(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	s, ctx := f.app.store, t.Context()
 	if err := s.saveDraft(ctx, *f.writer, draftTarget{topic: f.topicID}, "", "Started in the browser"); err != nil {

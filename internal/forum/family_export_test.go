@@ -14,6 +14,7 @@ import (
 )
 
 func TestCommunityExportIncludesPrivateAndEmptyBoardsButNoCredentials(t *testing.T) {
+	t.Parallel()
 	app, owner := newTestApp(t, false)
 	ownerID := signInTest(t, app, owner, true)
 	member := memberClient(t, app, "relative")
@@ -80,6 +81,7 @@ func TestCommunityExportIncludesPrivateAndEmptyBoardsButNoCredentials(t *testing
 }
 
 func TestMemberExportIncludesOfflinePreviewsAndLinksWithHonestFallback(t *testing.T) {
+	t.Parallel()
 	app, client, userID, upstream := imageTestApp(t)
 	_, err := app.store.CreateTopic(context.Background(), 1, userID, "Family pictures", "Our photographs", AudienceMembers, Attachment{Server: app.vault.Base, RemoteID: "own", CredentialUserID: sql.NullInt64{Int64: userID, Valid: true}, Name: "../<script>.png", Rendition: "preview"})
 	if err != nil {
@@ -105,6 +107,7 @@ func TestMemberExportIncludesOfflinePreviewsAndLinksWithHonestFallback(t *testin
 }
 
 func TestCommunityExportPreservesPrivateBoardAndGroupBoundaries(t *testing.T) {
+	t.Parallel()
 	app, owner := newTestApp(t, false)
 	ownerID := signInTest(t, app, owner, true)
 	memberClient(t, app, "relative")

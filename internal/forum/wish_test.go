@@ -22,6 +22,7 @@ import (
 )
 
 func TestWishSSHAuthenticatesAndNavigates(t *testing.T) {
+	t.Parallel()
 	fixture := privateBoardFixture(t)
 	app := fixture.app
 	vault, err := imvault.New("https://images.example")
@@ -219,6 +220,7 @@ func awaitWishOutput(t *testing.T, output io.Reader, want string) {
 }
 
 func TestWishControlSequencesAndKeyFileValidation(t *testing.T) {
+	t.Parallel()
 	if actual := wishText("Read\x1b]52;c;secret\a\u202e this\nnow", true); actual != "Read this\nnow" {
 		t.Fatalf("terminal text = %q", actual)
 	}
@@ -243,6 +245,7 @@ func TestWishControlSequencesAndKeyFileValidation(t *testing.T) {
 }
 
 func TestWishForumReusesBoardAndModePermissions(t *testing.T) {
+	t.Parallel()
 	fixture := privateBoardFixture(t)
 	app := fixture.app
 	active := func(name string) func() (User, error) {

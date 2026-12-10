@@ -14,6 +14,7 @@ import (
 )
 
 func TestVersionDisplayDefaultsPermissionsPersistenceAndEscaping(t *testing.T) {
+	t.Parallel()
 	const stamp = "0.13.0<script>alert(1)</script>"
 	app, owner := newTestApp(t, false)
 	app.config.Version = stamp
@@ -70,6 +71,7 @@ func TestVersionDisplayDefaultsPermissionsPersistenceAndEscaping(t *testing.T) {
 	}
 }
 func TestVersionDisplayMigrationAndAtomicity(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "witmoot.db")
 	old, err := sql.Open("sqlite", path)
 	if err != nil {

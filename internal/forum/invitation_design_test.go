@@ -9,6 +9,7 @@ import (
 )
 
 func TestInvitationPageSchemaAndEscaping(t *testing.T) {
+	t.Parallel()
 	a, owner := newTestApp(t, false)
 	signInTest(t, a, owner, true)
 	w := owner.request("GET", "/invites", nil, nil)
@@ -42,6 +43,7 @@ func TestInvitationPageSchemaAndEscaping(t *testing.T) {
 }
 
 func TestAccountPagesUseCompactForms(t *testing.T) {
+	t.Parallel()
 	_, guest := newTestApp(t, false)
 	for _, path := range []string{"/login", "/join"} {
 		w := guest.request("GET", path, nil, nil)

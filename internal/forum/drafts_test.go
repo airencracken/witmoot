@@ -31,6 +31,7 @@ func autosave(c *testClient, path string, form url.Values) *http.Response {
 }
 
 func TestReplyDraftsAutosaveAndComeBack(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	writer := sessionClient(t, f.app, f.writer)
 	topic := fmt.Sprintf("/topics/%d", f.topicID)
@@ -84,6 +85,7 @@ func TestReplyDraftsAutosaveAndComeBack(t *testing.T) {
 }
 
 func TestDraftsWorkWithoutJavaScript(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	writer := sessionClient(t, f.app, f.writer)
 	writer.request("GET", "/", nil, nil)
@@ -126,6 +128,7 @@ func TestDraftsWorkWithoutJavaScript(t *testing.T) {
 }
 
 func TestDraftsArePrivateAndLimited(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	s, ctx := f.app.store, t.Context()
 	outsider := sessionClient(t, f.app, f.outsider)
@@ -184,6 +187,7 @@ func TestDraftsArePrivateAndLimited(t *testing.T) {
 }
 
 func TestDraftsExpireAndFollowAccess(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	s, ctx := f.app.store, t.Context()
 	save := func(user *User, target draftTarget, body string) {
@@ -273,6 +277,7 @@ func TestDraftsExpireAndFollowAccess(t *testing.T) {
 }
 
 func TestDraftsAreInTheAccountExport(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	s, ctx := f.app.store, t.Context()
 	if err := s.saveDraft(ctx, *f.writer, draftTarget{topic: f.topicID}, "", "Unsent reply"); err != nil {
@@ -306,6 +311,7 @@ func TestDraftsAreInTheAccountExport(t *testing.T) {
 }
 
 func TestDraftRoutesExist(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	writer := sessionClient(t, f.app, f.writer)
 	guest := sessionClient(t, f.app, nil)
@@ -335,6 +341,7 @@ func TestDraftRoutesExist(t *testing.T) {
 }
 
 func TestDraftsNeedTheFormToken(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	writer := sessionClient(t, f.app, f.writer)
 	writer.request("GET", "/", nil, nil)
@@ -356,6 +363,7 @@ func TestDraftsNeedTheFormToken(t *testing.T) {
 
 // A post and the removal of its draft happen together.
 func TestDraftRemovalIsPartOfThePost(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	s, ctx := f.app.store, t.Context()
 	if err := s.saveDraft(ctx, *f.writer, draftTarget{topic: f.topicID}, "", "Keep me"); err != nil {
@@ -387,6 +395,7 @@ func TestDraftRemovalIsPartOfThePost(t *testing.T) {
 }
 
 func TestDraftSchema(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	s := f.app.store
 	now := time.Now().Unix()
@@ -427,6 +436,7 @@ func TestDraftSchema(t *testing.T) {
 // Whatever order saves, discards and posts come in, a member has at most one
 // draft per place, and it holds the last text saved.
 func TestDraftsProperty(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	s, ctx := f.app.store, t.Context()
 	rng := rand.New(rand.NewPCG(7, 11))

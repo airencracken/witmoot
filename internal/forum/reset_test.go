@@ -38,6 +38,7 @@ func (m *recordingMailer) Send(_ context.Context, msg smtp.Message) error {
 }
 
 func TestOwnerIssuesResetLinkAndMemberRedeems(t *testing.T) {
+	t.Parallel()
 	app, client := newTestApp(t, false)
 	signInTest(t, app, client, true)
 	memberID := testMember(t, app.store, "jules")
@@ -88,6 +89,7 @@ func TestOwnerIssuesResetLinkAndMemberRedeems(t *testing.T) {
 }
 
 func TestResetPasswordRejectsWeakInputBeforeSpendingTheLink(t *testing.T) {
+	t.Parallel()
 	app, client := newTestApp(t, false)
 	signInTest(t, app, client, true)
 	memberID := testMember(t, app.store, "jules")
@@ -113,6 +115,7 @@ func TestResetPasswordRejectsWeakInputBeforeSpendingTheLink(t *testing.T) {
 }
 
 func TestMemberToolsRequireAnOwner(t *testing.T) {
+	t.Parallel()
 	app, member := newTestApp(t, false)
 	signInTest(t, app, member, false)
 	requireStatus(t, member.request("GET", "/members", nil, nil), 403)
@@ -125,6 +128,7 @@ func TestMemberToolsRequireAnOwner(t *testing.T) {
 }
 
 func TestOwnerCanRevokeAResetLink(t *testing.T) {
+	t.Parallel()
 	app, client := newTestApp(t, false)
 	signInTest(t, app, client, true)
 	memberID := testMember(t, app.store, "jules")
@@ -146,6 +150,7 @@ func TestOwnerCanRevokeAResetLink(t *testing.T) {
 }
 
 func TestSelfServicePasswordChange(t *testing.T) {
+	t.Parallel()
 	app, client := newTestApp(t, false)
 	signInTest(t, app, client, false)
 	requireStatus(t, client.request("GET", "/account", nil, nil), 200)
@@ -174,6 +179,7 @@ func TestSelfServicePasswordChange(t *testing.T) {
 }
 
 func TestAccountEmailAndResetEmailDelivery(t *testing.T) {
+	t.Parallel()
 	app, client := newTestApp(t, false)
 	signInTest(t, app, client, true)
 	memberID := testMember(t, app.store, "jules")
@@ -215,12 +221,14 @@ func TestAccountEmailAndResetEmailDelivery(t *testing.T) {
 }
 
 func TestResetLinkForUnknownAccountIsNotFound(t *testing.T) {
+	t.Parallel()
 	app, client := newTestApp(t, false)
 	signInTest(t, app, client, true)
 	requireStatus(t, client.post("/members/9999/reset", nil), 404)
 }
 
 func TestMalformedResetLinkIsRejected(t *testing.T) {
+	t.Parallel()
 	_, client := newTestApp(t, false)
 	for _, path := range []string{"/reset/short", "/reset/" + strings.Repeat("z", 64)} {
 		w := client.request("GET", path, nil, nil)
@@ -232,6 +240,7 @@ func TestMalformedResetLinkIsRejected(t *testing.T) {
 }
 
 func TestValidEmail(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		email string
 		ok    bool
@@ -264,6 +273,7 @@ func TestValidEmail(t *testing.T) {
 }
 
 func TestPasswordChangeRevokesOutstandingResetLink(t *testing.T) {
+	t.Parallel()
 	app, client := newTestApp(t, false)
 	userID := signInTest(t, app, client, false)
 	ctx := context.Background()
@@ -282,6 +292,7 @@ func TestPasswordChangeRevokesOutstandingResetLink(t *testing.T) {
 }
 
 func TestFailedResetPreservesLinkPasswordAndSessions(t *testing.T) {
+	t.Parallel()
 	for _, failure := range []string{
 		"BEFORE UPDATE OF password_hash ON users",
 		"BEFORE DELETE ON sessions",
@@ -316,6 +327,7 @@ func TestFailedResetPreservesLinkPasswordAndSessions(t *testing.T) {
 }
 
 func TestResetTokensNeverReachTheLogs(t *testing.T) {
+	t.Parallel()
 	var logs bytes.Buffer
 	previous := slog.Default()
 	slog.SetDefault(slog.New(slog.NewTextHandler(&logs, &slog.HandlerOptions{Level: slog.LevelDebug})))

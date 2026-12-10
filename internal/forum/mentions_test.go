@@ -14,6 +14,7 @@ import (
 )
 
 func TestParseMentionsIsConservative(t *testing.T) {
+	t.Parallel()
 	long := strings.Repeat("a", 25)
 	for _, c := range []struct {
 		body string
@@ -62,6 +63,7 @@ func TestParseMentionsIsConservative(t *testing.T) {
 // Property: whatever the text, the names are valid, lowercase, distinct and
 // capped, and parsing never panics or takes long on hostile input.
 func TestParseMentionsProperty(t *testing.T) {
+	t.Parallel()
 	random := rand.New(rand.NewPCG(5, 8))
 	alphabet := []rune("ab_-@`.:/ \n(\"'xyzAB09é\u202e\x00@@``")
 	for range 3000 {
@@ -111,6 +113,7 @@ func mentionCount(t *testing.T, f accessFixture, user *User) int {
 }
 
 func TestMentionsNotifyOnlyMembersWhoCanRead(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	s := f.app.store
 	sam := &User{ID: testMember(t, s, "sam"), Role: "member"}
@@ -173,6 +176,7 @@ func TestMentionsNotifyOnlyMembersWhoCanRead(t *testing.T) {
 }
 
 func TestEditedMentionsNotifyOnlyNewNames(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	s, ctx := f.app.store, t.Context()
 	extra := &User{ID: testMember(t, s, "ivy"), Role: "member"}
@@ -234,6 +238,7 @@ func TestEditedMentionsNotifyOnlyNewNames(t *testing.T) {
 }
 
 func TestMembersCanTurnMentionsOff(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	s, ctx := f.app.store, t.Context()
 	reader := sessionClient(t, f.app, f.reader)
@@ -275,6 +280,7 @@ func TestMembersCanTurnMentionsOff(t *testing.T) {
 }
 
 func TestMarkAllMentionsRead(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	s, ctx := f.app.store, t.Context()
 	for range 3 {
@@ -300,6 +306,7 @@ func TestMarkAllMentionsRead(t *testing.T) {
 }
 
 func TestMentionRoutesExist(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	reader := sessionClient(t, f.app, f.reader)
 	guest := sessionClient(t, f.app, nil)
@@ -324,6 +331,7 @@ func TestMentionRoutesExist(t *testing.T) {
 // A post and its mentions are written together: a failure recording a
 // mention leaves no post behind.
 func TestMentionsAreWrittenWithTheirPost(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	s, ctx := f.app.store, t.Context()
 	if _, err := s.db.Exec(`CREATE TEMP TRIGGER fail_mentions BEFORE INSERT ON mentions BEGIN SELECT RAISE(ABORT, 'test failure'); END`); err != nil {
@@ -349,6 +357,7 @@ func TestMentionsAreWrittenWithTheirPost(t *testing.T) {
 }
 
 func TestMentionSchema(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	s, ctx := f.app.store, t.Context()
 	id, _, err := s.Reply(ctx, f.topicID, f.writer.ID, "Hi @reader")
@@ -376,6 +385,7 @@ func TestMentionSchema(t *testing.T) {
 
 // In Personal mode only owners can read, so members are never notified.
 func TestMentionsFollowTheForumMode(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	s, ctx := f.app.store, t.Context()
 	topic, err := s.CreateTopic(ctx, 1, f.owner.ID, "Open chat", "Hello", AudiencePublic)
@@ -397,6 +407,7 @@ func TestMentionsFollowTheForumMode(t *testing.T) {
 // Mentions in conversations the member can no longer read are dropped
 // before the page is cut, so they cannot push readable ones off it.
 func TestHiddenMentionsDoNotCrowdTheInbox(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	s, ctx := f.app.store, t.Context()
 	open, err := s.CreateTopic(ctx, 1, f.writer.ID, "Open board chat", "Morning @reader", AudiencePublic)

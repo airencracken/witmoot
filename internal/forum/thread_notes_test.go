@@ -10,6 +10,7 @@ import (
 )
 
 func TestThreadNoteFollowsConversationPermissionsAndRevision(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	topic := fmt.Sprintf("/topics/%d", f.topicID)
 	path := topic + "/note"

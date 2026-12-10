@@ -16,6 +16,7 @@ import (
 )
 
 func TestTimezoneValidationAndCalendarBoundaries(t *testing.T) {
+	t.Parallel()
 	for _, name := range []string{"", "Local", "PST", "../UTC", "/etc/passwd", "America/../UTC", "America/Nowhere", "America/New_York\x00", strings.Repeat("x", 65)} {
 		if _, err := parseTimezone(name); !errors.Is(err, errTimezone) {
 			t.Errorf("accepted %q: %v", name, err)
@@ -60,6 +61,7 @@ func TestTimezoneValidationAndCalendarBoundaries(t *testing.T) {
 }
 
 func TestTimezoneAccountRoutePersistsAndIsIsolated(t *testing.T) {
+	t.Parallel()
 	app, client := newTestApp(t, false)
 	id := signInTest(t, app, client, true)
 	other := testMember(t, app.store, "sam")
@@ -103,6 +105,7 @@ func TestTimezoneAccountRoutePersistsAndIsIsolated(t *testing.T) {
 }
 
 func TestTimezoneWritesAreAtomicAndRejectInactiveAccounts(t *testing.T) {
+	t.Parallel()
 	s := testStore(t)
 	ctx := context.Background()
 	id := testMember(t, s, "alex")
@@ -138,6 +141,7 @@ func TestTimezoneWritesAreAtomicAndRejectInactiveAccounts(t *testing.T) {
 }
 
 func TestTimezoneRendersDatesWithoutJavaScript(t *testing.T) {
+	t.Parallel()
 	app, client := newTestApp(t, false)
 	id := signInTest(t, app, client, true)
 	ctx := context.Background()
@@ -165,6 +169,7 @@ func TestTimezoneRendersDatesWithoutJavaScript(t *testing.T) {
 }
 
 func TestTimezoneMigrationBackfillsExistingAccounts(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "witmoot.db")
 	old, err := sql.Open("sqlite", path)
 	if err != nil {
@@ -209,6 +214,7 @@ func TestTimezoneMigrationBackfillsExistingAccounts(t *testing.T) {
 }
 
 func TestTimezoneExportRetainsPreferenceAndUTCData(t *testing.T) {
+	t.Parallel()
 	app, client := newTestApp(t, false)
 	id := signInTest(t, app, client, true)
 	if _, err := app.store.CreateTopic(t.Context(), 1, id, "New year", "Happy new year", AudienceMembers); err != nil {

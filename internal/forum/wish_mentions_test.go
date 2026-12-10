@@ -36,6 +36,7 @@ func wishSettle(t *testing.T, m wishModel, cmd tea.Cmd) wishModel {
 }
 
 func TestWishMentionsListOpensAndReadsThePost(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	s, ctx := f.app.store, t.Context()
 	id, _, err := s.Reply(ctx, f.topicID, f.writer.ID, "Your turn @reader")

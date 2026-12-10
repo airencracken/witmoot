@@ -8,6 +8,7 @@ import (
 )
 
 func TestInvitationStatusAdapter(t *testing.T) {
+	t.Parallel()
 	future := time.Now().Add(time.Hour).Unix()
 	for _, tc := range []struct {
 		invite Invitation

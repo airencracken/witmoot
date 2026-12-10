@@ -15,6 +15,7 @@ import (
 )
 
 func TestTopicJumpUsesNewestReadablePostAndPreservesBackLink(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	store := f.app.store
 	var last, previous int64
@@ -57,6 +58,7 @@ func TestTopicJumpUsesNewestReadablePostAndPreservesBackLink(t *testing.T) {
 }
 
 func TestReadingProgressIsPrivateAndMonotonic(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	store := f.app.store
 	ctx := t.Context()
@@ -117,6 +119,7 @@ func TestReadingProgressIsPrivateAndMonotonic(t *testing.T) {
 }
 
 func TestReadingProgressConcurrentUpdatesAndAccountDeletion(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	store := f.app.store
 	ctx := t.Context()
@@ -158,6 +161,7 @@ func TestReadingProgressConcurrentUpdatesAndAccountDeletion(t *testing.T) {
 }
 
 func TestReadingProgressMigrationKeepsExistingBookmarks(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "witmoot.db")
 	old, err := sql.Open("sqlite", path)
 	if err != nil {

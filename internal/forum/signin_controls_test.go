@@ -12,6 +12,7 @@ import (
 )
 
 func TestSignInControlsDescribeTheirAction(t *testing.T) {
+	t.Parallel()
 	_, client := newTestApp(t, false)
 	landing := client.request(http.MethodGet, "/", nil, nil)
 	requireStatus(t, landing, http.StatusOK)
@@ -30,6 +31,7 @@ func TestSignInControlsDescribeTheirAction(t *testing.T) {
 // Repeated controls on the member and invitation pages name the person or
 // invitation they act on, so a screen reader list of controls is usable.
 func TestRepeatedControlsNameWhoTheyAffect(t *testing.T) {
+	t.Parallel()
 	app, owner := newTestApp(t, false)
 	signInTest(t, app, owner, true)
 	ctx := context.Background()

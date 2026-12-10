@@ -21,6 +21,7 @@ func wishFor(t *testing.T, app *App, name string, boardID, topicID int64) wishMo
 }
 
 func TestWishDraftChecksTextAndPreservesEdits(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	m := wishFor(t, f.app, "writer", f.boardID, 0)
 	m.audience, m.audienceLabel = AudienceMembers, "Selected board members"
@@ -57,6 +58,7 @@ func TestWishDraftChecksTextAndPreservesEdits(t *testing.T) {
 }
 
 func TestWishRejectsWriteAfterAccessChanges(t *testing.T) {
+	t.Parallel()
 	for _, test := range []struct {
 		name, notice string
 		change       func(*testing.T, accessFixture, bool)
@@ -147,6 +149,7 @@ func TestWishRejectsWriteAfterAccessChanges(t *testing.T) {
 }
 
 func TestWishChangedAudienceMustBeReviewedBeforePublishing(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	app := f.app
 	if err := app.store.SetMode(t.Context(), ModePrivate); err != nil {
@@ -192,6 +195,7 @@ func TestWishChangedAudienceMustBeReviewedBeforePublishing(t *testing.T) {
 }
 
 func TestWishReadOnlyAccountCannotOpenComposer(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	for _, topicID := range []int64{0, f.topicID} {
 		m := wishFor(t, f.app, "reader", f.boardID, topicID)

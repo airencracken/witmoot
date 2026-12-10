@@ -32,6 +32,7 @@ func signedInCommunityMember(t *testing.T, a *App) (*testClient, int64) {
 }
 
 func TestCommunityRoutesRequireOwnerAndCSRF(t *testing.T) {
+	t.Parallel()
 	a, owner := newTestApp(t, false)
 	signInTest(t, a, owner, true)
 	member, id := signedInCommunityMember(t, a)
@@ -73,6 +74,7 @@ func TestCommunityRoutesRequireOwnerAndCSRF(t *testing.T) {
 }
 
 func TestSuspensionAndRestorationHTTP(t *testing.T) {
+	t.Parallel()
 	a, owner := newTestApp(t, false)
 	ownerID := signInTest(t, a, owner, true)
 	member, id := signedInCommunityMember(t, a)
@@ -121,6 +123,7 @@ func TestSuspensionAndRestorationHTTP(t *testing.T) {
 }
 
 func TestRemovalHTTPConfirmationHTMXAndExport(t *testing.T) {
+	t.Parallel()
 	a, owner := newTestApp(t, false)
 	signInTest(t, a, owner, true)
 	member, id := signedInCommunityMember(t, a)
@@ -175,6 +178,7 @@ func TestRemovalHTTPConfirmationHTMXAndExport(t *testing.T) {
 }
 
 func TestAboutPublishesRulesAndOwnersWithoutPrivateAccountDetails(t *testing.T) {
+	t.Parallel()
 	a, owner := newTestApp(t, false)
 	ownerID := signInTest(t, a, owner, true)
 	if err := a.store.SetEmail(context.Background(), ownerID, "private@example.org"); err != nil {
@@ -217,6 +221,7 @@ func TestAboutPublishesRulesAndOwnersWithoutPrivateAccountDetails(t *testing.T) 
 }
 
 func TestCommunityTextLimitsAndAdversarialInput(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name, rules, contact string
 		ok                   bool

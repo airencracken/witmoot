@@ -12,6 +12,7 @@ import (
 )
 
 func TestAccountDeletionErasesOwnDataAndPreservesReplies(t *testing.T) {
+	t.Parallel()
 	app, owner := newTestApp(t, false)
 	ownerID := signInTest(t, app, owner, true)
 	member := memberClient(t, app, "leaving")
@@ -87,6 +88,7 @@ func TestAccountDeletionErasesOwnDataAndPreservesReplies(t *testing.T) {
 }
 
 func TestAccountDeletionLastOwnerAndRollback(t *testing.T) {
+	t.Parallel()
 	app, owner := newTestApp(t, false)
 	ownerID := signInTest(t, app, owner, true)
 	requireStatus(t, owner.request("GET", "/account/delete", nil, nil), 200)
@@ -114,6 +116,7 @@ func TestAccountDeletionLastOwnerAndRollback(t *testing.T) {
 }
 
 func TestConcurrentOwnerDeletionsLeaveOneOwner(t *testing.T) {
+	t.Parallel()
 	store := testStore(t)
 	for _, name := range []string{"first", "second"} {
 		if err := store.CreateOwner(t.Context(), name, "verified hash"); err != nil {

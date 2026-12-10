@@ -13,6 +13,7 @@ import (
 )
 
 func TestAutomaticBackupPreservesConnectionsAndPrivateDatabase(t *testing.T) {
+	t.Parallel()
 	s := testStore(t)
 	user := testMember(t, s, "rory")
 	topic, err := s.CreateTopic(t.Context(), 1, user, "Private dinner", "Only for members.", AudienceMembers)
@@ -93,6 +94,7 @@ func TestAutomaticBackupPreservesConnectionsAndPrivateDatabase(t *testing.T) {
 }
 
 func TestBackupStatusIsOwnerOnly(t *testing.T) {
+	t.Parallel()
 	a, owner := newTestApp(t, false)
 	signInTest(t, a, owner, true)
 	cfg, err := autobackup.Load("witmoot", t.TempDir(), func(string) string { return "" })
@@ -125,6 +127,7 @@ func TestBackupStatusIsOwnerOnly(t *testing.T) {
 }
 
 func TestAutomaticBackupRejectsInvalidForeignKeys(t *testing.T) {
+	t.Parallel()
 	s := testStore(t)
 	user := testMember(t, s, "rory")
 	if _, err := s.CreateTopic(t.Context(), 1, user, "Members only", "Private post", AudienceMembers); err != nil {

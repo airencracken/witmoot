@@ -11,6 +11,7 @@ import (
 )
 
 func TestWishThreadShowsPollAndEventResults(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	app := f.app
 	id := extrasTopic(t, f, f.writer.ID)

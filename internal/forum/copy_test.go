@@ -18,6 +18,7 @@ import (
 // The home page explains access in one plain sidebar sentence, for every mode,
 // without a separate site access block.
 func TestHomeExplainsAccessOnceInTheSidebar(t *testing.T) {
+	t.Parallel()
 	app, owner := newTestApp(t, false)
 	signInTest(t, app, owner, true)
 	member := memberClient(t, app, "jules")
@@ -47,6 +48,7 @@ func TestHomeExplainsAccessOnceInTheSidebar(t *testing.T) {
 // The hiding is CSS alone, so the fields stay in the form and saving keeps
 // working without JavaScript or :has() support.
 func TestBoardGrantsWaitForSelectedMembers(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	g := createTestGroup(t, f, "Friends", f.writer.ID)
 	setTestGrants(t, f, map[int64]string{f.writer.ID: "write"}, map[int64]string{g.ID: "read"})
@@ -92,6 +94,7 @@ func TestBoardGrantsWaitForSelectedMembers(t *testing.T) {
 
 // Settings lead with identity and mode, and keep server details at the bottom.
 func TestSettingsOrderAndServerSection(t *testing.T) {
+	t.Parallel()
 	app, owner := newTestApp(t, false)
 	signInTest(t, app, owner, true)
 	body := owner.request("GET", "/settings", nil, nil).Body.String()
@@ -121,6 +124,7 @@ func TestSettingsOrderAndServerSection(t *testing.T) {
 
 // Headings are labels, not sentences, so none ends with a period.
 func TestHeadingsHaveNoTrailingPeriods(t *testing.T) {
+	t.Parallel()
 	files, err := filepath.Glob("templates/*.html")
 	if err != nil {
 		t.Fatal(err)
@@ -148,6 +152,7 @@ func TestHeadingsHaveNoTrailingPeriods(t *testing.T) {
 // The offline archive inlines the sage palette, so an export still looks like
 // Witmoot without a server.
 func TestExportUsesTheFamilyPalette(t *testing.T) {
+	t.Parallel()
 	app, client := newTestApp(t, false)
 	signInTest(t, app, client, false)
 	entries, _, _ := readExport(t, client)
@@ -189,6 +194,7 @@ func TestExportUsesTheFamilyPalette(t *testing.T) {
 // A one-time link is shown once, in a read-only field marked for the shared
 // Copy link button.
 func TestOneTimeLinksHaveOneFieldAndACopyButton(t *testing.T) {
+	t.Parallel()
 	app, owner := newTestApp(t, false)
 	signInTest(t, app, owner, true)
 	memberClient(t, app, "jules")
@@ -229,6 +235,7 @@ func TestOneTimeLinksHaveOneFieldAndACopyButton(t *testing.T) {
 // so an owner's palette reaches every page. The app sets only its fonts and
 // corners, and draws no colors of its own.
 func TestStylesFollowTheSharedPalette(t *testing.T) {
+	t.Parallel()
 	css, err := assets.ReadFile("static/style.css")
 	if err != nil {
 		t.Fatal(err)
@@ -277,6 +284,7 @@ func TestStylesFollowTheSharedPalette(t *testing.T) {
 // Owners pick the site palette; anything outside the shared list is refused
 // and changes nothing.
 func TestOwnerSitePaletteSetting(t *testing.T) {
+	t.Parallel()
 	app, owner := newTestApp(t, false)
 	signInTest(t, app, owner, true)
 	form := func(palette string) url.Values {

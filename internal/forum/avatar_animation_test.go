@@ -32,6 +32,7 @@ func animatedAvatarFixture(t *testing.T, frames, size int) []byte {
 }
 
 func TestAnimatedAvatarPolicyHTTPExportAndRemoval(t *testing.T) {
+	t.Parallel()
 	app, client := newTestApp(t, false)
 	id := signInTest(t, app, client, false)
 	ctx := t.Context()
@@ -109,6 +110,7 @@ func TestAnimatedAvatarPolicyHTTPExportAndRemoval(t *testing.T) {
 }
 
 func TestAnimatedAvatarBoundsAtomicityAndSchema(t *testing.T) {
+	t.Parallel()
 	s := testStore(t)
 	id := testMember(t, s, "avatar-member")
 	ctx := t.Context()
@@ -179,6 +181,7 @@ func TestAnimatedAvatarBoundsAtomicityAndSchema(t *testing.T) {
 }
 
 func TestAvatarAnimationMigrationPreservesExistingPicture(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "witmoot.db")
 	db, err := sql.Open("sqlite", path)
 	if err != nil {

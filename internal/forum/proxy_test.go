@@ -14,6 +14,7 @@ import (
 // The parsing and the walk along X-Forwarded-For are comfylib's; this checks
 // that the board counts attempts against what WITMOOT_TRUSTED_PROXIES allows.
 func TestRateKeysFollowTheTrustedProxies(t *testing.T) {
+	t.Parallel()
 	proxies, err := clientip.ParseTrusted("127.0.0.1,::1,10.0.0.0/8", "WITMOOT_TRUSTED_PROXIES")
 	if err != nil {
 		t.Fatal(err)
@@ -57,6 +58,7 @@ func TestRateKeysFollowTheTrustedProxies(t *testing.T) {
 // Shareable links built from the request use HTTPS when a trusted proxy says
 // the visitor used it, and never because an untrusted client claims so.
 func TestLinkOriginsFollowTheTrustedProxy(t *testing.T) {
+	t.Parallel()
 	a := &App{config: Config{TrustedProxies: []netip.Prefix{netip.MustParsePrefix("127.0.0.1/32")}}}
 	for _, tc := range []struct {
 		peer, proto, want string
@@ -95,6 +97,7 @@ func TestLinkOriginsFollowTheTrustedProxy(t *testing.T) {
 }
 
 func TestProxyVisitorsHaveSeparateAuthenticationBudgets(t *testing.T) {
+	t.Parallel()
 	a, c := newTestApp(t, false)
 	a.config.TrustedProxies = []netip.Prefix{netip.MustParsePrefix("127.0.0.1/32")}
 	c.request("GET", "/login", nil, nil)

@@ -14,6 +14,7 @@ import (
 )
 
 func TestDiscussionHandoffOnlyPreparesDrafts(t *testing.T) {
+	t.Parallel()
 	a, c := newTestApp(t, false)
 	id := signInTest(t, a, c, true)
 	source := "https://music.example/recommendations/1"
@@ -53,6 +54,7 @@ func TestDiscussionHandoffOnlyPreparesDrafts(t *testing.T) {
 	requireStatus(t, w, 400)
 }
 func TestAlbumPreviewRequiresVisiblePostAndExactReference(t *testing.T) {
+	t.Parallel()
 	a, c := newTestApp(t, false)
 	id := signInTest(t, a, c, true)
 	topic, err := a.store.CreateTopic(t.Context(), 1, id, "Album thread", "https://vault.example/a/summer", AudienceMembers)
@@ -76,6 +78,7 @@ func TestAlbumPreviewRequiresVisiblePostAndExactReference(t *testing.T) {
 }
 
 func TestAlbumPreviewFollowsCurrentRemotePermissions(t *testing.T) {
+	t.Parallel()
 	a, c := newTestApp(t, false)
 	id := signInTest(t, a, c, true)
 	a.config.ImageKey = []byte("01234567890123456789012345678901")
@@ -177,6 +180,7 @@ func TestDiscussionReturnAfterExplicitPostAndConfiguredSource(t *testing.T) {
 // The share page offers recent conversations by name, limited to those the
 // member can read and reply to, and a chosen one is still checked on the server.
 func TestSharePickerOffersOnlyReplyableConversations(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	ctx := t.Context()
 	open, err := f.app.store.CreateTopic(ctx, 1, f.owner.ID, `Picnic <plans> & more`, "Shared words", AudiencePublic)
@@ -238,6 +242,7 @@ func TestSharePickerOffersOnlyReplyableConversations(t *testing.T) {
 }
 
 func TestSharePickerIsLimitedToRecentConversations(t *testing.T) {
+	t.Parallel()
 	a, c := newTestApp(t, false)
 	id := signInTest(t, a, c, true)
 	for i := range shareChoices + 5 {

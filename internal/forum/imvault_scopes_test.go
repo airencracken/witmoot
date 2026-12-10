@@ -139,6 +139,7 @@ func connected(t *testing.T, a *App, id int64) bool {
 // routes: a key Witmoot cannot use fully is refused with a sentence naming
 // what it lacks, and nothing is stored.
 func TestImvaultKeyScopesAtConnect(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		key, me  string
 		status   int
@@ -176,6 +177,7 @@ func TestImvaultKeyScopesAtConnect(t *testing.T) {
 
 // A redirect from /me is not followed, so another server never sees the key.
 func TestImvaultConnectIgnoresRedirectElsewhere(t *testing.T) {
+	t.Parallel()
 	a, c := newTestApp(t, false)
 	id := signInTest(t, a, c, true)
 	a.config.ImageKey = bytes.Repeat([]byte{42}, 32)
@@ -202,6 +204,7 @@ func TestImvaultConnectIgnoresRedirectElsewhere(t *testing.T) {
 // A key connected before Witmoot checked scopes, or limited in Imvault
 // afterwards, is explained in plain words when Imvault refuses it mid-post.
 func TestImvaultScopeRefusalDuringPost(t *testing.T) {
+	t.Parallel()
 	_, c, _, vault := scopedVaultApp(t)
 	requireStatus(t, c.post("/account/imvault", url.Values{"api_key": {"imv_full"}}), 303)
 	vault.set("imv_full", "read", "write")
@@ -223,6 +226,7 @@ func TestImvaultScopeRefusalDuringPost(t *testing.T) {
 }
 
 func TestImvaultScopeRefusalLoadingLibrary(t *testing.T) {
+	t.Parallel()
 	_, c, _, vault := scopedVaultApp(t)
 	requireStatus(t, c.post("/account/imvault", url.Values{"api_key": {"imv_full"}}), 303)
 	vault.set("imv_full", "upload", "write")
@@ -247,6 +251,7 @@ func TestImvaultScopeRefusalLoadingLibrary(t *testing.T) {
 // refuses the delete and Witmoot leaves it, rather than retrying or failing
 // differently.
 func TestImvaultCleanupWithoutWriteIsRefusedNotRetried(t *testing.T) {
+	t.Parallel()
 	a, c, _, vault := scopedVaultApp(t)
 	requireStatus(t, c.post("/account/imvault", url.Values{"api_key": {"imv_full"}}), 303)
 	if _, err := a.store.db.Exec(`CREATE TRIGGER reject_attachment BEFORE INSERT ON attachments BEGIN SELECT RAISE(ABORT,'test failure'); END`); err != nil {
@@ -263,6 +268,7 @@ func TestImvaultCleanupWithoutWriteIsRefusedNotRetried(t *testing.T) {
 
 // Adversarial keys never reach Imvault and never appear in the page.
 func TestImvaultConnectRejectsAdversarialKeys(t *testing.T) {
+	t.Parallel()
 	a, c, id, _ := scopedVaultApp(t)
 	for _, key := range []string{"", " ", "imv full", "imv_full\r\nX-Injected: 1", "imv_\x00", strings.Repeat("k", 513), "imv_é"} {
 		w := c.post("/account/imvault", url.Values{"api_key": {key}})

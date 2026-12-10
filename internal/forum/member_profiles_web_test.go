@@ -12,6 +12,7 @@ import (
 )
 
 func TestMemberProfileRoutesOwnershipPrivacyAndExport(t *testing.T) {
+	t.Parallel()
 	a, owner := newTestApp(t, false)
 	ownerID := signInTest(t, a, owner, true)
 	member, memberID := signedInCommunityMember(t, a)

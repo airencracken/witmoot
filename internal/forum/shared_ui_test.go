@@ -11,6 +11,7 @@ import (
 )
 
 func TestSharedAccountAssets(t *testing.T) {
+	t.Parallel()
 	_, guest := newTestApp(t, false)
 	request := func(path string) (int, string, string) {
 		response := guest.request("GET", path, nil, nil)

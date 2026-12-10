@@ -20,6 +20,7 @@ import (
 )
 
 func TestOwnerCanSelectAccessModes(t *testing.T) {
+	t.Parallel()
 	app, owner := newTestApp(t, false)
 	signInTest(t, app, owner, true)
 	w := owner.request("GET", "/settings", nil, nil)
@@ -39,6 +40,7 @@ func TestOwnerCanSelectAccessModes(t *testing.T) {
 }
 
 func TestSettingsRequireOwnerAndCSRF(t *testing.T) {
+	t.Parallel()
 	app, member := newTestApp(t, false)
 	member.request("GET", "/login", nil, nil)
 	requireStatus(t, member.request("GET", "/settings", nil, nil), 303)
@@ -48,6 +50,7 @@ func TestSettingsRequireOwnerAndCSRF(t *testing.T) {
 }
 
 func TestOwnerCanWhiteboxSiteAndKeepFooterSourceLink(t *testing.T) {
+	t.Parallel()
 	app, owner := newTestApp(t, false)
 	signInTest(t, app, owner, true)
 	guest := &testClient{app: app, cookies: make(map[string]*http.Cookie)}
@@ -77,6 +80,7 @@ func TestOwnerCanWhiteboxSiteAndKeepFooterSourceLink(t *testing.T) {
 }
 
 func TestSavingModeAndBrandingIsAtomic(t *testing.T) {
+	t.Parallel()
 	app, _ := newTestApp(t, false)
 	before, err := app.store.Mode(context.Background())
 	if err != nil {
@@ -106,6 +110,7 @@ func TestSavingModeAndBrandingIsAtomic(t *testing.T) {
 }
 
 func TestOwnerCanReplaceAndRemoveBrandImages(t *testing.T) {
+	t.Parallel()
 	app, owner := newTestApp(t, false)
 	signInTest(t, app, owner, true)
 	imageData := pngBrandFixture(t)
@@ -196,6 +201,7 @@ func selectMode(t *testing.T, owner *testClient, mode Mode) {
 }
 
 func TestModeAccessMatrixAndAudienceFiltering(t *testing.T) {
+	t.Parallel()
 	app, owner := newTestApp(t, false)
 	ownerID := signInTest(t, app, owner, true)
 	member := memberClient(t, app, "jules")
@@ -268,6 +274,7 @@ func TestModeAccessMatrixAndAudienceFiltering(t *testing.T) {
 }
 
 func TestJoiningAcrossModesAndExistingInvitations(t *testing.T) {
+	t.Parallel()
 	app, owner := newTestApp(t, false)
 	ownerID := signInTest(t, app, owner, true)
 	member := memberClient(t, app, "jules")
@@ -315,6 +322,7 @@ func TestJoiningAcrossModesAndExistingInvitations(t *testing.T) {
 }
 
 func TestModeChangesRejectStaleComposersAndInvalidSettings(t *testing.T) {
+	t.Parallel()
 	app, owner := newTestApp(t, false)
 	signInTest(t, app, owner, true)
 	form := url.Values{"title": {"Keep this draft"}, "body": {"My private message"}, "audience": {"members"}}
@@ -350,6 +358,7 @@ func TestModeChangesRejectStaleComposersAndInvalidSettings(t *testing.T) {
 }
 
 func TestOpenSignupRechecksPolicyAtWrite(t *testing.T) {
+	t.Parallel()
 	app, owner := newTestApp(t, false)
 	signInTest(t, app, owner, true)
 	selectMode(t, owner, ModeOpen)
@@ -383,6 +392,7 @@ func savedSettingsForm() url.Values {
 }
 
 func TestFailedImageUploadKeepsSavedSettingsInTheForm(t *testing.T) {
+	t.Parallel()
 	app, owner := newTestApp(t, false)
 	signInTest(t, app, owner, true)
 	requireStatus(t, owner.post("/settings", savedSettingsForm()), http.StatusSeeOther)
@@ -408,6 +418,7 @@ func TestFailedImageUploadKeepsSavedSettingsInTheForm(t *testing.T) {
 }
 
 func TestRejectedSettingsFormKeepsWhatWasTyped(t *testing.T) {
+	t.Parallel()
 	app, owner := newTestApp(t, false)
 	signInTest(t, app, owner, true)
 	requireStatus(t, owner.post("/settings", savedSettingsForm()), http.StatusSeeOther)
@@ -434,6 +445,7 @@ func TestRejectedSettingsFormKeepsWhatWasTyped(t *testing.T) {
 }
 
 func TestDefaultMascotChoiceOnlyWithCustomMascot(t *testing.T) {
+	t.Parallel()
 	app, owner := newTestApp(t, false)
 	signInTest(t, app, owner, true)
 	if strings.Contains(owner.request("GET", "/settings", nil, nil).Body.String(), "remove_mascot") {
@@ -446,6 +458,7 @@ func TestDefaultMascotChoiceOnlyWithCustomMascot(t *testing.T) {
 }
 
 func TestSettingsRoutesUseTheOwnerGate(t *testing.T) {
+	t.Parallel()
 	app, member := newTestApp(t, false)
 	signInTest(t, app, member, false)
 	for _, w := range []*httptest.ResponseRecorder{

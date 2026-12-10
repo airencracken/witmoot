@@ -9,6 +9,7 @@ import (
 )
 
 func TestPageHeadingsAvoidDecorativeEyebrows(t *testing.T) {
+	t.Parallel()
 	err := fs.WalkDir(assets, "templates", func(path string, entry fs.DirEntry, err error) error {
 		if err != nil || entry.IsDir() || !strings.HasSuffix(path, ".html") {
 			return err

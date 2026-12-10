@@ -42,6 +42,7 @@ func (f digestFixture) confirmed(t *testing.T, user *User) bool {
 }
 
 func TestUnconfirmedAddressesGetNoDigest(t *testing.T) {
+	t.Parallel()
 	f := digestSetup(t)
 	f.unconfirmed(t)
 	if _, err := f.app.store.CreateTopic(t.Context(), 1, f.writer.ID, "News", "Hello", AudiencePublic); err != nil {
@@ -60,6 +61,7 @@ func TestUnconfirmedAddressesGetNoDigest(t *testing.T) {
 }
 
 func TestTurningOnTheDigestConfirmsTheAddressFirst(t *testing.T) {
+	t.Parallel()
 	f := digestSetup(t)
 	f.unconfirmed(t)
 	if _, err := f.app.store.CreateTopic(t.Context(), 1, f.writer.ID, "Garden club", "Who is in?", AudiencePublic); err != nil {
@@ -118,6 +120,7 @@ func TestTurningOnTheDigestConfirmsTheAddressFirst(t *testing.T) {
 }
 
 func TestConfirmationLinksExpireAndBindToTheAddress(t *testing.T) {
+	t.Parallel()
 	f := digestSetup(t)
 	f.unconfirmed(t)
 	s, ctx := f.app.store, t.Context()
@@ -197,6 +200,7 @@ func TestConfirmationLinksExpireAndBindToTheAddress(t *testing.T) {
 }
 
 func TestTamperedConfirmationLinksAreRefused(t *testing.T) {
+	t.Parallel()
 	f := digestSetup(t)
 	f.unconfirmed(t)
 	code, _, err := f.app.store.issueEmailConfirmation(t.Context(), f.reader.ID, f.clock.Now())
@@ -233,6 +237,7 @@ func TestTamperedConfirmationLinksAreRefused(t *testing.T) {
 }
 
 func TestConfirmationResendsArePaced(t *testing.T) {
+	t.Parallel()
 	f := digestSetup(t)
 	f.unconfirmed(t)
 	reader := sessionClient(t, f.app, f.reader)
@@ -279,6 +284,7 @@ func TestConfirmationResendsArePaced(t *testing.T) {
 // Switching between addresses does not reset the member's allowance: every
 // send in the last day counts, whichever address it went to.
 func TestChangingAddressDoesNotResetThePace(t *testing.T) {
+	t.Parallel()
 	f := digestSetup(t)
 	f.unconfirmed(t)
 	s, ctx := f.app.store, t.Context()
@@ -308,6 +314,7 @@ func TestChangingAddressDoesNotResetThePace(t *testing.T) {
 
 // Several members cannot flood one outsider's inbox.
 func TestOneAddressCannotBeFlooded(t *testing.T) {
+	t.Parallel()
 	f := digestSetup(t)
 	s, ctx := f.app.store, t.Context()
 	victim := "outsider@example.org"
@@ -331,6 +338,7 @@ func TestOneAddressCannotBeFlooded(t *testing.T) {
 }
 
 func TestDeadLinksCannotConfirm(t *testing.T) {
+	t.Parallel()
 	f := digestSetup(t)
 	f.unconfirmed(t)
 	s, ctx := f.app.store, t.Context()
@@ -357,6 +365,7 @@ func TestDeadLinksCannotConfirm(t *testing.T) {
 }
 
 func TestEmailChangesArePaced(t *testing.T) {
+	t.Parallel()
 	f := digestSetup(t)
 	reader := sessionClient(t, f.app, f.reader)
 	requireStatus(t, reader.post("/account/email", url.Values{"email": {"first@example.org"}}), http.StatusSeeOther)
@@ -377,6 +386,7 @@ func TestEmailChangesArePaced(t *testing.T) {
 }
 
 func TestEmailConfirmationCleanupKeepsTheWindow(t *testing.T) {
+	t.Parallel()
 	f := digestSetup(t)
 	s := f.app.store
 	now := f.clock.Now()
@@ -404,6 +414,7 @@ func TestEmailConfirmationCleanupKeepsTheWindow(t *testing.T) {
 
 // Changing the address and dropping its confirmation happen together.
 func TestAddressChangeAndConfirmationMoveTogether(t *testing.T) {
+	t.Parallel()
 	f := digestSetup(t)
 	s, ctx := f.app.store, t.Context()
 	f.unconfirmed(t)
@@ -446,6 +457,7 @@ func TestAddressChangeAndConfirmationMoveTogether(t *testing.T) {
 }
 
 func TestDigestNeedsAnAddressToTurnOn(t *testing.T) {
+	t.Parallel()
 	f := digestSetup(t)
 	if _, err := f.app.store.db.Exec("UPDATE users SET email='' WHERE id=?", f.reader.ID); err != nil {
 		t.Fatal(err)
@@ -460,6 +472,7 @@ func TestDigestNeedsAnAddressToTurnOn(t *testing.T) {
 }
 
 func TestEmailConfirmationRoutesAndSchema(t *testing.T) {
+	t.Parallel()
 	f := digestSetup(t)
 	s := f.app.store
 	reader := sessionClient(t, f.app, f.reader)

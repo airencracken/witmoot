@@ -14,6 +14,7 @@ import (
 )
 
 func TestOwnerActivityLinksRemovalsAndRecordsTitlesAndAvatars(t *testing.T) {
+	t.Parallel()
 	a, owner := newTestApp(t, false)
 	signInTest(t, a, owner, true)
 	_, id := signedInCommunityMember(t, a)
@@ -60,6 +61,7 @@ func TestOwnerActivityLinksRemovalsAndRecordsTitlesAndAvatars(t *testing.T) {
 }
 
 func TestOwnerAvatarRemovalIsAtomic(t *testing.T) {
+	t.Parallel()
 	a, owner := newTestApp(t, false)
 	ownerID := signInTest(t, a, owner, true)
 	ctx := context.Background()
@@ -82,6 +84,7 @@ func TestOwnerAvatarRemovalIsAtomic(t *testing.T) {
 }
 
 func TestModerationLogMigrationKeepsAndLinksOldEntries(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "old.db")
 	db, err := sql.Open("sqlite", path)
 	if err != nil {
@@ -144,6 +147,7 @@ func TestModerationLogMigrationKeepsAndLinksOldEntries(t *testing.T) {
 // The removal placeholder lives in one Go constant; migration 013 must keep
 // checking for that same text, and pages render it from the stored body.
 func TestRemovedMessagePlaceholderMatchesTheSchema(t *testing.T) {
+	t.Parallel()
 	migration, err := os.ReadFile("migrations/013_community_care.sql")
 	if err != nil {
 		t.Fatal(err)

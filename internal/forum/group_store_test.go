@@ -10,6 +10,7 @@ import (
 )
 
 func TestGroupValidationAndBoardGrantsAreAtomic(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	s, ctx := f.app.store, context.Background()
 	g := createTestGroup(t, f, "Friends", f.writer.ID)
@@ -68,6 +69,7 @@ func TestGroupValidationAndBoardGrantsAreAtomic(t *testing.T) {
 }
 
 func TestGroupDeletionPreservesPeopleContentAndOtherGrants(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	s, ctx := f.app.store, context.Background()
 	g := createTestGroup(t, f, "Friends", f.writer.ID, f.reader.ID, f.outsider.ID)
@@ -141,6 +143,7 @@ func TestGroupDeletionPreservesPeopleContentAndOtherGrants(t *testing.T) {
 }
 
 func TestGroupMigrationPreservesExistingIndividualPermissions(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "upgrade.db")
 	db, err := sql.Open("sqlite", path)
 	if err != nil {

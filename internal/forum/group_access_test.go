@@ -38,6 +38,7 @@ func setTestGrants(t *testing.T, f accessFixture, members, groups map[int64]stri
 }
 
 func TestGroupGrantsAndIndividualOverridesProtectEveryRead(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	s, ctx := f.app.store, context.Background()
 	quiet := &User{ID: testMember(t, s, "quiet"), Role: "member"}
@@ -119,6 +120,7 @@ func TestGroupGrantsAndIndividualOverridesProtectEveryRead(t *testing.T) {
 }
 
 func TestGroupReportShowsOverridesAndEffectiveAccess(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	s, ctx := f.app.store, context.Background()
 	g := createTestGroup(t, f, "Friends", f.writer.ID, f.reader.ID, f.outsider.ID)
@@ -178,6 +180,7 @@ func TestGroupReportShowsOverridesAndEffectiveAccess(t *testing.T) {
 }
 
 func TestGroupMembershipChangesRevokeStaleFormsImmediately(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	s, ctx := f.app.store, context.Background()
 	g := createTestGroup(t, f, "Friends", f.writer.ID, f.reader.ID)

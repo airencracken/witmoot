@@ -50,6 +50,7 @@ func readStoredTokens(t *testing.T) map[string]storedToken {
 }
 
 func TestStoredTokenDigestsStillMatch(t *testing.T) {
+	t.Parallel()
 	hex64 := regexp.MustCompile(`^[0-9a-f]{64}$`)
 	for _, stored := range readStoredTokens(t) {
 		if got := token.Hash(stored.secret); got != stored.digest {
@@ -71,6 +72,7 @@ func TestStoredTokenDigestsStillMatch(t *testing.T) {
 // A session, a reset link and an invitation issued before the switch, stored
 // only as their digests, keep working through the routes.
 func TestTokensIssuedBeforeComfylibStillWork(t *testing.T) {
+	t.Parallel()
 	stored := readStoredTokens(t)
 	app, owner := newTestApp(t, false)
 	ownerID := signInTest(t, app, owner, true)

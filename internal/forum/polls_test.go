@@ -37,6 +37,7 @@ func boardWriter(t *testing.T, f accessFixture, name string) *User {
 }
 
 func TestTopicPollAuthorizationAndVotes(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	writer := sessionClient(t, f.app, f.writer)
 	reader := sessionClient(t, f.app, f.reader)
@@ -94,6 +95,7 @@ func TestTopicPollAuthorizationAndVotes(t *testing.T) {
 }
 
 func TestPollCloseIsForTheStarterOrAnOwner(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	other := boardWriter(t, f, "other-writer")
 	id := pollTopic(t, f, f.writer.ID, pollSpec{Question: "Pizza?", Choices: []string{"Yes", "No"}})
@@ -112,6 +114,7 @@ func TestPollCloseIsForTheStarterOrAnOwner(t *testing.T) {
 }
 
 func TestPollClosingTimeIsEnforced(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	writer := sessionClient(t, f.app, f.writer)
 	future := time.Now().Add(time.Hour).Unix()
@@ -132,6 +135,7 @@ func TestPollClosingTimeIsEnforced(t *testing.T) {
 }
 
 func TestMultipleChoicePollsAndChoicesFromAnotherPoll(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	writer := sessionClient(t, f.app, f.writer)
 	second := boardWriter(t, f, "second")
@@ -184,6 +188,7 @@ func TestMultipleChoicePollsAndChoicesFromAnotherPoll(t *testing.T) {
 }
 
 func TestPollRespectsSuspensionArchivesAndRemovedPosts(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	ctx := t.Context()
 	s := f.app.store
@@ -240,6 +245,7 @@ func TestPollRespectsSuspensionArchivesAndRemovedPosts(t *testing.T) {
 }
 
 func TestTopicPollCreationIsAtomic(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	s := f.app.store
 	spec, err := parsePoll(pollDraft{Question: "Valid question", Options: "One\nTwo"}, time.UTC, time.Now())
@@ -264,6 +270,7 @@ BEGIN SELECT RAISE(ABORT,'fixture'); END;`); err != nil {
 
 // A failing insert part-way through a ballot leaves the previous ballot whole.
 func TestChangingAVoteIsTransactional(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	s := f.app.store
 	id := pollTopic(t, f, f.writer.ID, pollSpec{Question: "Snacks?", Choices: []string{"Crisps", "Fruit", "Cake"}, Multiple: true})
@@ -284,6 +291,7 @@ BEGIN SELECT RAISE(ABORT,'fixture'); END;`); err != nil {
 }
 
 func TestConcurrentVotesNeverDoubleCount(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	s := f.app.store
 	single := pollTopic(t, f, f.writer.ID, pollSpec{Question: "Single?", Choices: []string{"A", "B", "C"}})
@@ -324,6 +332,7 @@ func TestConcurrentVotesNeverDoubleCount(t *testing.T) {
 }
 
 func TestSingleChoiceSchemaRefusesASecondBallot(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	s := f.app.store
 	single := pollTopic(t, f, f.writer.ID, pollSpec{Question: "One?", Choices: []string{"A", "B"}})
@@ -347,6 +356,7 @@ func TestSingleChoiceSchemaRefusesASecondBallot(t *testing.T) {
 }
 
 func TestPollResultsFragment(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	id := pollTopic(t, f, f.writer.ID, pollSpec{Question: "Tea?", Choices: []string{"Green", "Black"}})
 	if err := f.app.store.votePoll(t.Context(), id, f.writer.ID, []int{2}); err != nil {
@@ -378,6 +388,7 @@ func TestPollResultsFragment(t *testing.T) {
 }
 
 func TestPollDraftParsingProperty(t *testing.T) {
+	t.Parallel()
 	now := time.Now()
 	if err := quick.Check(func(question, options string, multiple bool) bool {
 		poll, err := parsePoll(pollDraft{Question: question, Options: options, Multiple: multiple}, time.UTC, now)
@@ -401,6 +412,7 @@ func TestPollDraftParsingProperty(t *testing.T) {
 }
 
 func TestPollDraftAdversarialInputs(t *testing.T) {
+	t.Parallel()
 	now := time.Date(2026, 12, 9, 12, 0, 0, 0, time.UTC)
 	ten := ""
 	for i := range 10 {
@@ -445,6 +457,7 @@ func TestPollDraftAdversarialInputs(t *testing.T) {
 }
 
 func TestPollClosingTimeUsesTheMembersTimezone(t *testing.T) {
+	t.Parallel()
 	now := time.Date(2026, 12, 9, 12, 0, 0, 0, time.UTC)
 	tokyo, err := time.LoadLocation("Asia/Tokyo")
 	if err != nil {
@@ -457,6 +470,7 @@ func TestPollClosingTimeUsesTheMembersTimezone(t *testing.T) {
 }
 
 func TestPollPercentsProperty(t *testing.T) {
+	t.Parallel()
 	if err := quick.Check(func(raw []uint8, multiple bool) bool {
 		if len(raw) > maxPollChoices {
 			raw = raw[:maxPollChoices]
@@ -502,6 +516,7 @@ func TestPollPercentsProperty(t *testing.T) {
 // Counts always equal the distinct voters for each answer, whatever order
 // ballots arrive in and however often members change them.
 func TestPollCountsMatchDistinctVotersProperty(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	s := f.app.store
 	voters := []*User{f.writer}
@@ -560,6 +575,7 @@ func TestPollCountsMatchDistinctVotersProperty(t *testing.T) {
 }
 
 func TestComposeKeepsPollAndEventDraftsWhenRefused(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	writer := sessionClient(t, f.app, f.writer)
 	compose := "/boards/" + strconv.FormatInt(f.boardID, 10) + "/new"

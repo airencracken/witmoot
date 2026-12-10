@@ -13,6 +13,7 @@ import (
 )
 
 func TestRecentReturnPreservesListPageAndThreadAnchor(t *testing.T) {
+	t.Parallel()
 	app, _ := newTestApp(t, false)
 	member := testMember(t, app.store, "reader")
 	topic := recentTopic(t, app.store, 1, member, "Radio chat", "Original", AudienceMembers)
@@ -47,6 +48,7 @@ func TestRecentReturnPreservesListPageAndThreadAnchor(t *testing.T) {
 }
 
 func TestRemovingBookmarkKeepsItsListPosition(t *testing.T) {
+	t.Parallel()
 	app, _ := newTestApp(t, false)
 	member := testMember(t, app.store, "reader")
 	c := sessionClient(t, app, &User{ID: member, Role: "member"})

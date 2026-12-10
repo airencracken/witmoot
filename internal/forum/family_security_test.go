@@ -8,6 +8,7 @@ import (
 )
 
 func TestHTTPSBaseURLForcesHostCookies(t *testing.T) {
+	t.Parallel()
 	app, err := New(testStore(t), Config{BaseURL: "https://board.example.org", SecureCookies: false})
 	if err != nil {
 		t.Fatal(err)
@@ -26,6 +27,7 @@ func TestHTTPSBaseURLForcesHostCookies(t *testing.T) {
 }
 
 func TestDeletedAccountSchemaAndIdentifierBoundaries(t *testing.T) {
+	t.Parallel()
 	for _, id := range []int64{2, 42, math.MaxInt64} {
 		t.Run(fmt.Sprint(id), func(t *testing.T) {
 			store := testStore(t)

@@ -63,6 +63,7 @@ func decodeManifest(t *testing.T, entries map[string][]byte) exportManifest {
 }
 
 func TestAccountExportContainsTheMembersPosts(t *testing.T) {
+	t.Parallel()
 	app, client := newTestApp(t, false)
 	userID := signInTest(t, app, client, false)
 	ctx := context.Background()
@@ -130,6 +131,7 @@ func TestAccountExportContainsTheMembersPosts(t *testing.T) {
 }
 
 func TestAccountExportIsScopedToItsOwner(t *testing.T) {
+	t.Parallel()
 	app, client := newTestApp(t, false)
 	userID := signInTest(t, app, client, false)
 	ctx := context.Background()
@@ -154,6 +156,7 @@ func TestAccountExportIsScopedToItsOwner(t *testing.T) {
 }
 
 func TestAccountExportNeverCarriesCredentials(t *testing.T) {
+	t.Parallel()
 	app, client := newTestApp(t, false)
 	userID := signInTest(t, app, client, false)
 	ctx := context.Background()
@@ -188,6 +191,7 @@ func TestAccountExportNeverCarriesCredentials(t *testing.T) {
 }
 
 func TestAccountExportOfAnEmptyAccount(t *testing.T) {
+	t.Parallel()
 	app, client := newTestApp(t, false)
 	signInTest(t, app, client, false)
 	entries, _, _ := readExport(t, client)
@@ -201,6 +205,7 @@ func TestAccountExportOfAnEmptyAccount(t *testing.T) {
 }
 
 func TestAccountExportRequiresSignIn(t *testing.T) {
+	t.Parallel()
 	app, _ := newTestApp(t, false)
 	anonymous := &testClient{app: app, cookies: make(map[string]*http.Cookie)}
 	w := anonymous.request("GET", "/account/export", nil, nil)
@@ -211,6 +216,7 @@ func TestAccountExportRequiresSignIn(t *testing.T) {
 }
 
 func TestExportWithholdsNamesTheMemberCanNoLongerRead(t *testing.T) {
+	t.Parallel()
 	f := privateBoardFixture(t)
 	ctx := context.Background()
 	writer := sessionClient(t, f.app, f.writer)
@@ -288,6 +294,7 @@ func (w *failingWriter) Write(p []byte) (int, error) {
 }
 
 func TestFailedExportAbortsInsteadOfEndingCleanly(t *testing.T) {
+	t.Parallel()
 	app, client := newTestApp(t, false)
 	userID := signInTest(t, app, client, false)
 	if _, err := app.store.CreateTopic(context.Background(), 1, userID, "Our weekend", strings.Repeat("Words worth keeping. ", 500), AudienceMembers); err != nil {
