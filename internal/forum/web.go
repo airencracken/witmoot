@@ -89,6 +89,9 @@ type Page struct {
 	EventDraft      eventDraft
 	Bookmarks       []readingBookmark
 	Unread          []unreadConversation
+	Mentions        []mention
+	MentionsOff     bool
+	UnreadMentions  int
 	ResumeURL       string
 	ReadThroughID   int64
 	FactorEnabled   bool
@@ -173,7 +176,7 @@ var pageTemplates = map[string]string{
 	"member-profile": "member-profile", "members": "members", "metrics": "metrics",
 	"moderation": "moderation", "profile-settings": "profile-settings", "recent": "recent",
 	"remove-post": "remove-post", "reset": "reset", "search": "listing", "settings": "settings",
-	"share": "share", "topic": "topic", "thread-search": "thread-search", "unread": "unread", "welcome": "welcome",
+	"share": "share", "topic": "topic", "thread-search": "thread-search", "unread": "unread", "mentions": "mentions", "welcome": "welcome",
 }
 
 func pageTemplate(view string) string {
@@ -288,6 +291,9 @@ func New(store *Store, config Config) (*App, error) {
 	mux.HandleFunc("GET /topics/{id}/event/responses", a.readable(a.eventResponses))
 	mux.HandleFunc("GET /bookmarks", a.private(a.showBookmarks))
 	mux.HandleFunc("GET /recent/unread", a.private(a.unreadReplies))
+	mux.HandleFunc("GET /recent/mentions", a.private(a.showMentions))
+	mux.HandleFunc("POST /recent/mentions/read", a.private(a.readAllMentions))
+	mux.HandleFunc("POST /account/mentions", a.signedIn(a.saveMentionPreference))
 	mux.HandleFunc("POST /posts/{id}/bookmark", a.private(a.saveReadingPlace))
 	mux.HandleFunc("POST /topics/{id}/reading-position", a.private(a.rememberReadingPosition))
 	mux.HandleFunc("POST /topics/{id}/bookmark/remove", a.private(a.removeReadingPlace))
@@ -605,6 +611,11 @@ func (a *App) renderPage(w http.ResponseWriter, r *http.Request, status int, p P
 		p.CanPost = p.CanPost && boardWriteError(p.Topic.BoardAccess, p.Topic.BoardArchived) == nil
 	}
 	p.ComposeAudience = p.Board.Audience(p.Mode)
+	if p.User != nil && (p.View == "recent" || p.View == "unread" || p.View == "mentions") {
+		if p.UnreadMentions, err = a.store.unreadMentions(r.Context(), p.User); err != nil {
+			return err
+		}
+	}
 	for i := range p.Posts {
 		p.Posts[i].CanEdit = p.CanPost && !p.Posts[i].Removed && p.Posts[i].AuthorID == p.User.ID
 	}
@@ -859,6 +870,11 @@ func (a *App) showTopic(w http.ResponseWriter, r *http.Request, status int, mess
 		return
 	}
 	if reader := state(r).User; reader != nil {
+		// Showing a post is reading the mentions in it.
+		if err := a.store.markMentionsRead(r.Context(), reader, postIDs(posts)); err != nil {
+			a.serverError(w, r, err)
+			return
+		}
 		post, err := a.store.readingProgress(r.Context(), reader, topic.ID)
 		switch {
 		case err == nil && post.Number > 1:

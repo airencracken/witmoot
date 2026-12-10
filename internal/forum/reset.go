@@ -38,6 +38,9 @@ func (a *App) accountPage(r *http.Request, message, notice, email string) Page {
 	if user := state(r).User; user != nil {
 		page.AnimateAvatars, _ = a.store.AnimateAvatars(r.Context(), user.ID)
 		page.TimezoneInput = displayTimezone(user.Timezone).String()
+		if enabled, err := a.store.mentionsEnabled(r.Context(), user.ID); err == nil {
+			page.MentionsOff = !enabled
+		}
 		if has, err := a.store.HasAvatar(r.Context(), user.ID); err == nil {
 			page.HasAvatar = has
 		}
@@ -60,6 +63,8 @@ func (a *App) account(w http.ResponseWriter, r *http.Request) {
 		notice = "Your avatar settings have been saved."
 	case "timezone":
 		notice = "Your display timezone has been saved."
+	case "mentions":
+		notice = "Your mention setting has been saved."
 	}
 	a.render(w, r, 200, a.accountPage(r, "", notice, state(r).User.Email))
 }

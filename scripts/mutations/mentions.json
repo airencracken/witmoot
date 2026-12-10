@@ -1,0 +1,106 @@
+[
+  {
+    "name": "mentions skip code spans",
+    "file": "internal/forum/mentions.go",
+    "before": "\t\t\tout[j] = ' '",
+    "after": "\t\t\tout[j] = body[j]",
+    "package": "./internal/forum",
+    "run": "^TestParseMentionsIsConservative$"
+  },
+  {
+    "name": "mentions skip email addresses",
+    "file": "internal/forum/mentions.go",
+    "before": "return unicode.IsSpace(r) || strings.ContainsRune(`([{\"'“‘`, r)",
+    "after": "return r != 0",
+    "package": "./internal/forum",
+    "run": "^TestParseMentionsIsConservative$"
+  },
+  {
+    "name": "mentions are capped per post",
+    "file": "internal/forum/mentions.go",
+    "before": "if len(names) == maxMentions {",
+    "after": "if len(names) == maxMentions*100 {",
+    "package": "./internal/forum",
+    "run": "^TestParseMentionsIsConservative$"
+  },
+  {
+    "name": "only members who can read are notified",
+    "file": "internal/forum/mentions.go",
+    "before": "if !readable {",
+    "after": "if !readable && false {",
+    "package": "./internal/forum",
+    "run": "^TestMentionsNotifyOnlyMembersWhoCanRead$"
+  },
+  {
+    "name": "members who turned mentions off are not notified",
+    "file": "internal/forum/mentions.go",
+    "before": "AND deleted=0 AND suspended=0 AND mentions_enabled=1 AND id!=?",
+    "after": "AND deleted=0 AND id!=?",
+    "package": "./internal/forum",
+    "run": "^TestMembersCanTurnMentionsOff$"
+  },
+  {
+    "name": "an edit does not notify a name twice",
+    "file": "internal/forum/mentions.go",
+    "before": " ON CONFLICT DO NOTHING`, postID, member.ID",
+    "after": " ON CONFLICT DO UPDATE SET read_at=NULL`, postID, member.ID",
+    "package": "./internal/forum",
+    "run": "^TestEditedMentionsNotifyOnlyNewNames$"
+  },
+  {
+    "name": "a name taken out of a post loses its unread mention",
+    "file": "internal/forum/mentions.go",
+    "before": "DELETE FROM mentions WHERE post_id=? AND read_at IS NULL",
+    "after": "DELETE FROM mentions WHERE 0 AND post_id=? AND read_at IS NULL",
+    "package": "./internal/forum",
+    "run": "^TestEditedMentionsNotifyOnlyNewNames$"
+  },
+  {
+    "name": "a removed post takes its mentions",
+    "file": "internal/forum/migrations/030_mentions.sql",
+    "before": "    DELETE FROM mentions WHERE post_id = NEW.id;",
+    "after": "    SELECT 1;",
+    "package": "./internal/forum",
+    "run": "^TestEditedMentionsNotifyOnlyNewNames$"
+  },
+  {
+    "name": "hidden mentions do not take places on an inbox page",
+    "file": "internal/forum/mentions.go",
+    "before": "CROSS JOIN posts p ON p.id=m.post_id AND p.removed=0 JOIN visible_topics t ON t.id=m.topic_id\n WHERE m.user_id=? ORDER BY",
+    "after": "CROSS JOIN posts p ON p.id=m.post_id AND p.removed=0 JOIN topics t ON t.id=m.topic_id\n WHERE m.user_id=? ORDER BY",
+    "package": "./internal/forum",
+    "run": "^TestHiddenMentionsDoNotCrowdTheInbox$"
+  },
+  {
+    "name": "reading a conversation reads its mentions",
+    "file": "internal/forum/web.go",
+    "before": "a.store.markMentionsRead(r.Context(), reader, postIDs(posts))",
+    "after": "a.store.markMentionsRead(r.Context(), reader, []int64{})",
+    "package": "./internal/forum",
+    "run": "^TestMentionsNotifyOnlyMembersWhoCanRead$"
+  },
+  {
+    "name": "the SSH reader reads mentions it shows",
+    "file": "internal/forum/wish_view.go",
+    "before": "result.err = m.app.store.markMentionsRead(ctx, &user, postIDs(result.posts))",
+    "after": "result.err = nil",
+    "package": "./internal/forum",
+    "run": "^TestWishMentionsListOpensAndReadsThePost$"
+  },
+  {
+    "name": "mentions follow the forum mode",
+    "file": "internal/forum/mentions.go",
+    "before": "if !(requestState{User: &user, Mode: mode}).canRead() {",
+    "after": "if !(requestState{User: &user, Mode: mode}).canRead() && false {",
+    "package": "./internal/forum",
+    "run": "^TestMentionsFollowTheForumMode$"
+  },
+  {
+    "name": "a reply is not saved without its mentions",
+    "file": "internal/forum/store.go",
+    "before": "if err := recordMentions(ctx, tx, id, topicID, authorID, body, \"\"); err != nil {",
+    "after": "if err := recordMentions(ctx, tx, id, topicID, authorID, body, \"\"); err != nil && false {",
+    "package": "./internal/forum",
+    "run": "^TestMentionsAreWrittenWithTheirPost$"
+  }
+]

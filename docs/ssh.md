@@ -37,6 +37,10 @@ Use `j` / `k` or the arrow keys to navigate, `Enter` to open a selection,
 and `Esc` to go back. Page Up and Page Down change pages. In an open thread,
 `j` and `k` scroll the posts. Press `r` to refresh and `q` to quit.
 
+Press `m` from the board list to see posts that mention you, newest first,
+with new ones marked. `Enter` opens the conversation at the post and marks
+it read, as opening it in the browser does.
+
 Press `n` from a writable board to start a thread, or `a` from a thread to
 reply. In the new thread editor, use Tab to switch between the title and body.
 Press F2 or Ctrl+S to post. The editor shows who can read the post. If that

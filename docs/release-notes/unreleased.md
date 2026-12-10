@@ -58,3 +58,17 @@ own poll vote, how many people voted and your answer to "who's coming", as
 the browser does. Readable archives show when a post was edited, call a poll
 that closed on time closed, and the community archive now includes thread
 notes.
+
+## Mentions
+
+Write @name in a post to mention a member. If they can read the
+conversation, the post appears under **Mentions**, next to **Unread
+replies**, marked new until they open it. Members who cannot read the
+conversation are not told, and nothing tells the writer who was or was not
+notified, so a mention never reveals a conversation. Editing a post notifies
+only the names the edit adds. Names in code spans, web addresses and email
+addresses do not count, and each post mentions at most ten people. Turn
+mentions off under **Your account**, **Notifications**. The SSH reader lists
+your mentions on `m`.
+
+Migration 030 adds the mentions table and the setting.

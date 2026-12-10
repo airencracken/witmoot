@@ -25,7 +25,27 @@
 {{if .User}}<nav class="thread-jumps" aria-label="Recent activity">
 	<a href="/recent"{{if eq .View "recent"}} aria-current="page"{{end}}>All recent posts</a>
 	<a href="/recent/unread"{{if eq .View "unread"}} aria-current="page"{{end}}>Unread replies</a>
+	<a href="/recent/mentions"{{if eq .View "mentions"}} aria-current="page"{{end}}>Mentions{{if .UnreadMentions}} <span class="unread-count">{{.UnreadMentions}} new</span>{{end}}</a>
 </nav>{{end}}
+{{end}}
+
+{{define "mentions"}}
+{{template "crumb" .}}
+<div class="page-heading"><div><h1>Mentions</h1><p class="lede">Posts that mention you by name, newest first.</p></div>{{if .UnreadMentions}}<form method="post" action="/recent/mentions/read">{{template "csrf" .}}<button class="button secondary" type="submit">Mark all as read</button></form>{{end}}</div>
+{{template "recent-views" .}}
+{{if .Notice}}<p class="comfy-notice save-notice" role="status">{{.Notice}}</p>{{end}}
+{{if .MentionsOff}}<p class="paper audience-note">Mentions are turned off, so new ones are not collected here. <a href="/account#account-notifications">Turn them on in your account</a>.</p>{{end}}
+<section class="paper topic-list" aria-label="Posts that mention you">
+	{{range .Mentions}}{{$row := printf "mention-%d" .Post.ID}}
+	<article class="topic-row mention-row{{if .Unread}} unread{{end}}" id="{{$row}}">
+		<div><h2><a href="{{readingLink .Post.URL $.ReadingList $row}}" hx-boost="false">{{.Post.Topic.Title}}</a></h2>
+			<p class="muted">{{.Post.Author}} in <a href="/boards/{{.Post.Topic.BoardID}}">{{.Post.Topic.BoardName}}</a></p></div>
+		<span>{{if .Unread}}<strong class="unread-count">New</strong>{{else}}Read{{end}}</span>
+		<time datetime="{{iso .Post.CreatedAt}}">{{$.Stamp .Post.CreatedAt}}</time>
+	</article>
+	{{else}}<p class="empty-state">No one has mentioned you yet. When someone writes @{{.User.Username}} in a conversation you can read, it shows up here.</p>{{end}}
+</section>
+{{template "pager" .}}
 {{end}}
 
 {{define "unread"}}

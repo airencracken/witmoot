@@ -22,6 +22,20 @@
 		{{if .HasAvatar}}<form action="/account/avatar" method="post">{{template "csrf" .}}<input type="hidden" name="remove" value="1"><button type="submit" class="secondary">Remove my avatar</button></form>{{end}}
 	</section>
 	{{timezonePreference .TimezoneControl}}
+	<section class="paper account-section" aria-labelledby="account-notifications-title" id="account-notifications">
+		<h2 id="account-notifications-title">Notifications</h2>
+		<h3 id="account-mentions">Mentions</h3>
+		<form action="/account/mentions" method="post" hx-disabled-elt="find button[type='submit']">
+			{{template "csrf" .}}
+			<fieldset aria-describedby="mentions-help">
+				<legend>When someone mentions you</legend>
+				<label class="checkbox"><input type="radio" name="mentions" value="on"{{if not .MentionsOff}} checked{{end}}> Collect posts that mention me</label>
+				<label class="checkbox"><input type="radio" name="mentions" value="off"{{if .MentionsOff}} checked{{end}}> Turn mentions off</label>
+			</fieldset>
+			<p class="field-help" id="mentions-help">Writing @{{.User.Username}} mentions you in conversations you can read. They appear under <a href="/recent/mentions">Mentions</a>.</p>
+			<button type="submit" class="secondary">Save mentions</button>
+		</form>
+	</section>
 	<section class="paper account-section" aria-labelledby="account-signin">
 		<h2 id="account-signin">Sign-in</h2>
 		<h3>Change your password</h3>

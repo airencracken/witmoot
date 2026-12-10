@@ -120,6 +120,9 @@ func buildScaleFixture(ctx context.Context, s *Store) error {
 		`INSERT INTO reading_progress(user_id,topic_id,post_id)
 		 SELECT u.id,t.id,(SELECT max(p.id) FROM posts p WHERE p.topic_id=t.id AND p.id<=?4*9/10)
 		 FROM users u JOIN topics t ON (t.id*u.id)%10=0 OR t.id=?5`,
+		// Every fiftieth post mentions a member, so each has about sixty.
+		`INSERT INTO mentions(post_id,user_id,topic_id,created_at,read_at)
+		 SELECT id,(id/50%?1)+1,topic_id,created_at,CASE WHEN id%3=0 THEN created_at END FROM posts WHERE id%50=0 AND removed=0`,
 		`INSERT INTO reading_bookmarks(user_id,topic_id,post_id,saved_at)
 		 SELECT u.id,t.id,(SELECT min(p.id) FROM posts p WHERE p.topic_id=t.id),1
 		 FROM users u JOIN topics t ON (t.id+u.id)%400=0`,
@@ -220,7 +223,7 @@ func timeScale(t *testing.T, runs int, fn func() error) scaleTiming {
 }
 
 // largeTables are those whose full scan grows with the community.
-var largeTables = map[string]bool{"posts": true, "p": true, "earlier": true, "later": true, "prior": true, "topics": true, "reading_progress": true, "reading_bookmarks": true}
+var largeTables = map[string]bool{"mentions": true, "m": true, "posts": true, "p": true, "earlier": true, "later": true, "prior": true, "topics": true, "reading_progress": true, "reading_bookmarks": true}
 
 func TestScaleQueryPlansAndLatency(t *testing.T) {
 	scaleEnabled(t)
@@ -249,6 +252,8 @@ func TestScaleQueryPlansAndLatency(t *testing.T) {
 		{name: "recent page 14000", unbudgeted: true, query: recentPostsQuery, args: append(readerArgs(member), pageSize+1, 13999*pageSize), run: func(u *User) error { _, _, err := s.RecentPosts(ctx, pageSize, 13999*pageSize, u); return err },
 			fullScan: "measures what a deep offset would cost; the web view stops at recentPageLimit"},
 		{name: "unread replies", query: unreadQuery, args: append(readerArgs(member), member.ID, member.ID, member.ID, pageSize+1, 0), run: func(u *User) error { _, _, err := s.unreadConversations(ctx, u, pageSize, 0); return err }},
+		{name: "mentions inbox", query: mentionsQuery, args: append(readerArgs(member), member.ID, pageSize+1, 0), run: func(u *User) error { _, _, err := s.mentions(ctx, u, pageSize, 0); return err }},
+		{name: "unread mentions count", query: unreadMentionsQuery, args: append(readerArgs(member), member.ID), run: func(u *User) error { _, err := s.unreadMentions(ctx, u); return err }},
 		{name: "long conversation first page", query: postsQuery, args: append(readerArgs(member), scaleLongTopic, scaleLongTopic, 0, pageSize+1), run: func(u *User) error { _, _, err := s.Posts(ctx, scaleLongTopic, pageSize, 0, u); return err }},
 		{name: "long conversation middle page", query: postsQuery, args: append(readerArgs(member), scaleLongTopic, scaleLongTopic, middle, pageSize+1), run: func(u *User) error { _, _, err := s.Posts(ctx, scaleLongTopic, pageSize, middle, u); return err }},
 		{name: "long conversation last page", query: postsQuery, args: append(readerArgs(member), scaleLongTopic, scaleLongTopic, last, pageSize+1), run: func(u *User) error { _, _, err := s.Posts(ctx, scaleLongTopic, pageSize, last, u); return err }},

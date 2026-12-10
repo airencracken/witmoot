@@ -117,6 +117,9 @@ p { margin-bottom: 18px; }
 .topic-row h2 a:hover { text-decoration: underline; }
 .topic-row p, .topic-row time { font-size: 12px; margin: 0; color: var(--comfy-muted); }
 .topic-row p a { color: inherit; text-decoration: none; }
+.unread-count { color: var(--comfy-accent); font-size: 12px; font-weight: 650; }
+.mention-row.unread { box-shadow: inset 3px 0 0 var(--comfy-accent); }
+.mention-row > span { font-size: 12px; color: var(--comfy-muted); }
 .empty-state { padding: 55px 25px; text-align: center; }
 .empty-mark { display: inline-block; font-family: var(--comfy-heading-font); font-size: 38px; font-style: italic; color: var(--comfy-muted); margin-bottom: 10px; }
 .empty-state h2 { font-family: var(--comfy-heading-font); font-size: 27px; font-weight: 400; }

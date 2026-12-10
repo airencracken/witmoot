@@ -46,7 +46,8 @@ func TestRestoreRehearsalMigratesAndRequiresConnectionKey(t *testing.T) {
 DROP TRIGGER single_choice_poll_votes; DROP TABLE event_responses; DROP TABLE topic_events;
 DROP TABLE poll_votes; DROP TABLE poll_choices; DROP TABLE topic_polls;
 DROP TRIGGER topic_post_count_added; DROP TRIGGER topic_post_count_removed; DROP TRIGGER topic_post_count_moved;
-ALTER TABLE topics DROP COLUMN post_count; PRAGMA user_version=25`); err != nil {
+ALTER TABLE topics DROP COLUMN post_count;
+` + laterSchema + `PRAGMA user_version=25`); err != nil {
 		t.Fatal(err)
 	}
 	if err := old.Close(); err != nil {
@@ -73,3 +74,9 @@ ALTER TABLE topics DROP COLUMN post_count; PRAGMA user_version=25`); err != nil 
 		t.Fatal("scratch directory retained sensitive data", files, err)
 	}
 }
+
+// laterSchema undoes the migrations after 029, so a snapshot can stand in
+// for one taken at an older schema.
+const laterSchema = `DROP TRIGGER forget_deleted_member_mentions; DROP TRIGGER remove_mentions_with_post;
+DROP TABLE mentions; ALTER TABLE users DROP COLUMN mentions_enabled;
+`

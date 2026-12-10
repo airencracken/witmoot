@@ -61,10 +61,14 @@ func (s *Store) EditPost(ctx context.Context, id, authorID int64, body string, r
 		return Post{}, errEditConflict
 	}
 	if p.Body != body {
+		previous := p.Body
 		p.EditedAt = time.Now().Unix()
 		p.Revision++
 		p.Body = body
 		if _, err := tx.ExecContext(ctx, "UPDATE posts SET body = ?, edited_at = ?, revision = ? WHERE id = ?", body, p.EditedAt, p.Revision, id); err != nil {
+			return Post{}, err
+		}
+		if err := recordMentions(ctx, tx, id, p.TopicID, authorID, body, previous); err != nil {
 			return Post{}, err
 		}
 	}

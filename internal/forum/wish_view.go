@@ -25,6 +25,9 @@ type wishModel struct {
 	width, height                                       int
 	boardID, topicID                                    int64
 	boards                                              []Board
+	mentions                                            []mention
+	mentionsOpen                                        bool
+	mentionIndex, mentionPage                           int
 	topics                                              []Topic
 	posts                                               []Post
 	note                                                threadNote
@@ -49,6 +52,7 @@ type wishModel struct {
 type wishResult struct {
 	generation    uint64
 	boards        []Board
+	mentions      []mention
 	topics        []Topic
 	posts         []Post
 	note          threadNote
@@ -105,6 +109,13 @@ func (m wishModel) load() tea.Cmd {
 			if result.err == nil && m.app.vault != nil {
 				result.err = m.app.store.PostImages(ctx, result.posts)
 			}
+			// Showing a post is reading the mentions in it, as in the browser.
+			if result.err == nil {
+				result.err = m.app.store.markMentionsRead(ctx, &user, postIDs(result.posts))
+			}
+		case m.mentionsOpen:
+			result.timezone = displayTimezone(user.Timezone)
+			result.mentions, result.more, result.err = m.app.store.mentions(ctx, &user, wishPageSize, m.mentionPage*wishPageSize)
 		case m.boardID != 0:
 			board, err := m.app.store.Board(ctx, m.boardID, &user)
 			if err != nil {
@@ -189,7 +200,7 @@ func (m wishModel) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 		m.archived = msg.archived && msg.err == nil
 		if msg.err != nil {
 			m.message = "This view is unavailable. Press Esc to go back."
-			m.posts, m.topics, m.boards = nil, nil, nil
+			m.posts, m.topics, m.boards, m.mentions = nil, nil, nil, nil
 			m.note = threadNote{}
 			m.poll, m.event = nil, nil
 			m.topicTitle, m.boardTitle = "", ""
@@ -200,6 +211,9 @@ func (m wishModel) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 		case m.topicID != 0:
 			m.posts, m.topicTitle, m.note = msg.posts, msg.title, msg.note
 			m.poll, m.event, m.timezone = msg.poll, msg.event, msg.timezone
+		case m.mentionsOpen:
+			m.mentions, m.timezone = msg.mentions, msg.timezone
+			m.mentionIndex = min(m.mentionIndex, max(0, len(m.mentions)-1))
 		case m.boardID != 0:
 			m.topics, m.boardTitle = msg.topics, msg.title
 			m.topicIndex = min(m.topicIndex, max(0, len(m.topics)-1))
@@ -225,6 +239,11 @@ func (m wishModel) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 			return m, nil
 		}
 		switch key {
+		case "m":
+			if m.boardID != 0 || m.topicID != 0 || m.mentionsOpen {
+				return m, nil
+			}
+			m.mentionsOpen, m.mentionIndex, m.mentionPage = true, 0, 0
 		case "n":
 			if m.boardID != 0 && m.topicID == 0 && m.canPost {
 				return m.compose()
@@ -243,6 +262,8 @@ func (m wishModel) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 		case "esc", "left":
 			if m.topicID != 0 {
 				m.topicID = 0
+			} else if m.mentionsOpen {
+				m.mentionsOpen = false
 			} else if m.boardID != 0 {
 				m.boardID = 0
 			} else {
@@ -250,6 +271,17 @@ func (m wishModel) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 			}
 		case "enter", "right":
 			if m.topicID != 0 {
+				return m, nil
+			}
+			if m.mentionsOpen && len(m.mentions) > 0 {
+				post := m.mentions[m.mentionIndex].Post
+				m.topicID, m.postPage = post.TopicID, (post.Number-1)/wishPageSize
+				m.generation++
+				m.canPost = false
+				m.loading, m.scroll, m.message, m.notice = true, 0, "", ""
+				m.targetPost = post.ID
+				return m, m.load()
+			} else if m.mentionsOpen {
 				return m, nil
 			}
 			if m.boardID != 0 && len(m.topics) > 0 {
@@ -271,6 +303,8 @@ func (m wishModel) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 					m.targetPost = 0
 				}
 				m.scroll = max(0, m.scroll+step)
+			case m.mentionsOpen:
+				m.mentionIndex = max(0, min(len(m.mentions)-1, m.mentionIndex+step))
 			case m.boardID != 0:
 				m.topicIndex = max(0, min(len(m.topics)-1, m.topicIndex+step))
 			default:
@@ -278,12 +312,15 @@ func (m wishModel) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 			}
 			return m, nil
 		case "pgup", "pgdown":
-			if m.boardID == 0 {
+			if m.boardID == 0 && m.topicID == 0 && !m.mentionsOpen {
 				return m, nil
 			}
 			page := &m.topicPage
-			if m.topicID != 0 {
+			switch {
+			case m.topicID != 0:
 				page = &m.postPage
+			case m.mentionsOpen:
+				page = &m.mentionPage
 			}
 			if key == "pgdown" && m.more {
 				(*page)++
@@ -293,7 +330,7 @@ func (m wishModel) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 				return m, nil
 			}
 			if m.topicID == 0 {
-				m.topicIndex = 0
+				m.topicIndex, m.mentionIndex = 0, 0
 			}
 		case "r":
 		default:
@@ -319,7 +356,7 @@ func (m wishModel) View() tea.View {
 	if m.images != nil {
 		return m.imageView(width, height)
 	}
-	title, help := "Witmoot  /  Boards", "j/k: move  Enter: board  r: refresh  q: quit"
+	title, help := "Witmoot  /  Boards", "j/k: move  Enter: board  m: mentions  r: refresh  q: quit"
 	switch {
 	case m.topicID != 0:
 		title = "Witmoot  /  " + wishText(m.topicTitle, false)
@@ -330,6 +367,9 @@ func (m wishModel) View() tea.View {
 		if m.canPost {
 			help = "a: reply  " + help
 		}
+	case m.mentionsOpen:
+		title = "Witmoot  /  Mentions"
+		help = fmt.Sprintf("Page %d  j/k: move  Enter: open  PgUp/PgDn: page  Esc: back", m.mentionPage+1)
 	case m.boardID != 0:
 		title = "Witmoot  /  " + wishText(m.boardTitle, false)
 		help = fmt.Sprintf("Page %d  j/k: move  Enter: thread  PgUp/PgDn: page  Esc: back", m.topicPage+1)
@@ -347,6 +387,20 @@ func (m wishModel) View() tea.View {
 	case m.topicID != 0:
 		lines, target := m.threadLines(width)
 		content = lines[min(max(m.scroll, target), max(0, len(lines)-room)):]
+	case m.mentionsOpen:
+		page := Page{timezone: m.timezone}
+		start := max(0, m.mentionIndex-room+1)
+		for i, item := range m.mentions[min(start, len(m.mentions)):] {
+			state := "    "
+			if item.Unread {
+				state = "new "
+			}
+			line := fmt.Sprintf("%s%s  %s in %s  %s", state, wishText(item.Post.Topic.Title, false), wishText(item.Post.Author, false), wishText(item.Post.Topic.BoardName, false), page.Stamp(item.Post.CreatedAt))
+			content = append(content, wishSelection(i+start == m.mentionIndex, line))
+		}
+		if len(m.mentions) == 0 {
+			content = []string{"No one has mentioned you yet."}
+		}
 	case m.boardID != 0:
 		if m.archived {
 			content = append(content, wishArchived)
