@@ -87,9 +87,13 @@ Owners choose the mode under **Settings**. It applies right away.
 
 | Mode | Who can browse and post | Joining | New conversations |
 | --- | --- | --- | --- |
-| **Personal** | Owners only | Disabled, including invitations | Owners only |
-| **Private** | Signed-in members and owners | Invitation required | Members only |
-| **Open** | Visitors read public conversations; members post | Anyone can register | Public |
+| **Personal** | Owners only | Disabled, including invitations and requests | Owners only |
+| **Private** | Signed-in members and owners | Invitation required; with **Let people ask to join**, anyone can ask and an owner approves | Members only |
+| **Open** | Visitors read public conversations; members post | Anyone can register; with **Approve new accounts**, new accounts wait for an owner | Public |
+
+Both options are under the mode choice on **Settings**, start off, and apply
+only in their own mode. A valid invitation always makes an account at once,
+without waiting, in Private and Open.
 
 Each conversation keeps its audience when the mode changes, and replies share
 it. Owners read everything. Members read public and members-only conversations.
@@ -159,6 +163,35 @@ and ends that account's sessions. `witmoot reset-link --username NAME
 [--expires 48h]` prints a reset link, `witmoot list-users` lists accounts, and
 `witmoot admin` opens an interactive account manager. When run as root, these
 commands read the service configuration and act as the service user.
+
+## Requests to join
+
+With **Let people ask to join** (Private) or **Approve new accounts** (Open)
+turned on, people without an invitation go to `/ask`. They choose a username
+and password and can write a message to the owners of up to 500 characters.
+That makes a pending account. It holds the username but can do nothing:
+signing in with it shows only "Your request is waiting for an owner to approve
+it", with buttons to sign out or withdraw the request. A pending account is not
+listed, counted, mentioned, sent digests or notifications, and cannot read
+members-only conversations, use an API key or sign in over SSH. In Open mode
+with approval, `/join` without an invitation sends people to `/ask`.
+
+Owners see **Requests to join** at the top of **Members**, with each username,
+message, when it came in and when it will be deleted, and **Approve** or
+**Decline** buttons. A badge beside the **Account** menu and its **Members**
+item counts the waiting requests. Approving makes an ordinary member, never an
+owner; their entry on **Members** then says they joined by request, who
+approved it and when, with their message. Declining deletes the account and
+frees the username. A request nobody answers is deleted after 30 days.
+
+When mail and `WITMOOT_BASE_URL` are set, every owner with a confirmed email
+address gets one email per request. The email names the requester, quotes the
+message and links to **Members**; replying to it approves nobody.
+
+Under **Settings → Requests to join**, owners set how many requests may wait at
+once (default 50, 1 to 1000; beyond it the form says requests are paused) and
+how many requests one network may send an hour (default 5, 1 to 60). Changes
+apply to the next request.
 
 ## Invitations
 

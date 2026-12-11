@@ -56,8 +56,10 @@ One installation serves one board. Owners choose a mode in **Settings**:
 
 - **Personal** is an owner-only notebook. Invitations are off and every owner
   has access.
-- **Private** is an invited group.
+- **Private** is an invited group. Owners can also let people ask to join and
+  approve each request.
 - **Open** offers public reading and registration. Posting needs an account.
+  Owners can make new accounts wait for their approval.
 
 Boards hold conversations, and replies follow in order. The mode sets the
 audience for new conversations: owners, members, or everyone. A conversation
