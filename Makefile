@@ -42,7 +42,7 @@ test-imvault: build ## Test image integration (set IMVAULT_BINARY; see README)
 test-proxies: ## Test nginx and Apache TLS proxy examples (needs both servers)
 	go test -tags=proxyintegration -count=1 -timeout=60s ./contrib/proxy
 
-MUTATION_TABLES := scripts/mutations/api.json scripts/mutations/audit.json scripts/mutations/community.json scripts/mutations/digest.json scripts/mutations/drafts.json scripts/mutations/integration.json scripts/mutations/mentions.json scripts/mutations/recent.json scripts/mutations/setup.json scripts/mutations/views.json scripts/mutations/wish.json
+MUTATION_TABLES := scripts/mutations/api.json scripts/mutations/audit.json scripts/mutations/community.json scripts/mutations/digest.json scripts/mutations/drafts.json scripts/mutations/integration.json scripts/mutations/join.json scripts/mutations/mentions.json scripts/mutations/recent.json scripts/mutations/setup.json scripts/mutations/views.json scripts/mutations/wish.json
 
 test-mutations: ## Verify community and comfylib integration regressions reject deliberate defects (needs Python 3)
 	GOWORK=off python3 scripts/comfy.py mutate $(MUTATION_TABLES)

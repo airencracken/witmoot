@@ -109,7 +109,7 @@ func (a *App) notifyOwners(ctx context.Context, request join.Request) error {
 	if !a.mailer.Enabled() || a.config.BaseURL == "" {
 		return nil
 	}
-	owners, err := collect(ctx, a.store.db, `SELECT confirmed_email, timezone FROM users
+	owners, err := collect(ctx, a.store.db, `SELECT email, timezone FROM users
 		WHERE role = 'owner' AND deleted = 0 AND suspended = 0 AND join_nonce IS NULL AND email <> '' AND confirmed_email = email ORDER BY id`, nil,
 		func(rows *sql.Rows) (owner [2]string, err error) {
 			return owner, rows.Scan(&owner[0], &owner[1])

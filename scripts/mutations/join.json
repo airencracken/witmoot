@@ -1,0 +1,210 @@
+[
+ {
+  "name": "pending accounts hold no session",
+  "file": "internal/forum/store.go",
+  "before": "AND s.expires_at > ? AND u.suspended = 0 AND u.join_nonce IS NULL`",
+  "after": "AND s.expires_at > ? AND u.suspended = 0`",
+  "package": "./internal/forum",
+  "run": "^TestPendingAccountsAreInvisibleAndPowerless$"
+ },
+ {
+  "name": "requireActive refuses pending accounts",
+  "file": "internal/forum/community_store.go",
+  "before": "\"SELECT suspended FROM users WHERE id = ? AND join_nonce IS NULL\"",
+  "after": "\"SELECT suspended FROM users WHERE id = ?\"",
+  "package": "./internal/forum",
+  "run": "^TestPendingAccountsAreInvisibleAndPowerless$"
+ },
+ {
+  "name": "pending API keys are refused",
+  "file": "internal/forum/api.go",
+  "before": "AND u.deleted=0 AND u.join_nonce IS NULL`, prefix)",
+  "after": "AND u.deleted=0`, prefix)",
+  "package": "./internal/forum",
+  "run": "^TestPendingAccountsAreInvisibleAndPowerless$"
+ },
+ {
+  "name": "pending readers see no members-only conversations",
+  "file": "internal/forum/access.go",
+  "before": "(suspended = 1 OR join_nonce IS NOT NULL)",
+  "after": "(suspended = 1)",
+  "package": "./internal/forum",
+  "run": "^TestPendingAccountsAreInvisibleAndPowerless$"
+ },
+ {
+  "name": "member count leaves out pending accounts",
+  "file": "internal/forum/store.go",
+  "before": "\"SELECT count(*) FROM users WHERE deleted=0 AND join_nonce IS NULL\"",
+  "after": "\"SELECT count(*) FROM users WHERE deleted=0\"",
+  "package": "./internal/forum",
+  "run": "^TestPendingAccountsAreInvisibleAndPowerless$"
+ },
+ {
+  "name": "members page leaves out pending accounts",
+  "file": "internal/forum/reset_store.go",
+  "before": "WHERE u.deleted=0 AND u.join_nonce IS NULL ORDER BY u.role DESC",
+  "after": "WHERE u.deleted=0 ORDER BY u.role DESC",
+  "package": "./internal/forum",
+  "run": "^TestPendingAccountsAreInvisibleAndPowerless$"
+ },
+ {
+  "name": "digests skip pending accounts",
+  "file": "internal/forum/digest.go",
+  "before": "FROM users u WHERE u.digest_enabled=1 AND u.suspended=0 AND u.deleted=0 AND u.join_nonce IS NULL AND",
+  "after": "FROM users u WHERE u.digest_enabled=1 AND u.suspended=0 AND u.deleted=0 AND",
+  "package": "./internal/forum",
+  "run": "^TestPendingAccountsAreInvisibleAndPowerless$"
+ },
+ {
+  "name": "SSH refuses pending accounts",
+  "file": "internal/forum/wish.go",
+  "before": "AND suspended=0 AND deleted=0 AND join_nonce IS NULL\", name)",
+  "after": "AND suspended=0 AND deleted=0\", name)",
+  "package": "./internal/forum",
+  "run": "^TestPendingAccountsAreInvisibleAndPowerless$"
+ },
+ {
+  "name": "owners cannot suspend a pending account as a member",
+  "file": "internal/forum/community_store.go",
+  "before": "suspension_revision FROM users WHERE id = ? AND deleted=0 AND join_nonce IS NULL\", memberID)",
+  "after": "suspension_revision FROM users WHERE id = ? AND deleted=0\", memberID)",
+  "package": "./internal/forum",
+  "run": "^TestPendingAccountsAreInvisibleAndPowerless$"
+ },
+ {
+  "name": "pending sign-in opens only the waiting page",
+  "file": "internal/forum/auth.go",
+  "before": "\tif user.AwaitingApproval {\n\t\treturn user, \"\", join.ErrPending\n\t}",
+  "after": "",
+  "package": "./internal/forum",
+  "run": "^TestPendingSignInGetsTheWaitingPage$"
+ },
+ {
+  "name": "member routes send pending browsers to the waiting page",
+  "file": "internal/forum/web.go",
+  "before": "\t\tif state(r).User == nil {\n\t\t\tif a.redirectPending(w, r) {\n\t\t\t\treturn\n\t\t\t}",
+  "after": "\t\tif state(r).User == nil {\n\t\t\tif false {\n\t\t\t\treturn\n\t\t\t}",
+  "package": "./internal/forum",
+  "run": "^TestPendingAccountOnEveryMemberRoute$"
+ },
+ {
+  "name": "readable routes send pending browsers to the waiting page",
+  "file": "internal/forum/access.go",
+  "before": "\t\tif state(r).User == nil && a.redirectPending(w, r) {",
+  "after": "\t\tif false {",
+  "package": "./internal/forum",
+  "run": "^TestPendingAccountOnEveryMemberRoute$"
+ },
+ {
+  "name": "Open with approval refuses registration without an invitation",
+  "file": "internal/forum/store.go",
+  "before": "if inviteHash == \"\" && access.Approval() {",
+  "after": "if false {",
+  "package": "./internal/forum",
+  "run": "^TestOpenWithApprovalTurnsSignUpIntoRequests$"
+ },
+ {
+  "name": "Personal takes no requests",
+  "file": "internal/forum/settings.go",
+  "before": "\tcase a.Mode == ModePersonal:\n\t\treturn join.ModeClosed\n",
+  "after": "",
+  "package": "./internal/forum",
+  "run": "^TestAccessJoinModes$"
+ },
+ {
+  "name": "Private requests need their switch",
+  "file": "internal/forum/settings.go",
+  "before": "a.Mode == ModePrivate && a.JoinRequests:",
+  "after": "a.Mode == ModePrivate:",
+  "package": "./internal/forum",
+  "run": "^TestAccessJoinModes$"
+ },
+ {
+  "name": "the request store checks the cap",
+  "file": "internal/forum/join_store.go",
+  "before": "if waiting >= limit {",
+  "after": "if waiting > limit {",
+  "package": "./internal/forum",
+  "run": "^TestJoinStoreContract$"
+ },
+ {
+  "name": "approval needs the nonce",
+  "file": "internal/forum/join_store.go",
+  "before": "WHERE id = ?1 AND join_nonce = ?2 AND join_requested_at > ?5`",
+  "after": "WHERE id = ?1 AND join_nonce IS NOT NULL AND join_requested_at > ?5`",
+  "package": "./internal/forum",
+  "run": "^TestJoinStoreContract$"
+ },
+ {
+  "name": "decline deletes only pending accounts",
+  "file": "internal/forum/join_store.go",
+  "before": "\"DELETE FROM users WHERE id = ?1 AND join_nonce = ?2\"",
+  "after": "\"DELETE FROM users WHERE id = ?1\"",
+  "package": "./internal/forum",
+  "run": "^TestOwnerQueueBadgeAndDecisions$"
+ },
+ {
+  "name": "the request pages skip Witmoot's CSRF check only for themselves",
+  "file": "internal/forum/join_web.go",
+  "before": "return path == joinPrefix || strings.HasPrefix(path, joinPrefix+\"/\")",
+  "after": "return strings.HasPrefix(path, \"/\")",
+  "package": "./internal/forum",
+  "run": "^TestOwnerQueueBadgeAndDecisions$"
+ },
+ {
+  "name": "owners get the badge",
+  "file": "internal/forum/web.go",
+  "before": "\t\tp.JoinBadge = join.Badge(waiting)",
+  "after": "\t\t_ = waiting",
+  "package": "./internal/forum",
+  "run": "^TestOwnerQueueBadgeAndDecisions$"
+ },
+ {
+  "name": "owners are emailed at confirmed addresses",
+  "file": "internal/forum/join_web.go",
+  "before": "AND email <> '' AND confirmed_email = email ORDER BY id`",
+  "after": "AND email <> '' ORDER BY id`",
+  "package": "./internal/forum",
+  "run": "^TestOwnersAreEmailedOncePerRequest$"
+ },
+ {
+  "name": "the background sweep expires requests",
+  "file": "internal/forum/background.go",
+  "before": "if _, err := a.joinRequests.Expire(ctx); err != nil && ctx.Err() == nil {",
+  "after": "if err := ctx.Err(); err != nil {",
+  "package": "./internal/forum",
+  "run": "^TestBackgroundSweepExpiresRequests$"
+ },
+ {
+  "name": "limits are stored only within bounds",
+  "file": "internal/forum/settings.go",
+  "before": "\tif !l.Valid() {\n\t\treturn join.ErrLimits\n\t}\n",
+  "after": "",
+  "package": "./internal/forum",
+  "run": "^TestJoinLimitsFormSavesWithinBounds$"
+ },
+ {
+  "name": "deleting an account clears its join message",
+  "file": "internal/forum/account_delete.go",
+  "before": "suspended=1, join_message='',",
+  "after": "suspended=1,",
+  "package": "./internal/forum",
+  "run": "^TestJoinRecordSurvivesApproverDeletion$"
+ },
+ {
+  "name": "a deleted approver is reported gone",
+  "file": "internal/forum/join_store.go",
+  "before": "WHERE a.id = u.join_approved_by AND a.deleted = 0), 0)",
+  "after": "WHERE a.id = u.join_approved_by), 0)",
+  "package": "./internal/forum",
+  "run": "^TestJoinRecordSurvivesApproverDeletion$"
+ },
+ {
+  "name": "account commands refuse requests to join",
+  "file": "cmd/witmoot/accounts.go",
+  "before": "if err == nil && user.AwaitingApproval {",
+  "after": "if false {",
+  "package": "./cmd/witmoot",
+  "run": "^TestAccountCommandsIgnoreRequestsToJoin$"
+ }
+]

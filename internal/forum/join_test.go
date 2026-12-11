@@ -267,7 +267,11 @@ func TestPendingAccountsAreInvisibleAndPowerless(t *testing.T) {
 	p := plantPending(t, s, "waiting1")
 	// Give the pending account everything a member could have set, as a
 	// restored or tampered database might.
-	if _, err := s.db.Exec(`UPDATE users SET email='w@example.test', confirmed_email='w@example.test', digest_enabled=1 WHERE id=?`, p.ID); err != nil {
+	// Changing the address clears its confirmation, so confirm it after.
+	if _, err := s.db.Exec(`UPDATE users SET email='w@example.test', digest_enabled=1 WHERE id=?`, p.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.db.Exec(`UPDATE users SET confirmed_email='w@example.test' WHERE id=?`, p.ID); err != nil {
 		t.Fatal(err)
 	}
 
@@ -354,7 +358,21 @@ func TestPendingAccountsAreInvisibleAndPowerless(t *testing.T) {
 		}
 	})
 	t.Run("mentions", func(t *testing.T) {
-		if _, _, err := s.Reply(ctx, topic, owner.ID, "Hello @waiting1 and @marisol"); err != nil {
+		// A public conversation on an Open site, which anybody may read, so
+		// only the mention rule keeps the pending account out.
+		if err := s.SetMode(ctx, ModeOpen); err != nil {
+			t.Fatal(err)
+		}
+		defer func() {
+			if err := s.SetMode(ctx, ModePrivate); err != nil {
+				t.Error(err)
+			}
+		}()
+		public, err := s.CreateTopic(ctx, 1, owner.ID, "Open picnic", "Everyone welcome", AudiencePublic)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, _, err := s.Reply(ctx, public, owner.ID, "Hello @waiting1 and @marisol"); err != nil {
 			t.Fatal(err)
 		}
 		var pending, ordinary int
@@ -422,9 +440,8 @@ func TestPendingAccountsAreInvisibleAndPowerless(t *testing.T) {
 		if _, err := s.Topic(ctx, topic, reader); !errors.Is(err, sql.ErrNoRows) {
 			t.Fatalf("a pending reader opened a members-only conversation: %v", err)
 		}
-		visible, _, err := s.Topics(ctx, 0, "", 20, 0, &User{ID: member, Role: "member"})
-		if err != nil || len(visible) != 1 {
-			t.Fatalf("a member sees %d conversations, %v; want 1", len(visible), err)
+		if _, err := s.Topic(ctx, topic, &User{ID: member, Role: "member"}); err != nil {
+			t.Fatalf("a member cannot open the members-only conversation: %v", err)
 		}
 	})
 	t.Run("acting", func(t *testing.T) {
