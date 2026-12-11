@@ -13,6 +13,7 @@ import (
 	"github.com/airencracken/comfylib/apiscope"
 	"github.com/airencracken/comfylib/autobackup"
 	"github.com/airencracken/comfylib/displaytime"
+	"github.com/airencracken/comfylib/join"
 	"github.com/airencracken/comfylib/navigation"
 	"github.com/airencracken/comfylib/problem"
 	"github.com/airencracken/comfylib/suite"
@@ -73,6 +74,9 @@ type App struct {
 	mailer      smtp.Sender
 	exportSlots chan struct{}
 	monitor     *analytics.Monitor
+	// joinRequests and joinPages take requests to join; see join_web.go.
+	joinRequests *join.Requests
+	joinPages    *join.Pages
 	// now is the clock for scheduled work; tests replace it.
 	now func() time.Time
 }
@@ -81,6 +85,9 @@ type requestState struct {
 	User *User
 	CSRF string
 	Mode Mode
+	// Asks is set when people without an invitation may ask to join, and
+	// Approval when an Open site makes new accounts wait for an owner.
+	Asks, Approval bool
 }
 type stateKey struct{}
 
@@ -113,6 +120,12 @@ type Page struct {
 	TimezoneError   string
 	Overview        admin.View
 	Backups         autobackup.Status
+	// Requests to join: the request pages' content, the owners' badge,
+	// queue and limits form, and the two request options on Settings.
+	JoinContent, JoinBadge, JoinQueue, JoinLimits template.HTML
+	JoinNotice                                    string
+	JoinRequests, ApproveOpen, AsksToJoin         bool
+	ApprovalOn                                    bool
 
 	Biography                                                   memberprofile.Profile
 	ProfileMember                                               MemberProfile
@@ -179,7 +192,7 @@ type Page struct {
 // pageTemplates names the template that draws each view. Any other view,
 // including "error", is drawn as a plain error page.
 var pageTemplates = map[string]string{
-	"about": "about", "account": "account", "unsubscribe": "unsubscribe", "confirm-email": "confirm-email", "two-factor": "two-factor", "album-preview": "album-preview", "archive": "archive",
+	"about": "about", "account": "account", "unsubscribe": "unsubscribe", "confirm-email": "confirm-email", "two-factor": "two-factor", "album-preview": "album-preview", "archive": "archive", "ask": "ask",
 	"avatar-library": "avatar-library", "board": "board", "board-action": "board-action",
 	"board-settings": "board-settings", "boards": "boards", "bookmarks": "bookmarks", "compose": "compose",
 	"delete-account": "delete-account", "discussion-done": "discussion-done", "edit-post": "edit-post",
@@ -397,6 +410,9 @@ func New(store *Store, config Config) (*App, error) {
 	if err = a.registerSharedSignIn(mux); err != nil {
 		return nil, err
 	}
+	if err = a.setupJoin(mux); err != nil {
+		return nil, err
+	}
 	a.monitor = analytics.NewMonitor(a.store.AnalyticsDB())
 	// The monitor wraps the mux itself so it can read each request's route pattern.
 	a.handler = http.NewCrossOriginProtection().Handler(a.middleware(analytics.Maintenance(a.store.AnalyticsDB(), a.monitor.Middleware(mux))))
@@ -454,12 +470,12 @@ func (a *App) middleware(next http.Handler) http.Handler {
 			next.ServeHTTP(w, r)
 			return
 		}
-		mode, err := a.store.Mode(r.Context())
+		access, err := a.store.Access(r.Context())
 		if err != nil {
 			a.serverError(w, r, err)
 			return
 		}
-		state := requestState{Mode: mode}
+		state := requestState{Mode: access.Mode, Asks: access.AcceptsRequests(), Approval: access.Approval()}
 		session := ""
 		if c, err := r.Cookie(a.cookieName("session")); err == nil && validToken(c.Value) {
 			user, err := a.store.Session(r.Context(), token.Hash(c.Value))
@@ -473,7 +489,9 @@ func (a *App) middleware(next http.Handler) http.Handler {
 		}
 		state.CSRF = a.expectedCSRF(w, r, session)
 		r = r.WithContext(context.WithValue(r.Context(), stateKey{}, state))
-		if isMutating(r.Method) {
+		// The request pages check their own CSRF token and body size; a
+		// stranger asking to join has no Witmoot session to derive one from.
+		if isMutating(r.Method) && !isJoinPath(r.URL.Path) {
 			// URL-encoded Unicode can use twelve bytes per character on the wire.
 			limit := int64(256 << 10)
 			contentType, _, _ := mime.ParseMediaType(r.Header.Get("Content-Type"))
@@ -534,6 +552,9 @@ func state(r *http.Request) requestState {
 func (a *App) signedIn(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if state(r).User == nil {
+			if a.redirectPending(w, r) {
+				return
+			}
 			a.redirect(w, r, "/login")
 			return
 		}
@@ -630,6 +651,14 @@ func (a *App) renderPage(w http.ResponseWriter, r *http.Request, status int, p P
 	p.TimezoneControl = displaytime.Preference{Action: "/account/timezone", CSRF: p.CSRF, Name: p.TimezoneInput, Error: p.TimezoneError}
 	p.Mode, p.CanRead, p.CanPost = state(r).Mode, state(r).canRead(), state(r).canPost()
 	p.CanManageInvites = state(r).User != nil && state(r).User.Role == "owner"
+	p.AsksToJoin, p.ApprovalOn = state(r).Asks, state(r).Approval
+	if p.CanManageInvites && a.joinRequests != nil {
+		waiting, err := a.joinRequests.Count(r.Context())
+		if err != nil {
+			return err
+		}
+		p.JoinBadge = join.Badge(waiting)
+	}
 	if p.Board.ID != 0 {
 		p.CanPost = p.CanPost && boardWriteError(p.Board.Access, p.Board.Archived) == nil
 	}
@@ -750,6 +779,9 @@ func pagination(r *http.Request, p *Page, page int, more bool) {
 }
 
 func (a *App) home(w http.ResponseWriter, r *http.Request) {
+	if state(r).User == nil && a.redirectPending(w, r) {
+		return
+	}
 	if !state(r).canRead() {
 		if state(r).User != nil {
 			a.fail(w, r, 403, errPersonal.Error())

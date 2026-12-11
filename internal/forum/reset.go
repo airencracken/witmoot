@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"github.com/airencracken/comfylib/analytics"
+	"github.com/airencracken/comfylib/displaytime"
 	"log/slog"
 	"net/http"
 	"strings"
@@ -256,6 +257,14 @@ func (a *App) renderMembers(w http.ResponseWriter, r *http.Request, status int, 
 		a.serverError(w, r, err)
 		return
 	}
+	times := displaytime.New(state(r).User.Timezone)
+	for i := range members {
+		members[i].JoinRecord = joinRecord(members[i], members[i].joinApproverName, times)
+	}
+	if p.JoinQueue, err = a.joinQueue(r, p.JoinNotice); err != nil {
+		a.serverError(w, r, err)
+		return
+	}
 	p.View, p.Title, p.Members, p.MailEnabled = "members", "Members", members, a.mailer.Enabled()
 	a.render(w, r, status, p)
 }
@@ -272,7 +281,14 @@ func (a *App) members(w http.ResponseWriter, r *http.Request) {
 	case "restore":
 		notice = "The member can sign in again."
 	}
-	a.renderMembers(w, r, 200, Page{Notice: notice})
+	joinNotice := ""
+	switch r.URL.Query().Get("saved") {
+	case "join-approved":
+		joinNotice = "The request was approved. They can sign in now."
+	case "join-declined":
+		joinNotice = "The request was declined and deleted."
+	}
+	a.renderMembers(w, r, 200, Page{Notice: notice, JoinNotice: joinNotice})
 }
 
 // createResetLink issues a single-use link for one member. The owner can copy

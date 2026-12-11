@@ -58,7 +58,7 @@ const boardPermissions = `group_access AS (
 
 // All aggregate and detail reads start with this same audience filter.
 const visibleTopics = `WITH requested_reader AS (SELECT ? AS id, ? AS owner),
-reader AS (SELECT r.* FROM requested_reader r WHERE NOT EXISTS (SELECT 1 FROM users WHERE id = r.id AND suspended = 1)), ` + boardPermissions + `,
+reader AS (SELECT r.* FROM requested_reader r WHERE NOT EXISTS (SELECT 1 FROM users WHERE id = r.id AND (suspended = 1 OR join_nonce IS NOT NULL))), ` + boardPermissions + `,
 visible_boards AS (SELECT * FROM board_permissions WHERE access != 'none'), visible_topics AS (
 	SELECT t.* FROM topics t JOIN visible_boards b ON b.id = t.board_id CROSS JOIN reader r
 	WHERE t.audience = 'public' OR (r.id != 0 AND t.audience = 'members') OR r.owner
@@ -139,6 +139,9 @@ func (t Topic) AudienceLabel() string {
 
 func (a *App) readable(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		if state(r).User == nil && a.redirectPending(w, r) {
+			return
+		}
 		if !state(r).canRead() {
 			if state(r).User == nil {
 				a.redirect(w, r, "/login")

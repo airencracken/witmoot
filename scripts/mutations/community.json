@@ -202,8 +202,8 @@
   {
     "name": "stale reader guard",
     "file": "internal/forum/access.go",
-    "before": "WHERE id = r.id AND suspended = 1",
-    "after": "WHERE id = r.id AND suspended = 1 AND 0",
+    "before": "WHERE id = r.id AND (suspended = 1 OR join_nonce IS NOT NULL)",
+    "after": "WHERE id = r.id AND (suspended = 1 AND 0 OR join_nonce IS NOT NULL)",
     "package": "./internal/forum",
     "run": "^TestSuspensionRevokesAccessAndRestorePreservesContributions$"
   },
@@ -282,8 +282,8 @@
   {
     "name": "inviter permission at registration",
     "file": "internal/forum/store.go",
-    "before": "AND u.suspended = 0 AND (u.role = 'owner' OR u.can_invite = 1)",
-    "after": "AND u.suspended = 0",
+    "before": "AND u.suspended = 0 AND u.deleted = 0 AND u.join_nonce IS NULL AND (u.role = 'owner' OR u.can_invite = 1)",
+    "after": "AND u.suspended = 0 AND u.deleted = 0 AND u.join_nonce IS NULL",
     "package": "./internal/forum",
     "run": "^TestRegisterRequiresInviterPermission$"
   },
@@ -370,8 +370,8 @@
   {
     "name": "state-changing methods",
     "file": "internal/forum/web.go",
-    "before": "if isMutating(r.Method) {",
-    "after": "if r.Method == http.MethodPost {",
+    "before": "if isMutating(r.Method) && !isJoinPath(r.URL.Path) {",
+    "after": "if r.Method == http.MethodPost && !isJoinPath(r.URL.Path) {",
     "package": "./internal/forum",
     "run": "^TestEveryStateChangingMethodNeedsTheToken$"
   },

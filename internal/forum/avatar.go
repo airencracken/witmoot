@@ -87,7 +87,7 @@ func (s *Store) SaveAvatar(ctx context.Context, userID int64, content []byte) er
 	if err != nil {
 		return err
 	}
-	result, err := s.db.ExecContext(ctx, `INSERT INTO user_avatars(user_id, content, updated_at, animation) SELECT id, ?, ?, ? FROM users WHERE id=? AND deleted=0 AND suspended=0
+	result, err := s.db.ExecContext(ctx, `INSERT INTO user_avatars(user_id, content, updated_at, animation) SELECT id, ?, ?, ? FROM users WHERE id=? AND deleted=0 AND suspended=0 AND join_nonce IS NULL
 		ON CONFLICT(user_id) DO UPDATE SET content = excluded.content, updated_at = excluded.updated_at, animation = excluded.animation`,
 		clean, time.Now().Unix(), animation, userID)
 	if err != nil {
@@ -337,7 +337,7 @@ func (s *Store) AnimateAvatars(ctx context.Context, userID int64) (bool, error) 
 }
 
 func (s *Store) SetAnimateAvatars(ctx context.Context, userID int64, animate bool) error {
-	result, err := s.db.ExecContext(ctx, "INSERT INTO avatar_preferences(user_id,animate) SELECT id,? FROM users WHERE id=? AND deleted=0 AND suspended=0 ON CONFLICT(user_id) DO UPDATE SET animate=excluded.animate", animate, userID)
+	result, err := s.db.ExecContext(ctx, "INSERT INTO avatar_preferences(user_id,animate) SELECT id,? FROM users WHERE id=? AND deleted=0 AND suspended=0 AND join_nonce IS NULL ON CONFLICT(user_id) DO UPDATE SET animate=excluded.animate", animate, userID)
 	if err != nil {
 		return err
 	}

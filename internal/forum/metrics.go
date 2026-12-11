@@ -12,7 +12,7 @@ import (
 // Authorization is performed by the owner/admin HTTP handler before this call.
 func (s *Store) Metrics(ctx context.Context, now time.Time) ([]admin.Metric, error) {
 	return admin.Collect(ctx, s.db, []admin.Query{
-		{Label: "Members", SQL: "SELECT count(*) FROM users WHERE suspended=0", Detail: "", Bytes: false},
+		{Label: "Members", SQL: "SELECT count(*) FROM users WHERE suspended=0 AND join_nonce IS NULL", Detail: "", Bytes: false},
 		{Label: "Boards", SQL: "SELECT count(*) FROM boards", Detail: "", Bytes: false},
 		{Label: "Conversations", SQL: "SELECT count(*) FROM topics", Detail: "", Bytes: false},
 		{Label: "Posts", SQL: "SELECT count(*) FROM posts WHERE removed=0", Detail: "", Bytes: false},

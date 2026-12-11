@@ -32,18 +32,18 @@
 				<a href="/search" {{if eq .View "search"}}aria-current="page"{{end}}>Search</a>
 				{{end}}
 				{{if .User}}
-				<details class="comfy-menu comfy-account"><summary>Account</summary><div class="comfy-menu-panel">
+				<details class="comfy-menu comfy-account"><summary>Account{{.JoinBadge}}</summary><div class="comfy-menu-panel">
 					{{if sharedSignIn}}<a href="/auth/shared/manage" hx-boost="false">Community sign-in</a>{{end}}
 					<p class="comfy-menu-label">Signed in as {{.User.Username}}</p>
 					<a href="/account" {{if eq .View "account"}}aria-current="page"{{end}}>Your account</a>
-					{{if eq .User.Role "owner"}}<a href="/boards/manage">Manage boards</a><a href="/groups">Manage groups</a><a href="/members">Members</a><a href="/settings">Settings</a>{{end}}
+					{{if eq .User.Role "owner"}}<a href="/boards/manage">Manage boards</a><a href="/groups">Manage groups</a><a href="/members">Members{{.JoinBadge}}</a><a href="/settings">Settings</a>{{end}}
 					{{if and (ne .Mode "personal") (or (eq .User.Role "owner") .User.CanInvite)}}<a href="/invites">Invites</a>{{end}}
 					{{if .ImagesEnabled}}<a href="/account/imvault">Images</a>{{end}}
 					{{template "theme-picker"}}
 					<hr><form method="post" action="/logout"><input type="hidden" name="csrf" value="{{.CSRF}}"><button class="text-button" type="submit">Sign out</button></form>
 				</div></details>
 				{{else}}
-				{{if eq .Mode "open"}}<a href="/join">Join our board</a>{{end}}
+				{{if .ApprovalOn}}<a href="/ask">Ask to join</a>{{else if eq .Mode "open"}}<a href="/join">Join our board</a>{{else if .AsksToJoin}}<a href="/ask">Ask to join</a>{{end}}
 				<a href="/login" class="button small">Sign in</a>
 				{{template "theme-picker"}}
 				{{end}}

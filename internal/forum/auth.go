@@ -1,9 +1,12 @@
 package forum
 
 import (
+	"context"
 	"database/sql"
 	"errors"
+
 	"github.com/airencracken/comfylib/analytics"
+	"github.com/airencracken/comfylib/join"
 	comfypassword "github.com/airencracken/comfylib/password"
 	"net/http"
 	"strings"
@@ -30,7 +33,14 @@ func (a *App) joinForm(w http.ResponseWriter, r *http.Request) {
 		a.fail(w, r, 403, "This is a personal board. New accounts and invitations are disabled.")
 		return
 	}
-	a.render(w, r, 200, Page{View: "join", Title: "Make yourself at home", Invitation: r.URL.Query().Get("invite")})
+	invite := r.URL.Query().Get("invite")
+	// With approval on, an Open site's new accounts start as requests; an
+	// invitation still makes an account at once.
+	if invite == "" && state(r).Approval {
+		a.redirect(w, r, joinPrefix)
+		return
+	}
+	a.render(w, r, 200, Page{View: "join", Title: "Make yourself at home", Invitation: invite})
 }
 
 func (a *App) authAllowed(w http.ResponseWriter, r *http.Request) bool {
@@ -52,16 +62,19 @@ func (a *App) login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	name, password := strings.TrimSpace(r.PostForm.Get("username")), r.PostForm.Get("password")
-	user, hash, err := a.store.Credentials(r.Context(), name)
-	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+	user, hash, err := a.store.checkPassword(r.Context(), name, password, a.dummyHash)
+	// A pending account never gets a session: its password opens the
+	// waiting page. One that expired before the sweep fails like a wrong
+	// password.
+	if errors.Is(err, join.ErrPending) && a.joinPages.SignedIn(w, r, user.ID) == nil {
+		a.limiter.refund(a.rateKey(r))
+		return
+	}
+	if err != nil && !errors.Is(err, errSignIn) && !errors.Is(err, join.ErrPending) {
 		a.serverError(w, r, err)
 		return
 	}
-	if errors.Is(err, sql.ErrNoRows) {
-		hash = a.dummyHash
-	}
-	check := bcrypt.CompareHashAndPassword([]byte(hash), []byte(password))
-	if err != nil || check != nil || !comfypassword.Fits(password) {
+	if err != nil {
 		a.countSecurity(r, analytics.RecordFailedSignIn)
 		a.render(w, r, 422, Page{View: "login", Title: "Welcome back", Username: name, Error: "That username and password did not match. Give it another try."})
 		return
@@ -81,6 +94,31 @@ func (a *App) login(w http.ResponseWriter, r *http.Request) {
 	a.signIn(w, r, user.ID)
 }
 
+// errSignIn is every wrong username or password, told apart from nothing.
+var errSignIn = errors.New("username and password do not match")
+
+// checkPassword is Witmoot's username and password check. It compares
+// against a dummy hash for unknown names, so timing reveals nothing, and
+// returns join.ErrPending, with the account, for a request to join whose
+// password matched. Every other failure is errSignIn.
+func (s *Store) checkPassword(ctx context.Context, name, password, dummyHash string) (User, string, error) {
+	user, hash, err := s.Credentials(ctx, name)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return User{}, "", err
+	}
+	if errors.Is(err, sql.ErrNoRows) {
+		hash = dummyHash
+	}
+	check := bcrypt.CompareHashAndPassword([]byte(hash), []byte(password))
+	if err != nil || check != nil || !comfypassword.Fits(password) {
+		return User{}, "", errSignIn
+	}
+	if user.AwaitingApproval {
+		return user, "", join.ErrPending
+	}
+	return user, hash, nil
+}
+
 func (a *App) join(w http.ResponseWriter, r *http.Request) {
 	if !a.authAllowed(w, r) {
 		return
@@ -92,7 +130,9 @@ func (a *App) join(w http.ResponseWriter, r *http.Request) {
 	name, password, invite := strings.TrimSpace(r.PostForm.Get("username")), r.PostForm.Get("password"), strings.TrimSpace(r.PostForm.Get("invite"))
 	p := Page{View: "join", Title: "Make yourself at home", Username: name, Invitation: invite}
 	p.Error = ValidateCredentials(name, password)
-	if (invite != "" || state(r).Mode != ModeOpen) && !validToken(invite) {
+	if invite == "" && state(r).Approval {
+		p.Error = errApproval.Error()
+	} else if (invite != "" || state(r).Mode != ModeOpen) && !validToken(invite) {
 		if invite != "" {
 			a.countSecurity(r, analytics.RecordRejectedToken)
 		}
@@ -116,7 +156,7 @@ func (a *App) join(w http.ResponseWriter, r *http.Request) {
 		a.fail(w, r, 403, err.Error())
 		return
 	}
-	if errors.Is(err, errUsernameTaken) || errors.Is(err, errInvitation) {
+	if errors.Is(err, errUsernameTaken) || errors.Is(err, errInvitation) || errors.Is(err, errApproval) {
 		if errors.Is(err, errInvitation) {
 			a.countSecurity(r, analytics.RecordRejectedToken)
 		}

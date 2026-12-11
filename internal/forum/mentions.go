@@ -174,7 +174,7 @@ func recordMentions(ctx context.Context, tx *sql.Tx, postID, topicID, authorID i
 		}
 		var member User
 		err := tx.QueryRowContext(ctx, `SELECT id,role FROM users WHERE username=? COLLATE NOCASE
- AND deleted=0 AND suspended=0 AND mentions_enabled=1 AND id!=?`, name, authorID).Scan(&member.ID, &member.Role)
+ AND deleted=0 AND suspended=0 AND join_nonce IS NULL AND mentions_enabled=1 AND id!=?`, name, authorID).Scan(&member.ID, &member.Role)
 		if errors.Is(err, sql.ErrNoRows) {
 			continue
 		}
@@ -274,7 +274,7 @@ func (s *Store) mentionsEnabled(ctx context.Context, userID int64) (bool, error)
 }
 
 func (s *Store) setMentionsEnabled(ctx context.Context, userID int64, enabled bool) error {
-	result, err := s.db.ExecContext(ctx, "UPDATE users SET mentions_enabled=? WHERE id=? AND deleted=0 AND suspended=0", enabled, userID)
+	result, err := s.db.ExecContext(ctx, "UPDATE users SET mentions_enabled=? WHERE id=? AND deleted=0 AND suspended=0 AND join_nonce IS NULL", enabled, userID)
 	if err != nil {
 		return err
 	}

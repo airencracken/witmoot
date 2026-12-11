@@ -31,6 +31,14 @@
 				<span><strong>Open</strong><span id="open-help">An open door. Visitors can browse public conversations. Anyone can register; an account is required to post.</span><small>New conversations: public.</small></span>
 			</label>
 		</div>
+		<input type="hidden" name="join_options" value="1">
+		<div class="join-options" id="join-options">
+			<label><input type="checkbox" name="join_requests" value="1" {{if .JoinRequests}}checked{{end}} aria-describedby="join-requests-help"> Private: let people ask to join</label>
+			<p class="field-help" id="join-requests-help">People without an invitation can ask at <a href="/ask">/ask</a>: they choose a username and password and write a short note. Nobody can sign in or read anything until an owner approves the request on the <a href="/members#requests">Members</a> page. Requests nobody answers are deleted after 30 days. Off by default.</p>
+			<label><input type="checkbox" name="approve_open" value="1" {{if .ApproveOpen}}checked{{end}} aria-describedby="approve-open-help"> Open: approve new accounts</label>
+			<p class="field-help" id="approve-open-help">New accounts made without an invitation wait for an owner's approval instead of joining at once, so nobody reads members-only conversations before you let them in. Visitors can still browse public conversations. Off by default.</p>
+			<p class="field-help">Each option applies only in its own mode. Personal never takes requests or invitations. In Private and Open, a valid invitation always makes an account at once, without waiting.</p>
+		</div>
 		<p class="settings-note">Conversations keep their audience when you switch modes, and accounts and invitations are kept. In Open mode anyone can become a member and read members-only conversations on shared boards, so use <a href="/boards/manage">private boards</a> for anything closer.</p>
 	</fieldset>
 	<fieldset class="community-settings">
@@ -42,6 +50,11 @@
 	</fieldset>
 	<div class="form-footer"><span class="muted">Changes apply right away.</span><button type="submit">Save settings</button></div>
 </form>
+<section class="comfy-admin-section paper settings-form" id="join-limits" aria-labelledby="join-limits-heading">
+	<h2 id="join-limits-heading">Requests to join</h2>
+	<p class="muted">Limits for the ask to join page, so a flood of requests cannot bury the real ones. They apply right away.</p>
+	{{.JoinLimits}}
+</section>
 <section class="comfy-admin-section paper settings-form">
 	<h2>Favicon and mascot</h2>
 	<p class="muted">Upload a PNG, JPEG, or GIF image. Witmoot converts it to PNG.</p>

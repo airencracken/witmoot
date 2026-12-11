@@ -78,7 +78,14 @@ ALTER TABLE topics DROP COLUMN post_count;
 
 // laterSchema undoes the migrations after 029, so a snapshot can stand in
 // for one taken at an older schema.
-const laterSchema = `DROP TRIGGER forget_deleted_member_mentions; DROP TRIGGER remove_mentions_with_post;
+const laterSchema = `DROP INDEX users_join_pending;
+ALTER TABLE users DROP COLUMN join_nonce; ALTER TABLE users DROP COLUMN join_requested_at;
+ALTER TABLE users DROP COLUMN join_message; ALTER TABLE users DROP COLUMN join_via;
+ALTER TABLE users DROP COLUMN join_approved_at; ALTER TABLE users DROP COLUMN join_approved_by;
+ALTER TABLE settings DROP COLUMN join_requests; ALTER TABLE settings DROP COLUMN approve_open;
+ALTER TABLE settings DROP COLUMN join_waiting_limit; ALTER TABLE settings DROP COLUMN join_hourly_limit;
+ALTER TABLE settings DROP COLUMN join_secret;
+DROP TRIGGER forget_deleted_member_mentions; DROP TRIGGER remove_mentions_with_post;
 DROP TABLE mentions; ALTER TABLE users DROP COLUMN mentions_enabled;
 DROP TRIGGER forget_deleted_member_drafts; DROP TABLE drafts;
 DROP TABLE digest_sends;

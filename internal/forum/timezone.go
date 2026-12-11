@@ -21,7 +21,7 @@ func (p Page) Stamp(unix int64) string { return displaytime.In(p.timezone).Stamp
 func (p Page) TimezoneName() string { return displaytime.In(p.timezone).Name() }
 
 func (s *Store) SetTimezone(ctx context.Context, id int64, name string) error {
-	return displaytime.Save(ctx, s.db, "UPDATE users SET timezone=? WHERE id=? AND deleted=0 AND suspended=0", id, name)
+	return displaytime.Save(ctx, s.db, "UPDATE users SET timezone=? WHERE id=? AND deleted=0 AND suspended=0 AND join_nonce IS NULL", id, name)
 }
 
 func (a *App) saveTimezone(w http.ResponseWriter, r *http.Request) {

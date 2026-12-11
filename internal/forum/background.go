@@ -17,8 +17,8 @@ const (
 )
 
 // RunBackground does periodic work until ctx ends: it sends weekly digests
-// as they come due and removes expired drafts and drafts whose author lost
-// access.
+// as they come due, removes expired drafts and drafts whose author lost
+// access, and deletes requests to join that nobody answered in time.
 func (a *App) RunBackground(ctx context.Context) {
 	ticker := time.NewTicker(backgroundInterval)
 	defer ticker.Stop()
@@ -31,6 +31,10 @@ func (a *App) RunBackground(ctx context.Context) {
 			}
 			if err := a.store.pruneEmailConfirmations(ctx, a.clock()); err != nil && ctx.Err() == nil {
 				slog.Error("prune email confirmations", "error", err)
+			}
+			// Requests nobody answered in 30 days are deleted.
+			if _, err := a.joinRequests.Expire(ctx); err != nil && ctx.Err() == nil {
+				slog.Error("expire requests to join", "error", err)
 			}
 		}
 		if err := a.SendDigests(ctx); err != nil && ctx.Err() == nil {

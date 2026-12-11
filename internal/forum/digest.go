@@ -78,7 +78,7 @@ func (s *Store) setDigestSchedule(ctx context.Context, userID int64, d digestSch
 	if d.Day < 1 || d.Day > 7 || d.Hour < 0 || d.Hour > 23 {
 		return errDigestSchedule
 	}
-	result, err := s.db.ExecContext(ctx, "UPDATE users SET digest_enabled=?, digest_day=?, digest_hour=?, digest_since=? WHERE id=? AND deleted=0 AND suspended=0",
+	result, err := s.db.ExecContext(ctx, "UPDATE users SET digest_enabled=?, digest_day=?, digest_hour=?, digest_since=? WHERE id=? AND deleted=0 AND suspended=0 AND join_nonce IS NULL",
 		d.Enabled, d.Day, d.Hour, now.Unix(), userID)
 	if err != nil {
 		return err
@@ -115,7 +115,7 @@ type digestRecipient struct {
 func (s *Store) digestRecipients(ctx context.Context) ([]digestRecipient, error) {
 	return collect(ctx, s.db, `SELECT u.id,u.username,u.role,u.email,u.timezone,u.digest_day,u.digest_hour,u.digest_since,
  coalesce((SELECT max(claimed_at) FROM digest_sends d WHERE d.user_id=u.id AND d.items IS NOT NULL),0)
- FROM users u WHERE u.digest_enabled=1 AND u.suspended=0 AND u.deleted=0 AND u.email<>'' AND u.confirmed_email=u.email ORDER BY u.id`, nil,
+ FROM users u WHERE u.digest_enabled=1 AND u.suspended=0 AND u.deleted=0 AND u.join_nonce IS NULL AND u.email<>'' AND u.confirmed_email=u.email ORDER BY u.id`, nil,
 		func(rows *sql.Rows) (r digestRecipient, err error) {
 			return r, rows.Scan(&r.ID, &r.Username, &r.Role, &r.Email, &r.Timezone, &r.Day, &r.Hour, &r.Since, &r.LastSent)
 		})
@@ -125,7 +125,7 @@ func (s *Store) digestRecipients(ctx context.Context) ([]digestRecipient, error)
 // the first claim succeeds, which keeps a week to one email.
 func (s *Store) claimDigest(ctx context.Context, userID int64, week string, now time.Time) (bool, error) {
 	result, err := s.db.ExecContext(ctx, `INSERT INTO digest_sends(user_id,week,claimed_at) SELECT ?,?,?
- WHERE EXISTS (SELECT 1 FROM users WHERE id=? AND digest_enabled=1 AND suspended=0 AND deleted=0 AND email<>'' AND confirmed_email=email) ON CONFLICT DO NOTHING`, userID, week, now.Unix(), userID)
+ WHERE EXISTS (SELECT 1 FROM users WHERE id=? AND digest_enabled=1 AND suspended=0 AND deleted=0 AND join_nonce IS NULL AND email<>'' AND confirmed_email=email) ON CONFLICT DO NOTHING`, userID, week, now.Unix(), userID)
 	if err != nil {
 		return false, err
 	}

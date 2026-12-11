@@ -59,7 +59,7 @@ func (s *Store) CreateInvitation(ctx context.Context, ownerID int64, hash, prefi
 	}
 	result, err := s.db.ExecContext(ctx, `INSERT INTO invitations(token_hash, prefix, label, created_by, created_at, max_uses, expires_at)
 		SELECT ?, ?, ?, u.id, ?, ?, ? FROM settings s JOIN users u ON u.id = ?
-		WHERE s.id = 1 AND s.mode != 'personal' AND u.suspended = 0 AND (u.role = 'owner' OR u.can_invite = 1)`, hash, prefix, opts.Label, time.Now().Unix(), opts.MaxUses, expires, ownerID)
+		WHERE s.id = 1 AND s.mode != 'personal' AND u.suspended = 0 AND u.join_nonce IS NULL AND (u.role = 'owner' OR u.can_invite = 1)`, hash, prefix, opts.Label, time.Now().Unix(), opts.MaxUses, expires, ownerID)
 	if err != nil {
 		return 0, err
 	}
@@ -116,7 +116,7 @@ func (s *Store) listInvitations(ctx context.Context, creatorID int64, all bool, 
 
 func (s *Store) InviteMembers(ctx context.Context) ([]InviteMember, error) {
 	rows, err := s.db.QueryContext(ctx, `SELECT id, username, can_invite, invited_by_name, created_at
-		FROM users WHERE role != 'owner' AND deleted=0 ORDER BY username COLLATE NOCASE`)
+		FROM users WHERE role != 'owner' AND deleted=0 AND join_nonce IS NULL ORDER BY username COLLATE NOCASE`)
 	if err != nil {
 		return nil, err
 	}
@@ -141,7 +141,7 @@ func (s *Store) SetInvitePermission(ctx context.Context, userID int64, enabled b
 		return err
 	}
 	defer rollback(tx)
-	result, err := tx.ExecContext(ctx, `UPDATE users SET can_invite = ? WHERE id = ? AND role != 'owner'`, enabled, userID)
+	result, err := tx.ExecContext(ctx, `UPDATE users SET can_invite = ? WHERE id = ? AND role != 'owner' AND join_nonce IS NULL`, enabled, userID)
 	if err != nil {
 		return err
 	}

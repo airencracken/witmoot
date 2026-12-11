@@ -9,7 +9,7 @@
 		<label for="password">Password</label><input id="password" type="password" name="password" autocomplete="current-password" required>
 		<button class="full-width" type="submit">Sign in</button>
 	</form>
-	<p class="account-note">{{if eq .Mode "open"}}New here? <a href="/join">Join our board</a>.{{else if eq .Mode "personal"}}This board is for its owners. Joining and invitations are disabled.{{else}}Joining for the first time? Open the invitation link the owner shared with you.{{end}}</p>
+	<p class="account-note">{{if .ApprovalOn}}New here? <a href="/ask">Ask to join</a>; an owner approves new accounts.{{else if eq .Mode "open"}}New here? <a href="/join">Join our board</a>.{{else if eq .Mode "personal"}}This board is for its owners. Joining and invitations are disabled.{{else if .AsksToJoin}}Joining for the first time? Open the invitation link the owner shared with you, or <a href="/ask">ask to join</a>.{{else}}Joining for the first time? Open the invitation link the owner shared with you.{{end}}</p>
 </section>
 {{end}}
 
@@ -20,8 +20,8 @@
 	{{template "error" .}}
 	<form action="/join" method="post" hx-disabled-elt="find button[type='submit']">
 		{{template "csrf" .}}
-		<label for="invite">Invitation code{{if eq .Mode "open"}} (optional){{end}}</label><input id="invite" name="invite" value="{{.Invitation}}" maxlength="64" autocomplete="off" {{if ne .Mode "open"}}required{{end}}>
-		{{if ne .Mode "open"}}<p class="field-help">Use the code or invitation link shared by an owner.</p>{{end}}
+		{{$inviteOptional := and (eq .Mode "open") (not .ApprovalOn)}}<label for="invite">Invitation code{{if $inviteOptional}} (optional){{end}}</label><input id="invite" name="invite" value="{{.Invitation}}" maxlength="64" autocomplete="off" {{if not $inviteOptional}}required{{end}}>
+		{{if not $inviteOptional}}<p class="field-help">Use the code or invitation link shared by an owner.{{if .AsksToJoin}} No invitation? <a href="/ask">Ask to join</a> instead.{{end}}</p>{{end}}
 		<label for="username">Username</label><input id="username" name="username" autocomplete="username" minlength="3" maxlength="24" pattern="[a-zA-Z0-9_-]{3,24}" value="{{.Username}}" aria-describedby="username-help" required>
 		<p class="field-help" id="username-help">3–24 letters, numbers, underscores, or dashes.</p>
 		<label for="password">Password</label><input id="password" name="password" type="password" autocomplete="new-password" minlength="12" aria-describedby="password-help" required>

@@ -15,9 +15,13 @@ import (
 
 var usernamePattern = regexp.MustCompile(`^[a-zA-Z0-9_-]{3,24}$`)
 
+// usernameProblem is the one sentence every sign-up form shows for a
+// username outside the rule.
+const usernameProblem = "Choose a username with 3–24 letters, numbers, underscores, or dashes."
+
 func ValidateCredentials(username, password string) string {
 	if !usernamePattern.MatchString(username) {
-		return "Choose a username with 3–24 letters, numbers, underscores, or dashes."
+		return usernameProblem
 	}
 	return ValidatePassword(password)
 }

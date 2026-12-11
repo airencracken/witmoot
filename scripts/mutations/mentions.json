@@ -34,8 +34,8 @@
   {
     "name": "members who turned mentions off are not notified",
     "file": "internal/forum/mentions.go",
-    "before": "AND deleted=0 AND suspended=0 AND mentions_enabled=1 AND id!=?",
-    "after": "AND deleted=0 AND id!=?",
+    "before": "AND deleted=0 AND suspended=0 AND join_nonce IS NULL AND mentions_enabled=1 AND id!=?",
+    "after": "AND deleted=0 AND join_nonce IS NULL AND id!=?",
     "package": "./internal/forum",
     "run": "^TestMembersCanTurnMentionsOff$"
   },

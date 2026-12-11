@@ -5,7 +5,10 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"html/template"
 	"time"
+
+	"github.com/airencracken/comfylib/join"
 )
 
 // TokenPurpose distinguishes the flows that use one-time tokens, so a token
@@ -61,7 +64,7 @@ func consumeAuthToken(ctx context.Context, tx *sql.Tx, tokenHash string, purpose
 	if usedAt.Valid || expiresAt <= at.Unix() {
 		return User{}, errAuthToken
 	}
-	if err := requireActive(ctx, tx, userID); errors.Is(err, errSuspended) {
+	if err := requireActive(ctx, tx, userID); errors.Is(err, errSuspended) || errors.Is(err, sql.ErrNoRows) {
 		return User{}, errAuthToken
 	} else if err != nil {
 		return User{}, err
@@ -91,7 +94,7 @@ func (s *Store) AuthTokenValid(ctx context.Context, tokenHash string, purpose To
 	var u User
 	err := s.db.QueryRowContext(ctx, `SELECT u.id, u.username, u.role, u.created_at, u.can_invite, coalesce(u.invited_by, 0), u.invited_by_name, coalesce(u.invitation_id, 0), u.email, u.timezone
 		FROM auth_tokens t JOIN users u ON u.id = t.user_id
-		WHERE t.token_hash = ? AND t.purpose = ? AND t.used_at IS NULL AND t.expires_at > ? AND u.suspended = 0`, tokenHash, string(purpose), at.Unix()).Scan(&u.ID, &u.Username, &u.Role, &u.CreatedAt, &u.CanInvite, &u.InvitedBy, &u.InvitedByName, &u.InvitationID, &u.Email, &u.Timezone)
+		WHERE t.token_hash = ? AND t.purpose = ? AND t.used_at IS NULL AND t.expires_at > ? AND u.suspended = 0 AND u.join_nonce IS NULL`, tokenHash, string(purpose), at.Unix()).Scan(&u.ID, &u.Username, &u.Role, &u.CreatedAt, &u.CanInvite, &u.InvitedBy, &u.InvitedByName, &u.InvitationID, &u.Email, &u.Timezone)
 	if errors.Is(err, sql.ErrNoRows) {
 		return User{}, errAuthToken
 	}
@@ -198,14 +201,33 @@ type MemberReset struct {
 	User
 	Pending   bool
 	HasAvatar bool
+	// JoinRecord says how the member joined, when they asked to join and an
+	// owner approved them.
+	JoinRecord template.HTML
+
+	joinRequested, joinApproved sql.NullInt64
+	joinMessage, joinVia        string
+	joinApprover                int64
+	joinApproverName            string
+}
+
+// joinRequest is the member's record as comfylib join reads it.
+func (m MemberReset) joinRequest() join.Request {
+	r := join.Request{ID: m.ID, Username: m.Username, State: join.Member}
+	if m.joinApproved.Valid {
+		r.Message, r.Via, r.Requested = m.joinMessage, m.joinVia, unixOrZero(m.joinRequested)
+		r.Approved, r.Approver = unixOrZero(m.joinApproved), m.joinApprover
+	}
+	return r
 }
 
 // Members lists every account for the owner's member page.
 func (s *Store) Members(ctx context.Context) ([]MemberReset, error) {
 	rows, err := s.db.QueryContext(ctx, `SELECT u.id, u.username, u.role, u.created_at, u.can_invite, coalesce(u.invited_by, 0), u.invited_by_name, coalesce(u.invitation_id, 0), u.email,
 		EXISTS(SELECT 1 FROM auth_tokens t WHERE t.user_id = u.id AND t.purpose = 'password_reset' AND t.used_at IS NULL AND t.expires_at > ?) AS pending,
-		EXISTS(SELECT 1 FROM user_avatars va WHERE va.user_id = u.id) AS has_avatar, u.suspended, u.suspension_revision
-		FROM users u WHERE u.deleted=0 ORDER BY u.role DESC, u.username COLLATE NOCASE`, time.Now().Unix())
+		EXISTS(SELECT 1 FROM user_avatars va WHERE va.user_id = u.id) AS has_avatar, u.suspended, u.suspension_revision,
+		u.join_requested_at, u.join_approved_at, u.join_message, u.join_via, coalesce(approver.id, 0), coalesce(approver.username, '')
+		FROM users u LEFT JOIN users approver ON approver.id = u.join_approved_by AND approver.deleted = 0 WHERE u.deleted=0 AND u.join_nonce IS NULL ORDER BY u.role DESC, u.username COLLATE NOCASE`, time.Now().Unix())
 	if err != nil {
 		return nil, err
 	}
@@ -213,7 +235,8 @@ func (s *Store) Members(ctx context.Context) ([]MemberReset, error) {
 	var members []MemberReset
 	for rows.Next() {
 		var m MemberReset
-		if err := rows.Scan(&m.ID, &m.Username, &m.Role, &m.CreatedAt, &m.CanInvite, &m.InvitedBy, &m.InvitedByName, &m.InvitationID, &m.Email, &m.Pending, &m.HasAvatar, &m.Suspended, &m.SuspensionRevision); err != nil {
+		if err := rows.Scan(&m.ID, &m.Username, &m.Role, &m.CreatedAt, &m.CanInvite, &m.InvitedBy, &m.InvitedByName, &m.InvitationID, &m.Email, &m.Pending, &m.HasAvatar, &m.Suspended, &m.SuspensionRevision,
+			&m.joinRequested, &m.joinApproved, &m.joinMessage, &m.joinVia, &m.joinApprover, &m.joinApproverName); err != nil {
 			return nil, err
 		}
 		members = append(members, m)

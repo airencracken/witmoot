@@ -152,6 +152,7 @@
 		<p>It works once and expires in {{resetExpiry}}. Copy it now; it cannot be shown again.</p>
 	</div>
 	{{end}}
+	<div id="requests">{{.JoinQueue}}</div>
 	{{range .Members}}<article class="record">
 		{{if .HasAvatar}}<picture class="avatar-picture"><source media="(prefers-reduced-motion: reduce)" srcset="/avatars/{{.ID}}?still=1"><img class="avatar" src="/avatars/{{.ID}}" alt=""></picture>{{else}}<span class="avatar" aria-hidden="true">{{initial .Username}}</span>{{end}}
 		<h3>{{.Username}}{{if eq .Role "owner"}} <span class="muted">· owner</span>{{else if .Suspended}} <span class="member-status">· suspended</span>{{end}}</h3>
@@ -162,6 +163,7 @@
 			<button type="submit" class="secondary" aria-label="Create a reset link for {{.Username}}">Create a reset link</button>
 		</form>{{end}}
 		{{if .Pending}}<form action="/members/{{.ID}}/reset/revoke" method="post"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button type="submit" class="secondary" aria-label="Cancel reset link for {{.Username}}">Cancel reset link</button></form>{{end}}
+		{{.JoinRecord}}
 		{{if .HasAvatar}}<form action="/members/{{.ID}}/avatar/remove" method="post"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button type="submit" class="secondary" aria-label="Remove avatar for {{.Username}}">Remove avatar</button></form>{{end}}
 		{{if eq .Role "member"}}<p>{{if .Suspended}}<a href="/members/{{.ID}}/restore" aria-label="Restore access for {{.Username}}">Restore access</a>{{else}}<a href="/members/{{.ID}}/suspend" aria-label="Suspend member {{.Username}}">Suspend member</a>{{end}}</p>{{end}}
 	</article>{{else}}<p class="muted">There are no accounts yet.</p>{{end}}
@@ -233,4 +235,8 @@
 	<p class="account-note">If you did not ask for this, close this page. Nothing will be sent.</p>
 	{{end}}
 </section>
+{{end}}
+
+{{define "ask"}}
+<div class="paper narrow account-card account-page ask-page">{{.JoinContent}}</div>
 {{end}}

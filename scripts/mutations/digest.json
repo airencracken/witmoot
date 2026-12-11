@@ -18,8 +18,8 @@
   {
     "name": "each week is claimed once",
     "file": "internal/forum/digest.go",
-    "before": "deleted=0 AND email<>'' AND confirmed_email=email) ON CONFLICT DO NOTHING`, userID, week, now.Unix(), userID)",
-    "after": "deleted=0 AND email<>'' AND confirmed_email=email) ON CONFLICT DO UPDATE SET items=NULL`, userID, week, now.Unix(), userID)",
+    "before": "deleted=0 AND join_nonce IS NULL AND email<>'' AND confirmed_email=email) ON CONFLICT DO NOTHING`, userID, week, now.Unix(), userID)",
+    "after": "deleted=0 AND join_nonce IS NULL AND email<>'' AND confirmed_email=email) ON CONFLICT DO UPDATE SET items=NULL`, userID, week, now.Unix(), userID)",
     "package": "./internal/forum",
     "run": "^TestDigestIsSentOnceAtTheChosenTime$"
   },
@@ -66,8 +66,8 @@
   {
     "name": "digests need an email address",
     "file": "internal/forum/digest.go",
-    "before": " FROM users u WHERE u.digest_enabled=1 AND u.suspended=0 AND u.deleted=0 AND u.email<>'' AND u.confirmed_email=u.email ORDER BY u.id`",
-    "after": " FROM users u WHERE u.digest_enabled=1 AND u.suspended=0 AND u.deleted=0 AND u.confirmed_email=u.email ORDER BY u.id`",
+    "before": " FROM users u WHERE u.digest_enabled=1 AND u.suspended=0 AND u.deleted=0 AND u.join_nonce IS NULL AND u.email<>'' AND u.confirmed_email=u.email ORDER BY u.id`",
+    "after": " FROM users u WHERE u.digest_enabled=1 AND u.suspended=0 AND u.deleted=0 AND u.join_nonce IS NULL AND u.confirmed_email=u.email ORDER BY u.id`",
     "package": "./internal/forum",
     "run": "^TestDigestSkipsQuietWeeksAndUnreachableMembers$"
   },
@@ -170,8 +170,8 @@
   {
     "name": "claims need a confirmed address",
     "file": "internal/forum/digest.go",
-    "before": "deleted=0 AND email<>'' AND confirmed_email=email) ON CONFLICT DO NOTHING`",
-    "after": "deleted=0 AND email<>'') ON CONFLICT DO NOTHING`",
+    "before": "deleted=0 AND join_nonce IS NULL AND email<>'' AND confirmed_email=email) ON CONFLICT DO NOTHING`",
+    "after": "deleted=0 AND join_nonce IS NULL AND email<>'') ON CONFLICT DO NOTHING`",
     "package": "./internal/forum",
     "run": "^TestUnconfirmedAddressesGetNoDigest$"
   },

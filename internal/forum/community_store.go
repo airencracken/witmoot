@@ -19,9 +19,11 @@ var (
 // for this exact text, so it cannot change without a migration.
 const removedMessage = "This message was removed by a site owner."
 
+// requireActive refuses suspended accounts, and treats a pending request to
+// join as no account at all.
 func requireActive(ctx context.Context, q rowQuerier, userID int64) error {
 	var suspended bool
-	if err := q.QueryRowContext(ctx, "SELECT suspended FROM users WHERE id = ?", userID).Scan(&suspended); err != nil {
+	if err := q.QueryRowContext(ctx, "SELECT suspended FROM users WHERE id = ? AND join_nonce IS NULL", userID).Scan(&suspended); err != nil {
 		return err
 	}
 	if suspended {
@@ -44,7 +46,7 @@ func (s *Store) ChangeMember(ctx context.Context, ownerID, memberID, revision in
 	var name, role string
 	var suspended bool
 	var current int64
-	if err := tx.QueryRowContext(ctx, "SELECT username, role, suspended, suspension_revision FROM users WHERE id = ? AND deleted=0", memberID).Scan(&name, &role, &suspended, &current); err != nil {
+	if err := tx.QueryRowContext(ctx, "SELECT username, role, suspended, suspension_revision FROM users WHERE id = ? AND deleted=0 AND join_nonce IS NULL", memberID).Scan(&name, &role, &suspended, &current); err != nil {
 		return err
 	}
 	if role != "member" {
@@ -128,7 +130,7 @@ func (s *Store) RemoveMemberAvatar(ctx context.Context, ownerID, memberID int64)
 		return err
 	}
 	var name string
-	if err := tx.QueryRowContext(ctx, "SELECT username FROM users WHERE id = ? AND deleted=0", memberID).Scan(&name); err != nil {
+	if err := tx.QueryRowContext(ctx, "SELECT username FROM users WHERE id = ? AND deleted=0 AND join_nonce IS NULL", memberID).Scan(&name); err != nil {
 		return err
 	}
 	result, err := tx.ExecContext(ctx, "DELETE FROM user_avatars WHERE user_id = ?", memberID)

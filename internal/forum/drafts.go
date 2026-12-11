@@ -228,7 +228,7 @@ func (s *Store) dropDraft(ctx context.Context, e draftEntry) error {
 	}
 	defer rollback(tx)
 	var active bool
-	err = tx.QueryRowContext(ctx, "SELECT u.suspended=0 AND u.deleted=0,u.role FROM drafts d JOIN users u ON u.id=d.user_id WHERE d.id=?", e.id).Scan(&active, &e.user.Role)
+	err = tx.QueryRowContext(ctx, "SELECT u.suspended=0 AND u.deleted=0 AND u.join_nonce IS NULL,u.role FROM drafts d JOIN users u ON u.id=d.user_id WHERE d.id=?", e.id).Scan(&active, &e.user.Role)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil
 	}

@@ -190,7 +190,7 @@ func (s *Store) contributions(ctx context.Context, member *User, authorID int64)
 		return out, err
 	}
 	if authorID == 0 {
-		out.Members, err = collect(ctx, tx, "SELECT id,username,role FROM users WHERE deleted=0 ORDER BY id", nil, func(rows *sql.Rows) (member exportMember, err error) {
+		out.Members, err = collect(ctx, tx, "SELECT id,username,role FROM users WHERE deleted=0 AND join_nonce IS NULL ORDER BY id", nil, func(rows *sql.Rows) (member exportMember, err error) {
 			return member, rows.Scan(&member.ID, &member.Username, &member.Role)
 		})
 		if err != nil {

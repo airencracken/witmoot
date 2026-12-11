@@ -74,6 +74,11 @@ func accountByUsername(ctx context.Context, store *forum.Store, name string) (fo
 	if errors.Is(err, sql.ErrNoRows) {
 		return forum.User{}, fmt.Errorf("no account named %q", name)
 	}
+	if err == nil && user.AwaitingApproval {
+		// A request to join is not an account until an owner approves it on
+		// the Members page.
+		return forum.User{}, fmt.Errorf("%q is a request to join waiting for an owner's approval, not an account yet; approve or decline it on the Members page", name)
+	}
 	return user, err
 }
 

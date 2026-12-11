@@ -39,6 +39,10 @@ type User struct {
 	Timezone           string
 	Suspended          bool
 	SuspensionRevision int64
+	// AwaitingApproval marks a pending account, which asked to join and
+	// can do nothing until an owner approves it. Only Credentials reports
+	// one, so sign-in can show the waiting page.
+	AwaitingApproval bool
 }
 
 type Board struct {
@@ -243,12 +247,13 @@ func readBoard(ctx context.Context, q rowQuerier, id int64, reader *User) (Board
 }
 
 // statsQuery takes the reader.
-const statsQuery = visibleTopics + `SELECT count(*), coalesce(sum(post_count),0), (SELECT count(*) FROM users WHERE deleted=0) FROM visible_topics`
+const statsQuery = visibleTopics + `SELECT count(*), coalesce(sum(post_count),0), (SELECT count(*) FROM users WHERE deleted=0 AND join_nonce IS NULL) FROM visible_topics`
 
-// memberCount counts the accounts that have not been deleted.
+// memberCount counts the accounts that have not been deleted, leaving out
+// requests to join that no owner has approved.
 func (s *Store) memberCount(ctx context.Context) (int, error) {
 	var n int
-	err := s.db.QueryRowContext(ctx, "SELECT count(*) FROM users WHERE deleted=0").Scan(&n)
+	err := s.db.QueryRowContext(ctx, "SELECT count(*) FROM users WHERE deleted=0 AND join_nonce IS NULL").Scan(&n)
 	return n, err
 }
 
@@ -483,20 +488,21 @@ func (s *Store) CreateUser(ctx context.Context, name, hash string) (int64, error
 func (s *Store) Credentials(ctx context.Context, name string) (User, string, error) {
 	var u User
 	var hash string
-	err := s.db.QueryRowContext(ctx, "SELECT id, username, role, created_at, can_invite, coalesce(invited_by, 0), invited_by_name, coalesce(invitation_id, 0), email, timezone, suspended, suspension_revision, password_hash FROM users WHERE username = ? AND deleted=0", name).Scan(&u.ID, &u.Username, &u.Role, &u.CreatedAt, &u.CanInvite, &u.InvitedBy, &u.InvitedByName, &u.InvitationID, &u.Email, &u.Timezone, &u.Suspended, &u.SuspensionRevision, &hash)
+	err := s.db.QueryRowContext(ctx, "SELECT id, username, role, created_at, can_invite, coalesce(invited_by, 0), invited_by_name, coalesce(invitation_id, 0), email, timezone, suspended, suspension_revision, join_nonce IS NOT NULL, password_hash FROM users WHERE username = ? AND deleted=0", name).Scan(&u.ID, &u.Username, &u.Role, &u.CreatedAt, &u.CanInvite, &u.InvitedBy, &u.InvitedByName, &u.InvitationID, &u.Email, &u.Timezone, &u.Suspended, &u.SuspensionRevision, &u.AwaitingApproval, &hash)
 	return u, hash, err
 }
 
-// UserByID returns one account without its credential material.
+// UserByID returns one member account without its credential material. A
+// pending request to join is not an account yet.
 func (s *Store) UserByID(ctx context.Context, id int64) (User, error) {
 	var u User
-	err := s.db.QueryRowContext(ctx, "SELECT id, username, role, created_at, can_invite, coalesce(invited_by, 0), invited_by_name, coalesce(invitation_id, 0), email, timezone, suspended, suspension_revision FROM users WHERE id = ? AND deleted=0", id).Scan(&u.ID, &u.Username, &u.Role, &u.CreatedAt, &u.CanInvite, &u.InvitedBy, &u.InvitedByName, &u.InvitationID, &u.Email, &u.Timezone, &u.Suspended, &u.SuspensionRevision)
+	err := s.db.QueryRowContext(ctx, "SELECT id, username, role, created_at, can_invite, coalesce(invited_by, 0), invited_by_name, coalesce(invitation_id, 0), email, timezone, suspended, suspension_revision FROM users WHERE id = ? AND deleted=0 AND join_nonce IS NULL", id).Scan(&u.ID, &u.Username, &u.Role, &u.CreatedAt, &u.CanInvite, &u.InvitedBy, &u.InvitedByName, &u.InvitationID, &u.Email, &u.Timezone, &u.Suspended, &u.SuspensionRevision)
 	return u, err
 }
 
 func (s *Store) Session(ctx context.Context, hash string) (*User, error) {
 	var u User
-	err := s.db.QueryRowContext(ctx, `SELECT u.id, u.username, u.role, u.created_at, u.can_invite, coalesce(u.invited_by, 0), u.invited_by_name, coalesce(u.invitation_id, 0), u.email, u.timezone FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ? AND u.suspended = 0`, hash, time.Now().Unix()).Scan(&u.ID, &u.Username, &u.Role, &u.CreatedAt, &u.CanInvite, &u.InvitedBy, &u.InvitedByName, &u.InvitationID, &u.Email, &u.Timezone)
+	err := s.db.QueryRowContext(ctx, `SELECT u.id, u.username, u.role, u.created_at, u.can_invite, coalesce(u.invited_by, 0), u.invited_by_name, coalesce(u.invitation_id, 0), u.email, u.timezone FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ? AND u.suspended = 0 AND u.join_nonce IS NULL`, hash, time.Now().Unix()).Scan(&u.ID, &u.Username, &u.Role, &u.CreatedAt, &u.CanInvite, &u.InvitedBy, &u.InvitedByName, &u.InvitationID, &u.Email, &u.Timezone)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
 	}
@@ -530,18 +536,28 @@ func (s *Store) DeleteSession(ctx context.Context, hash string) error {
 
 var errInvitation = errors.New("this invitation is invalid, expired, revoked, or has no uses left")
 
+// errApproval refuses an account without an invitation on an Open site that
+// approves new accounts; the person asks to join instead.
+var errApproval = userError("New accounts here wait for an owner's approval. Ask to join instead, or use an invitation.")
+
 func (s *Store) Register(ctx context.Context, name, passwordHash, inviteHash string) (int64, error) {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return 0, err
 	}
 	defer rollback(tx)
-	mode, err := readMode(ctx, tx)
+	access, err := readAccess(ctx, tx)
 	if err != nil {
 		return 0, err
 	}
+	mode := access.Mode
 	if mode == ModePersonal {
 		return 0, errPersonal
+	}
+	// Read with the insert, so turning approval on stops registrations
+	// without an invitation from that moment.
+	if inviteHash == "" && access.Approval() {
+		return 0, errApproval
 	}
 	var inviterID, invitationID any
 	var inviterName string
@@ -552,7 +568,7 @@ func (s *Store) Register(ctx context.Context, name, passwordHash, inviteHash str
 			Creator   string
 		}
 		if err := tx.QueryRowContext(ctx, `SELECT i.id, i.created_by, u.username FROM invitations i JOIN users u ON u.id = i.created_by WHERE i.token_hash = ?
-			AND u.suspended = 0 AND (u.role = 'owner' OR u.can_invite = 1)`, inviteHash).Scan(&invite.ID, &invite.CreatedBy, &invite.Creator); err != nil {
+			AND u.suspended = 0 AND u.deleted = 0 AND u.join_nonce IS NULL AND (u.role = 'owner' OR u.can_invite = 1)`, inviteHash).Scan(&invite.ID, &invite.CreatedBy, &invite.Creator); err != nil {
 			return 0, errInvitation
 		}
 		result, err := tx.ExecContext(ctx, `UPDATE invitations SET uses = uses + 1 WHERE token_hash = ? AND revoked_at IS NULL

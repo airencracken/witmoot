@@ -10,8 +10,8 @@
   {
     "name": "suspended members' keys do not work",
     "file": "internal/forum/api.go",
-    "before": " FROM api_keys k JOIN users u ON u.id=k.user_id WHERE k.prefix=? AND u.suspended=0 AND u.deleted=0`",
-    "after": " FROM api_keys k JOIN users u ON u.id=k.user_id WHERE k.prefix=? AND u.deleted=0`",
+    "before": " FROM api_keys k JOIN users u ON u.id=k.user_id WHERE k.prefix=? AND u.suspended=0 AND u.deleted=0 AND u.join_nonce IS NULL`",
+    "after": " FROM api_keys k JOIN users u ON u.id=k.user_id WHERE k.prefix=? AND u.deleted=0 AND u.join_nonce IS NULL`",
     "package": "./internal/forum",
     "run": "^TestAPIRefusesWhatIsNotAKey$"
   },

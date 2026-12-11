@@ -5,7 +5,7 @@
 		<h1>Invitations</h1>
 		<p class="muted">Create a link to invite someone to join. New accounts join as members; owner-only conversations stay with the owners.</p>
 	</header>
-	{{if eq .Mode "open"}}<p class="muted">Registration is currently <strong>open</strong>, so people can also <a href="/join">join without an invitation</a>.</p>{{end}}
+	{{if .ApprovalOn}}<p class="muted">Registration is <strong>open with approval</strong>: people without an invitation <a href="/ask">ask to join</a> and wait for an owner. An invitation skips the wait.</p>{{else if eq .Mode "open"}}<p class="muted">Registration is currently <strong>open</strong>, so people can also <a href="/join">join without an invitation</a>.</p>{{else if .AsksToJoin}}<p class="muted">People without an invitation can also <a href="/ask">ask to join</a>; an owner approves each request on the Members page. An invitation skips the wait.</p>{{end}}
 	{{template "error" .}}
 	{{if .Saved}}<p class="comfy-notice save-notice" role="status">Invitation revoked. It can no longer be used to join.</p>{{end}}
 	{{if .InviteLink}}

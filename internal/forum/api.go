@@ -132,7 +132,7 @@ func (s *Store) apiKeyUser(ctx context.Context, presented string, now time.Time)
 	var keyID, lastUsed int64
 	var hash, scopes string
 	err := s.db.QueryRowContext(ctx, `SELECT k.id,k.key_hash,k.scopes,coalesce(k.last_used_at,0),u.id,u.username,u.role,u.timezone
- FROM api_keys k JOIN users u ON u.id=k.user_id WHERE k.prefix=? AND u.suspended=0 AND u.deleted=0`, prefix).
+ FROM api_keys k JOIN users u ON u.id=k.user_id WHERE k.prefix=? AND u.suspended=0 AND u.deleted=0 AND u.join_nonce IS NULL`, prefix).
 		Scan(&keyID, &hash, &scopes, &lastUsed, &u.ID, &u.Username, &u.Role, &u.Timezone)
 	if err != nil {
 		return User{}, apiscope.Grant{}, err

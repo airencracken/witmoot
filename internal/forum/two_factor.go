@@ -15,7 +15,7 @@ import (
 func (a *App) registerTwoFactor(mux *http.ServeMux) error {
 	factor, err := twofactor.New(context.Background(), a.store.db, os.Getenv("WITMOOT_TOTP_KEY"),
 		"Witmoot", "/", twofactor.Sessions{
-			CredentialSQL: `SELECT password_hash FROM users WHERE id=? AND suspended=0 AND deleted=0 AND (role='owner' OR (SELECT mode FROM settings WHERE id=1)<>'personal')`,
+			CredentialSQL: `SELECT password_hash FROM users WHERE id=? AND suspended=0 AND deleted=0 AND join_nonce IS NULL AND (role='owner' OR (SELECT mode FROM settings WHERE id=1)<>'personal')`,
 			TokenColumn:   "token_hash", ExpiryColumn: "expires_at",
 			Lifetime: sessionLifetime, Milliseconds: false,
 		}, twofactor.Hooks{
