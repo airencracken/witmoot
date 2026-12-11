@@ -74,7 +74,9 @@ func TestDemoAccountsAudiencesAndCleanup(t *testing.T) {
 	var base string
 	select {
 	case base = <-ready:
-	case <-time.After(15 * time.Second):
+	// Seeding hashes every demo password at production cost, and make check
+	// runs this beside the other race suites, so allow for a slow runner.
+	case <-time.After(2 * time.Minute):
 		t.Fatal("demo did not become ready")
 	}
 	if !strings.HasPrefix(base, "http://127.0.0.1:") {
