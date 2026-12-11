@@ -18,6 +18,7 @@ import { checkProfiles } from './profiles.mjs';
 import { checkReplies } from './replies.mjs';
 import { checkDrafts } from './drafts.mjs';
 import { checkExtras } from './extras.mjs';
+import { checkJoin } from './join.mjs';
 
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const root = fileURLToPath(new URL('../../', import.meta.url));
@@ -401,6 +402,8 @@ try {
  await checkProfiles(browser, origin, password, false);
  await checkCommunity(browser, origin, password, true);
 	await checkCommunity(browser, origin, password, false);
+	await checkJoin(browser, origin, password, true);
+	await checkJoin(browser, origin, password, false);
 	assert.deepEqual(problems, [], 'Browser script or CSP errors');
 } finally {
 	if (browser) await browser.close();
