@@ -32,6 +32,7 @@
 				<a href="/search" {{if eq .View "search"}}aria-current="page"{{end}}>Search</a>
 				{{end}}
 				{{if .User}}
+				<button type="button" hidden data-comfy-jump="/search" data-jump-search="Search discussions" data-jump-limit="100">Jump to</button>
 				<details class="comfy-menu comfy-account"><summary>Account{{.JoinBadge}}</summary><div class="comfy-menu-panel">
 					{{if sharedSignIn}}<a href="/auth/shared/manage" hx-boost="false">Community sign-in</a>{{end}}
 					<p class="comfy-menu-label">Signed in as {{.User.Username}}</p>

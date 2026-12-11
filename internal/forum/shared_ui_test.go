@@ -15,6 +15,11 @@ func TestSharedAccountAssets(t *testing.T) {
 	_, guest := newTestApp(t, false)
 	request := func(path string) (int, string, string) {
 		response := guest.request("GET", path, nil, nil)
+		if strings.HasPrefix(path, "/static/") && response.Code == 200 {
+			if response.Header().Get("Cache-Control") != "public, no-cache" || response.Header().Get("ETag") == "" {
+				t.Fatal("embedded asset cannot be revalidated", path)
+			}
+		}
 		return response.Code, response.Header().Get("Content-Type"), response.Body.String()
 	}
 	for _, asset := range []struct{ name, contentType string }{{"accounts.css", "text/css"}, {"components.css", "text/css"}, {"suite.js", "javascript"}} {
