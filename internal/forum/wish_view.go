@@ -41,6 +41,8 @@ type wishModel struct {
 	message                                             string
 	notice                                              string
 	targetPost                                          int64
+	wrapped                                             []string
+	targetLine                                          int
 	audience                                            Audience
 	audienceLabel                                       string
 	canPost, archived                                   bool
@@ -143,7 +145,12 @@ func (m wishModel) load() tea.Cmd {
 func (m wishModel) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := message.(type) {
 	case tea.WindowSizeMsg:
+		changed := m.width != msg.Width
 		m.width, m.height = msg.Width, msg.Height
+		if changed && m.wrapped != nil {
+			m.wrapThread()
+		}
+		m.scroll = min(m.scroll, m.lastLine())
 		if m.draft != nil {
 			m.draft.resize(m.width, m.height)
 		}
@@ -195,6 +202,7 @@ func (m wishModel) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 			return m, nil
 		}
 		m.loading = false
+		m.wrapped, m.targetLine = nil, 0
 		m.canPost = msg.canPost && msg.err == nil
 		m.audience, m.audienceLabel = msg.audience, msg.audienceLabel
 		m.archived = msg.archived && msg.err == nil
@@ -211,6 +219,7 @@ func (m wishModel) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 		case m.topicID != 0:
 			m.posts, m.topicTitle, m.note = msg.posts, msg.title, msg.note
 			m.poll, m.event, m.timezone = msg.poll, msg.event, msg.timezone
+			m.wrapThread()
 		case m.mentionsOpen:
 			m.mentions, m.timezone = msg.mentions, msg.timezone
 			m.mentionIndex = min(m.mentionIndex, max(0, len(m.mentions)-1))
@@ -291,25 +300,8 @@ func (m wishModel) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 			} else {
 				return m, nil
 			}
-		case "j", "down", "k", "up":
-			step := 1
-			if key == "k" || key == "up" {
-				step = -1
-			}
-			switch {
-			case m.topicID != 0:
-				if m.targetPost != 0 {
-					m.scroll = m.threadScroll(max(1, min(m.width, 240)), max(0, min(m.height, 200)-m.viewRows()))
-					m.targetPost = 0
-				}
-				m.scroll = max(0, m.scroll+step)
-			case m.mentionsOpen:
-				m.mentionIndex = max(0, min(len(m.mentions)-1, m.mentionIndex+step))
-			case m.boardID != 0:
-				m.topicIndex = max(0, min(len(m.topics)-1, m.topicIndex+step))
-			default:
-				m.boardIndex = max(0, min(len(m.boards)-1, m.boardIndex+step))
-			}
+		case "j", "down", "k", "up", "home", "end", "space", " ", "backspace":
+			m.move(key)
 			return m, nil
 		case "pgup", "pgdown":
 			if m.boardID == 0 && m.topicID == 0 && !m.mentionsOpen {
@@ -360,7 +352,7 @@ func (m wishModel) View() tea.View {
 	switch {
 	case m.topicID != 0:
 		title = "Witmoot  /  " + wishText(m.topicTitle, false)
-		help = fmt.Sprintf("Page %d  j/k: scroll  PgUp/PgDn: page  Esc: back", m.postPage+1)
+		help = fmt.Sprintf("Page %d  j/k: scroll  Space: more  PgUp/PgDn: page  Esc: back", m.postPage+1)
 		if !m.loading && len(m.attachments()) > 0 {
 			help = "i: images  " + help
 		}
@@ -385,8 +377,15 @@ func (m wishModel) View() tea.View {
 	case m.message != "":
 		content = []string{m.message}
 	case m.topicID != 0:
-		lines, target := m.threadLines(width)
-		content = lines[min(max(m.scroll, target), max(0, len(lines)-room)):]
+		lines, target := m.wrapped, m.targetLine
+		if lines == nil {
+			lines, target = m.threadLines(width)
+		}
+		start := min(max(m.scroll, target), max(0, len(lines)-room))
+		if last := len(lines) - room; last > 0 && room > 0 {
+			help = fmt.Sprintf("%3d%%  %s", start*100/last, help)
+		}
+		content = lines[start:]
 	case m.mentionsOpen:
 		page := Page{timezone: m.timezone}
 		start := max(0, m.mentionIndex-room+1)
@@ -433,9 +432,53 @@ func (m wishModel) viewRows() int {
 	return 2
 }
 
-func (m wishModel) threadScroll(width, room int) int {
-	lines, target := m.threadLines(width)
-	return min(max(m.scroll, target), max(0, len(lines)-room))
+func (m *wishModel) wrapThread() {
+	m.wrapped, m.targetLine = m.threadLines(max(1, min(m.width, 240)))
+}
+
+func (m wishModel) lastLine() int {
+	return max(0, len(m.wrapped)-max(1, min(m.height, 200)-m.viewRows()))
+}
+
+func (m *wishModel) move(key string) {
+	var pos *int
+	var last int
+	switch {
+	case m.topicID != 0:
+		if m.wrapped == nil {
+			m.wrapThread()
+		}
+		last = m.lastLine()
+		m.scroll = min(max(m.scroll, m.targetLine), last)
+		m.targetPost, m.targetLine = 0, 0
+		pos = &m.scroll
+	case m.mentionsOpen:
+		pos, last = &m.mentionIndex, len(m.mentions)-1
+	case m.boardID != 0:
+		pos, last = &m.topicIndex, len(m.topics)-1
+	default:
+		pos, last = &m.boardIndex, len(m.boards)-1
+	}
+	step := 1
+	switch key {
+	case "home":
+		*pos = 0
+		return
+	case "end":
+		*pos = max(0, last)
+		return
+	case "k", "up":
+		step = -1
+	case "space", " ", "backspace":
+		if m.topicID == 0 {
+			return
+		}
+		step = max(1, min(m.height, 200)-m.viewRows()-1)
+		if key == "backspace" {
+			step = -step
+		}
+	}
+	*pos = max(0, min(last, *pos+step))
 }
 
 // wishArchived matches the browser's notice on an archived board.
@@ -456,7 +499,7 @@ func (m wishModel) threadLines(width int) ([]string, int) {
 			}
 			text += "\n"
 		}
-		lines = strings.Split(ansi.Hardwrap(text, width, true), "\n")
+		lines = append(lines, strings.Split(ansi.Hardwrap(text, width, true), "\n")...)
 	}
 	if extras := wishExtras(m.event, m.poll, m.timezone); extras != "" {
 		lines = append(lines, strings.Split(ansi.Hardwrap(extras, width, true), "\n")...)

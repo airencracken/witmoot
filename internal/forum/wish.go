@@ -60,8 +60,22 @@ func (a *App) SSHServer(keysFile, hostKey string) (*ssh.Server, error) {
 		}), func(next ssh.Handler) ssh.Handler {
 			return func(session ssh.Session) {
 				pty, _, ok := session.Pty()
-				if session.RawCommand() != "" || !ok || pty.Term == "dumb" {
+				if session.RawCommand() != "" {
 					wish.Fatalln(session, "Open an interactive Witmoot terminal with ssh -t USER@HOST.")
+					return
+				}
+				if !ok || pty.Term == "" || pty.Term == "dumb" {
+					// A multiplexed connection can outlive an enrolled key.
+					if !wishKeyAllowed(keysFile, session.User(), session.PublicKey()) {
+						wish.Fatalln(session, "This SSH key is no longer enrolled.")
+						return
+					}
+					text, err := a.wishSnapshot(session.Context(), session.User())
+					if err != nil {
+						wish.Fatalln(session, "Could not read this account.")
+						return
+					}
+					_, _ = io.WriteString(session, text)
 					return
 				}
 				next(session)
@@ -182,3 +196,36 @@ func wishTick() tea.Cmd {
 }
 
 type wishCheck struct{}
+
+// wishSnapshot reads the landing view without opening an item or marking it read.
+func (a *App) wishSnapshot(ctx context.Context, name string) (string, error) {
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	user, err := a.wishAccount(ctx, name)
+	if err != nil {
+		return "", err
+	}
+	var out strings.Builder
+
+	boards, err := a.store.Boards(ctx, &user)
+	if err != nil {
+		return "", err
+	}
+	out.WriteString("Witmoot  /  Boards\n")
+	for _, board := range boards {
+		name := wishText(board.Name, false)
+		if board.Archived {
+			name += " (archived)"
+		}
+		fmt.Fprintf(&out, "%s  [%d threads, %d posts]", name, board.Topics, board.Posts)
+		if board.LastTitle != "" {
+			fmt.Fprintf(&out, "  %s", wishText(board.LastTitle, false))
+		}
+		out.WriteByte('\n')
+	}
+	if len(boards) == 0 {
+		out.WriteString("No boards to show.\n")
+	}
+
+	return out.String(), nil
+}

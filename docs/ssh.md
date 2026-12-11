@@ -33,6 +33,15 @@ directory. To supply another private host key, set `WITMOOT_SSH_HOST_KEY`.
 ssh -t -p 2224 alice@witmoot.example.org
 ```
 
+For a plain summary of your boards, run
+`ssh -T -p 2224 alice@witmoot.example.org`. It includes thread and post
+counts and the latest thread title without marking mentions as read.
+
+Home and End move to the first and last entries on this page. In a thread
+they jump to the top and bottom of the current page of posts. Space advances
+one screen and Backspace moves back one screen. The footer tracks progress
+within the page.
+
 Use `j` / `k` or the arrow keys to navigate, `Enter` to open a selection,
 and `Esc` to go back. Page Up and Page Down change pages. In an open thread,
 `j` and `k` scroll the posts. Press `r` to refresh and `q` to quit.

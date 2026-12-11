@@ -89,6 +89,29 @@ func TestWishSSHAuthenticatesAndNavigates(t *testing.T) {
 		t.Fatal("SSH accepted a shell command")
 	}
 	command.Close()
+	snapshot := func() (string, error) {
+		t.Helper()
+		channel, err := client.NewSession()
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer channel.Close()
+		output, err := channel.StdoutPipe()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := channel.Shell(); err != nil {
+			t.Fatal(err)
+		}
+		data, err := io.ReadAll(output)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(data), channel.Wait()
+	}
+	if text, err := snapshot(); err != nil || !strings.Contains(text, "Hidden planning room") || strings.Contains(text, "Original message") || strings.ContainsAny(text, "\x1b\r") {
+		t.Fatal("unexpected non-interactive snapshot", err, text)
+	}
 
 	session, err := client.NewSession()
 	if err != nil {
@@ -173,6 +196,9 @@ func TestWishSSHAuthenticatesAndNavigates(t *testing.T) {
 		t.Fatal(err)
 	}
 	send("r")
+	if text, err := snapshot(); err == nil || text != "" {
+		t.Fatal("revoked key read snapshot over existing connection")
+	}
 	closed := make(chan error, 1)
 	go func() { closed <- session.Wait() }()
 	select {

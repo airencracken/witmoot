@@ -38,5 +38,21 @@
     "after": "",
     "package": "./internal/forum",
     "run": "^TestWishAttachmentPreviewBounds$"
+  },
+  {
+    "name": "reader keeps scrolling beyond the last post",
+    "file": "internal/forum/wish_view.go",
+    "before": "max(0, min(last, *pos+step))",
+    "after": "max(0, *pos+step)",
+    "package": "./internal/forum",
+    "run": "^TestReaderScroll$"
+  },
+  {
+    "name": "snapshot ignores a revoked key on a reused connection",
+    "file": "internal/forum/wish.go",
+    "before": "if !wishKeyAllowed(keysFile, session.User(), session.PublicKey()) {\n\t\t\t\t\t\twish.Fatalln",
+    "after": "if false {\n\t\t\t\t\t\twish.Fatalln",
+    "package": "./internal/forum",
+    "run": "^TestWishSSHAuthenticatesAndNavigates$"
   }
 ]
