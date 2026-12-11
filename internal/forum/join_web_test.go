@@ -838,3 +838,59 @@ func TestJoinSchemaConstraints(t *testing.T) {
 		t.Fatalf("refused a well-formed nonce: %v", err)
 	}
 }
+
+// Owners who will not be emailed about requests are told so on Settings and
+// above the queue, and only while the site takes requests.
+func TestOwnersAreToldWhenRequestEmailsWillNotReachThem(t *testing.T) {
+	t.Parallel()
+	app, owner := newTestApp(t, false)
+	ownerID := signInTest(t, app, owner, true)
+	confirm := func(confirmed bool) {
+		t.Helper()
+		if _, err := app.store.db.Exec("UPDATE users SET email='alex@example.test' WHERE id=?", ownerID); err != nil {
+			t.Fatal(err)
+		}
+		value := ""
+		if confirmed {
+			value = "alex@example.test"
+		}
+		if _, err := app.store.db.Exec("UPDATE users SET confirmed_email=? WHERE id=?", value, ownerID); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, tc := range []struct {
+		name      string
+		access    Access
+		mail      bool
+		baseURL   string
+		confirmed bool
+		want      string
+	}{
+		{"requests off", Access{Mode: ModePrivate}, true, "https://witmoot.example", false, ""},
+		{"approval off in Open", Access{Mode: ModeOpen, JoinRequests: true}, false, "", false, ""},
+		{"no mail", Access{Mode: ModePrivate, JoinRequests: true}, false, "https://witmoot.example", true, joinNoMail},
+		{"no base URL", Access{Mode: ModeOpen, ApproveOpen: true}, true, "", true, joinNoMail},
+		{"unconfirmed", Access{Mode: ModePrivate, JoinRequests: true}, true, "https://witmoot.example", false, joinUnconfirmed},
+		{"confirmed", Access{Mode: ModeOpen, ApproveOpen: true}, true, "https://witmoot.example", true, ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			setAccess(t, app, tc.access)
+			app.mailer, app.config.BaseURL = smtp.Sender(smtp.Disabled{}), tc.baseURL
+			if tc.mail {
+				app.mailer = &digestMailer{}
+			}
+			confirm(tc.confirmed)
+			for _, path := range []string{"/settings", "/members"} {
+				body := owner.request("GET", path, nil, nil).Body.String()
+				for _, note := range []string{joinNoMail, joinUnconfirmed} {
+					if shown := strings.Contains(body, note); shown != (note == tc.want) {
+						t.Errorf("%s: note %q shown = %v", path, note, shown)
+					}
+				}
+				if link := strings.Contains(body, `href="`+joinConfirmAnchor+`"`); link != (tc.want == joinUnconfirmed) {
+					t.Errorf("%s: confirm link shown = %v", path, link)
+				}
+			}
+		})
+	}
+}

@@ -18,7 +18,9 @@ waiting, including in Open mode with approval.
 Owners answer requests in **Requests to join** at the top of **Members**, see
 a badge with the count beside the **Account** menu, and, when mail and
 `WITMOOT_BASE_URL` are set, get one email per request at their confirmed
-address. Approved accounts are ordinary members, and their entry on Members
+address. Unconfirmed addresses are never emailed; an owner whose address is
+not confirmed, or whose server sends no mail, is told so on Settings and above
+the queue. Approved accounts are ordinary members, and their entry on Members
 records that they joined by request, who approved them and when. Declined
 requests are deleted at once, and unanswered ones after 30 days. Under
 **Settings → Requests to join**, owners set how many requests may wait (50 by

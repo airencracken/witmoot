@@ -265,6 +265,10 @@ func (a *App) renderMembers(w http.ResponseWriter, r *http.Request, status int, 
 		a.serverError(w, r, err)
 		return
 	}
+	if p.JoinMailNote, p.JoinMailConfirm, err = a.joinMailNote(r); err != nil {
+		a.serverError(w, r, err)
+		return
+	}
 	p.View, p.Title, p.Members, p.MailEnabled = "members", "Members", members, a.mailer.Enabled()
 	a.render(w, r, status, p)
 }

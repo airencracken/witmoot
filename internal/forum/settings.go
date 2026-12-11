@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net/http"
 
 	"github.com/airencracken/comfylib/join"
@@ -173,6 +174,10 @@ func (a *App) settingsPage(r *http.Request, message string) Page {
 		p.JoinRequests, p.ApproveOpen = access.JoinRequests, access.ApproveOpen
 	}
 	p.JoinLimits = a.joinLimitsForm(r, "", r.URL.Query().Get("saved") == "limits")
+	var err error
+	if p.JoinMailNote, p.JoinMailConfirm, err = a.joinMailNote(r); err != nil {
+		slog.Error("check request emails", "error", err)
+	}
 	return p
 }
 

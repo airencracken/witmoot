@@ -206,5 +206,29 @@
   "after": "if false {",
   "package": "./cmd/witmoot",
   "run": "^TestAccountCommandsIgnoreRequestsToJoin$"
+ },
+ {
+  "name": "owners with a confirmed address see no email note",
+  "file": "internal/forum/join_web.go",
+  "before": "if err != nil || e.Confirmed {",
+  "after": "if err != nil || e.Email == \"\" {",
+  "package": "./internal/forum",
+  "run": "^TestOwnersAreToldWhenRequestEmailsWillNotReachThem$"
+ },
+ {
+  "name": "request emails need the base URL as well as mail",
+  "file": "internal/forum/join_web.go",
+  "before": "\tif !a.mailer.Enabled() || a.config.BaseURL == \"\" {\n\t\treturn joinNoMail, false, nil",
+  "after": "\tif !a.mailer.Enabled() {\n\t\treturn joinNoMail, false, nil",
+  "package": "./internal/forum",
+  "run": "^TestOwnersAreToldWhenRequestEmailsWillNotReachThem$"
+ },
+ {
+  "name": "email notes only while the site takes requests",
+  "file": "internal/forum/join_web.go",
+  "before": "if err != nil || !access.AcceptsRequests() {\n\t\treturn \"\", false, err",
+  "after": "if err != nil || access.Mode == \"\" {\n\t\treturn \"\", false, err",
+  "package": "./internal/forum",
+  "run": "^TestOwnersAreToldWhenRequestEmailsWillNotReachThem$"
  }
 ]

@@ -142,6 +142,32 @@ func (a *App) notifyOwners(ctx context.Context, request join.Request) error {
 	return errors.Join(failed...)
 }
 
+// Notes for an owner on how they hear about requests.
+const (
+	joinNoMail        = "This server sends no email, so new requests show only in the badge and the queue on Members."
+	joinUnconfirmed   = "Request emails go only to confirmed addresses, and yours is not confirmed, so you will not get them."
+	joinConfirmAnchor = "/account#account-digest"
+)
+
+// joinMailNote tells the viewing owner, while the site takes requests, when
+// they will not be emailed about them: the server sends no request email at
+// all, or their own address is not confirmed. It reports whether to link to
+// where they confirm it.
+func (a *App) joinMailNote(r *http.Request) (string, bool, error) {
+	access, err := a.store.Access(r.Context())
+	if err != nil || !access.AcceptsRequests() {
+		return "", false, err
+	}
+	if !a.mailer.Enabled() || a.config.BaseURL == "" {
+		return joinNoMail, false, nil
+	}
+	e, err := a.store.emailState(r.Context(), state(r).User.ID, a.clock())
+	if err != nil || e.Confirmed {
+		return "", false, err
+	}
+	return joinUnconfirmed, true, nil
+}
+
 // joinQueue draws the owners' queue for the members page, or nothing when
 // the site takes no requests and none are waiting.
 func (a *App) joinQueue(r *http.Request, notice string) (template.HTML, error) {

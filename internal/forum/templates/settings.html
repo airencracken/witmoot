@@ -53,6 +53,7 @@
 <section class="comfy-admin-section paper settings-form" id="join-limits" aria-labelledby="join-limits-heading">
 	<h2 id="join-limits-heading">Requests to join</h2>
 	<p class="muted">Limits for the ask to join page, so a flood of requests cannot bury the real ones. They apply right away.</p>
+	{{if .JoinMailNote}}<p class="comfy-notice join-mail-note" role="status">{{.JoinMailNote}}{{if .JoinMailConfirm}} <a href="/account#account-digest">Confirm your address</a>.{{end}}</p>{{end}}
 	{{.JoinLimits}}
 </section>
 <section class="comfy-admin-section paper settings-form">

@@ -124,8 +124,12 @@ type Page struct {
 	// queue and limits form, and the two request options on Settings.
 	JoinContent, JoinBadge, JoinQueue, JoinLimits template.HTML
 	JoinNotice                                    string
-	JoinRequests, ApproveOpen, AsksToJoin         bool
-	ApprovalOn                                    bool
+	// JoinMailNote says when the viewing owner gets no request emails, and
+	// JoinMailConfirm links to where they confirm their address.
+	JoinMailNote                          string
+	JoinMailConfirm                       bool
+	JoinRequests, ApproveOpen, AsksToJoin bool
+	ApprovalOn                            bool
 
 	Biography                                                   memberprofile.Profile
 	ProfileMember                                               MemberProfile

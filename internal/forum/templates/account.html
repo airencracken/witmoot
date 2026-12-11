@@ -152,7 +152,7 @@
 		<p>It works once and expires in {{resetExpiry}}. Copy it now; it cannot be shown again.</p>
 	</div>
 	{{end}}
-	<div id="requests">{{.JoinQueue}}</div>
+	<div id="requests">{{if .JoinMailNote}}<p class="comfy-notice join-mail-note" role="status">{{.JoinMailNote}}{{if .JoinMailConfirm}} <a href="/account#account-digest">Confirm your address</a>.{{end}}</p>{{end}}{{.JoinQueue}}</div>
 	{{range .Members}}<article class="record">
 		{{if .HasAvatar}}<picture class="avatar-picture"><source media="(prefers-reduced-motion: reduce)" srcset="/avatars/{{.ID}}?still=1"><img class="avatar" src="/avatars/{{.ID}}" alt=""></picture>{{else}}<span class="avatar" aria-hidden="true">{{initial .Username}}</span>{{end}}
 		<h3>{{.Username}}{{if eq .Role "owner"}} <span class="muted">· owner</span>{{else if .Suspended}} <span class="member-status">· suspended</span>{{end}}</h3>

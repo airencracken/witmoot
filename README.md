@@ -186,7 +186,11 @@ frees the username. A request nobody answers is deleted after 30 days.
 
 When mail and `WITMOOT_BASE_URL` are set, every owner with a confirmed email
 address gets one email per request. The email names the requester, quotes the
-message and links to **Members**; replying to it approves nobody.
+message and links to **Members**; replying to it approves nobody. Unconfirmed
+addresses get nothing, because they may be mistyped or someone else's; an
+owner whose address is not confirmed sees a note on **Settings** and above the
+queue with a link to confirm it. Without mail, the note says requests show only
+in the badge and the queue.
 
 Under **Settings → Requests to join**, owners set how many requests may wait at
 once (default 50, 1 to 1000; beyond it the form says requests are paused) and
