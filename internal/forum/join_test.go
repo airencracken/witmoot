@@ -423,10 +423,6 @@ func TestPendingAccountsAreInvisibleAndPowerless(t *testing.T) {
 		if _, err := s.ResetPassword(ctx, strings.Repeat("d", 64), "new-hash", time.Now()); !errors.Is(err, errAuthToken) {
 			t.Fatalf("a planted reset link redeemed: %v", err)
 		}
-		app := &App{store: s}
-		if _, err := app.wishAccount(ctx, "waiting1"); err == nil {
-			t.Fatal("a pending account opened the SSH reader")
-		}
 	})
 	t.Run("reading", func(t *testing.T) {
 		reader := &User{ID: p.ID, Role: "member"}

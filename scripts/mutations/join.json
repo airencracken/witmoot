@@ -61,7 +61,7 @@
   "before": "AND suspended=0 AND deleted=0 AND join_nonce IS NULL\", name)",
   "after": "AND suspended=0 AND deleted=0\", name)",
   "package": "./internal/forum",
-  "run": "^TestPendingAccountsAreInvisibleAndPowerless$"
+  "run": "^TestWishRejectsPendingAccount$"
  },
  {
   "name": "owners cannot suspend a pending account as a member",

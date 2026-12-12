@@ -296,3 +296,13 @@ func TestWishForumReusesBoardAndModePermissions(t *testing.T) {
 		t.Fatal("Personal mode still allowed a member")
 	}
 }
+
+func TestWishRejectsPendingAccount(t *testing.T) {
+	t.Parallel()
+	s := testStore(t)
+	plantPending(t, s, "waiting1")
+	app := &App{store: s}
+	if _, err := app.wishAccount(t.Context(), "waiting1"); err == nil {
+		t.Fatal("a pending account opened the SSH reader")
+	}
+}
