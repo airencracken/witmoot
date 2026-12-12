@@ -23,7 +23,7 @@
 	<header class="site-header">
 		<div class="header-inner">
 			<a class="brand" href="/" aria-label="{{.Name}} home"><span class="brand-mark" aria-hidden="true">w</span><span>{{.Name}}<small>a place for your people</small></span></a>
-			<nav aria-label="Main navigation">{{with suiteApps}}<details class="comfy-menu comfy-apps"><summary>Apps</summary><div class="comfy-menu-panel"><p class="comfy-menu-label">Your Comfyware apps</p>{{range .}}<a href="{{.URL}}" hx-boost="false" rel="noreferrer">{{.Name}}</a>{{end}}</div></details>{{end}}
+			<nav aria-label="Main navigation">{{with suiteApps}}<details class="comfy-menu comfy-apps"><summary>Apps</summary><div class="comfy-menu-panel"><p class="comfy-menu-label">Your Comfyware apps</p>{{range .}}<a data-comfy-target="{{.ID}}" href="{{.URL}}" hx-boost="false" rel="noreferrer">{{.Name}}</a>{{end}}</div></details>{{end}}
 				{{if .CanRead}}
 				<a href="/" {{if eq .View "home"}}aria-current="page"{{end}}>Our board</a>
 				<a href="/recent" {{if eq .View "recent" "unread"}}aria-current="{{if eq .View "unread"}}location{{else}}page{{end}}"{{end}}>Recent</a>
