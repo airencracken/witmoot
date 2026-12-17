@@ -112,7 +112,7 @@ func openStore(path string, allowMigration bool) (*Store, error) {
 	q.Add("_pragma", "journal_mode(WAL)")
 	// Take the write lock when a transaction begins. A deferred transaction
 	// that reads first and then writes cannot wait for a busy database: SQLite
-	// fails it at the write instead of honouring busy_timeout.
+	// fails it at the write instead of honoring busy_timeout.
 	q.Add("_txlock", "immediate")
 	u.RawQuery = q.Encode()
 	db, err := sql.Open("sqlite", u.String())

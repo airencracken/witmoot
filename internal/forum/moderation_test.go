@@ -56,7 +56,7 @@ func TestOwnerActivityLinksRemovalsAndRecordsTitlesAndAvatars(t *testing.T) {
 		}
 	}
 	if strings.Count(page, "Removed the avatar of") != 1 || strings.Contains(page, "Removed Message") {
-		t.Fatalf("owner activity is noisy or miscapitalised:\n%s", page)
+		t.Fatalf("owner activity is noisy or miscapitalized:\n%s", page)
 	}
 }
 

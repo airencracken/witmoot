@@ -18,7 +18,7 @@ const csrfPeekLimit = 16 << 10
 // that holds it when the browser does not already have the right one.
 //
 // A signed-in request's token is derived from its session, so it cannot be
-// planted: a cookie set by a neighbouring host, or left over from before sign
+// planted: a cookie set by a neighboring host, or left over from before sign
 // in, is not the token this session expects. A signed-out request has no
 // session to bind to and keeps a double-submit cookie, which still stops a
 // stranger from submitting the sign-in or join form on somebody's behalf.

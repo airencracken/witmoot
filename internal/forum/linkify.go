@@ -14,7 +14,7 @@ type bodySegment struct {
 }
 
 // segments splits plain message text so bare http(s) addresses can become
-// links. Only http and https are ever recognised, and only whole tokens at a
+// links. Only http and https are ever recognized, and only whole tokens at a
 // word boundary, so "javascript:" and "notahttps://x" stay ordinary text.
 //
 // The caller renders Text through the template, which escapes it, and URL in an
@@ -123,7 +123,7 @@ func hasHost(url string) bool {
 }
 
 // hasPrefixFold reports whether text begins with prefix, ignoring ASCII case,
-// so an uppercase scheme is still recognised.
+// so an uppercase scheme is still recognized.
 func hasPrefixFold(text, prefix string) bool {
 	if len(text) < len(prefix) {
 		return false

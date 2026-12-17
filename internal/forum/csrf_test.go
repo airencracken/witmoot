@@ -65,7 +65,7 @@ func TestCSRFTokenIsBoundToTheSession(t *testing.T) {
 	}
 }
 
-// A cookie planted by a neighbouring host, or left from before sign-in, does
+// A cookie planted by a neighboring host, or left from before sign-in, does
 // not stand in for the session's token, and is replaced on the next response.
 func TestPlantedCSRFCookieIsRefusedWhenSignedIn(t *testing.T) {
 	t.Parallel()

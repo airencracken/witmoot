@@ -123,7 +123,7 @@ func (e *MissingScopesError) Error() string {
 // scope. Its message is shown to the member as written.
 type ScopeError struct {
 	// Scope is the scope Imvault named, or "" when it named none Witmoot
-	// recognises.
+	// recognizes.
 	Scope string
 }
 

@@ -31,12 +31,12 @@ func TestIPv6AddressesInOneNetworkShareABudget(t *testing.T) {
 		t.Fatalf("one /64 got %d attempts across %d records", allowed, l.shared.Keys())
 	}
 	if !l.allow(a.rateKey(requestFrom("2001:db8:0:2::1"))) {
-		t.Fatal("a neighbouring /64 was locked out")
+		t.Fatal("a neighboring /64 was locked out")
 	}
 }
 
 // Through the routes, too: rotating addresses inside one /64 does not buy a
-// fresh budget, while IPv4 neighbours keep their own.
+// fresh budget, while IPv4 neighbors keep their own.
 func TestSignInBudgetCoversTheWholeIPv6Network(t *testing.T) {
 	t.Parallel()
 	app, client := newTestApp(t, false)

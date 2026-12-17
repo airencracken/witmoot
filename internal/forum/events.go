@@ -177,7 +177,7 @@ func (e topicEvent) MyAnswer() string {
 	return ""
 }
 
-// Headcount summarises the answers, such as "6 coming, 2 maybe".
+// Headcount summarizes the answers, such as "6 coming, 2 maybe".
 func (e topicEvent) Headcount() string {
 	if len(e.Yes)+len(e.Maybe)+len(e.No) == 0 {
 		return "No answers yet"

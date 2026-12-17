@@ -17,7 +17,7 @@ import (
 type TokenPurpose string
 
 const (
-	// TokenPasswordReset authorises choosing a new password.
+	// TokenPasswordReset authorizes choosing a new password.
 	TokenPasswordReset TokenPurpose = "password_reset"
 )
 
@@ -102,7 +102,7 @@ func (s *Store) AuthTokenValid(ctx context.Context, tokenHash string, purpose To
 }
 
 // DeleteAuthTokensForUser clears an account's outstanding tokens of one kind,
-// so a link an owner no longer wants to honour stops working.
+// so a link an owner no longer wants to honor stops working.
 func (s *Store) DeleteAuthTokensForUser(ctx context.Context, userID int64, purpose TokenPurpose) error {
 	_, err := s.db.ExecContext(ctx, "DELETE FROM auth_tokens WHERE user_id = ? AND purpose = ?", userID, string(purpose))
 	return err

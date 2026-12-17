@@ -119,7 +119,7 @@ func TestMakeCheckValidatesTheReleaseConfiguration(t *testing.T) {
 		t.Fatalf("with GoReleaser installed, release-check runs %q", out)
 	}
 	if out := makeDryRun(t, empty, "release-check", "GORELEASER=/opt/goreleaser"); out != "GOWORK=off /opt/goreleaser check\n" {
-		t.Fatalf("GORELEASER is not honoured: %q", out)
+		t.Fatalf("GORELEASER is not honored: %q", out)
 	}
 }
 

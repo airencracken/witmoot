@@ -141,7 +141,7 @@ func TestConnectRefusesKeysMissingScopes(t *testing.T) {
 			t.Errorf("%s: %q", key, err)
 		}
 		if problem, ok := ScopeProblem(err); !ok || problem != err.Error() {
-			t.Errorf("%s: ScopeProblem did not recognise the refusal", key)
+			t.Errorf("%s: ScopeProblem did not recognize the refusal", key)
 		}
 	}
 }
@@ -270,7 +270,7 @@ func isScope(err error, scope string) bool {
 }
 
 // A 403 is a scope refusal only when its challenge says so; anything else
-// stays the general failure, and an unrecognised scope name is never echoed.
+// stays the general failure, and an unrecognized scope name is never echoed.
 func TestOnlyInsufficientScopeChallengesAreScopeRefusals(t *testing.T) {
 	for _, tc := range []struct {
 		status     int

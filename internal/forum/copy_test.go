@@ -187,7 +187,7 @@ func TestExportUsesTheFamilyPalette(t *testing.T) {
 		}
 	}
 	if strings.Contains(page, "system-ui") || strings.Contains(page, "#14161a") {
-		t.Error("archive still uses the old blue-grey look")
+		t.Error("archive still uses the old blue-gray look")
 	}
 }
 

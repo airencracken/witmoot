@@ -188,7 +188,7 @@ func TestAdminIssuesAndCancelsAResetLink(t *testing.T) {
 		t.Fatalf("cancel failed: %v %v", m.err, m.screen)
 	}
 	if m.members[0].Pending {
-		t.Fatal("cancelled link still pending")
+		t.Fatal("canceled link still pending")
 	}
 }
 

@@ -25,7 +25,7 @@ const (
 )
 
 // The export is built from purpose-written types rather than the store structs.
-// Serialising a User would put the password hash in a file the account can
+// Serializing a User would put the password hash in a file the account can
 // download, which is exactly the mistake worth designing against.
 
 type exportManifest struct {

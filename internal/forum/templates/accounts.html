@@ -16,7 +16,7 @@
 {{define "join"}}
 <section class="paper narrow account-card account-page">
 	<h1>Create an account</h1>
-	<p class="muted">Choose a name your people will recognise.</p>
+	<p class="muted">Choose a name your people will recognize.</p>
 	{{template "error" .}}
 	<form action="/join" method="post" hx-disabled-elt="find button[type='submit']">
 		{{template "csrf" .}}

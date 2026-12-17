@@ -450,7 +450,7 @@ func (m Model) updateConfirm(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, nil
 		}
 		m.err = nil
-		m.flash = "Reset link cancelled."
+		m.flash = "Reset link canceled."
 		if err := m.reload(); err != nil {
 			m.err = err
 		}

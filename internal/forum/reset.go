@@ -277,7 +277,7 @@ func (a *App) members(w http.ResponseWriter, r *http.Request) {
 	notice := ""
 	switch r.URL.Query().Get("saved") {
 	case "link-revoked":
-		notice = "The reset link was cancelled. It can no longer be used."
+		notice = "The reset link was canceled. It can no longer be used."
 	case "avatar-removed":
 		notice = "The avatar was removed."
 	case "suspend":
