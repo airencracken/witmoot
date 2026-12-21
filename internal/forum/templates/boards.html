@@ -38,7 +38,7 @@
 
 {{define "archive"}}
 {{template "crumb" .}}<div class="page-heading"><div><h1>Archived boards</h1><p class="lede">A quieter shelf for past conversations. The same access rules apply, and everything here is read only.</p></div></div>
-{{range .Boards}}<article class="board-row"><div class="board-description"><h2><a href="/boards/{{.ID}}">{{.Name}}</a></h2><p>{{.Description}}</p><p>{{.Topics}} conversations · {{.Posts}} posts{{if .Restricted}} · Private board{{end}}</p></div></article>{{else}}<p class="paper">No archived boards to show.</p>{{end}}
+{{range .Boards}}<article class="board-row"><div class="board-description"><h2><a href="/boards/{{.ID}}">{{.Name}}</a></h2><p>{{.Description}}</p><p>{{template "board-counts" .}}{{if .Restricted}} · Private board{{end}}</p></div></article>{{else}}<p class="paper">No archived boards to show.</p>{{end}}
 {{end}}
 
 {{define "archive-notice"}}<p class="paper archive-notice"><strong>Archived board.</strong> You can read its conversations, but posting and editing are paused until an owner restores it.</p>{{end}}

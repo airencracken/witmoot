@@ -70,5 +70,13 @@
     "after": "FROM thread_notes WHERE body = ''",
     "package": "./internal/forum",
     "run": "^TestViewsAgreeOnWhatEachMemberMaySee$"
+  },
+  {
+    "name": "one conversation is not conversations",
+    "file": "internal/forum/templates/home.html",
+    "before": "{{template \"board-counts\" .}}</span>",
+    "after": "{{.Topics}} conversations</span>",
+    "package": "./internal/forum",
+    "run": "^TestBoardCountsAgreeInNumber$"
   }
 ]
