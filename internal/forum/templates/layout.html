@@ -24,13 +24,13 @@
 		<div class="header-inner">
 			<a class="brand" href="/" aria-label="{{.Name}} home"><span class="brand-mark" aria-hidden="true">w</span><span>{{.Name}}<small>a place for your people</small></span></a>
 			<nav aria-label="Main navigation">{{with suiteApps}}<details class="comfy-menu comfy-apps"><summary>Apps</summary><div class="comfy-menu-panel"><p class="comfy-menu-label">Your Comfyware apps</p>{{range .}}<a data-comfy-target="{{.ID}}" href="{{.URL}}" hx-boost="false" rel="noreferrer">{{.Name}}</a>{{end}}</div></details>{{end}}
-				{{if .CanRead}}
+				{{if .CanRead}}{{if .User}}<div class="comfy-nav-links">{{end}}
 				<a href="/" {{if eq .View "home"}}aria-current="page"{{end}}>Our board</a>
 				<a href="/recent" {{if eq .View "recent" "unread"}}aria-current="{{if eq .View "unread"}}location{{else}}page{{end}}"{{end}}>Recent</a>
 				{{if .User}}<a href="/bookmarks" {{if eq .View "bookmarks"}}aria-current="page"{{end}}>Bookmarks</a>{{end}}
 				<a href="/archive" {{if eq .View "archive"}}aria-current="page"{{end}}>Archive</a>
 				<a href="/search" {{if eq .View "search"}}aria-current="page"{{end}}>Search</a>
-				{{end}}
+				{{if .User}}</div>{{end}}{{end}}
 				{{if .User}}
 				<button type="button" hidden data-comfy-jump="/search" data-jump-search="Search discussions" data-jump-limit="100">Jump to</button>
 				<details class="comfy-menu comfy-account"><summary>Account{{.JoinBadge}}</summary><div class="comfy-menu-panel">
