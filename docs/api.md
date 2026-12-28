@@ -24,9 +24,9 @@ working like any other key. In Personal mode only owners can connect.
 Each key holds scopes from the shared Comfyware scope mechanism (comfylib
 `apiscope`). Witmoot declares one scope, `read`, and every key holds it.
 A key made by 0.33 or earlier was approved for unread replies and mentions
-alone. It goes on reading those and cannot search, and your account page lists
+alone. It goes on reading those and nothing more, and your account page lists
 it as **Read (unread only)**. Connect again from Overlook, or create a new key,
-to allow searching.
+to allow the rest.
 Every API route names the scope it needs; anything under `/api/v1/` that
 is not a declared route answers 404 or 405. Browser sessions never
 authenticate API requests.
@@ -99,6 +99,30 @@ post, latest activity first. `q` is 1 to 100 characters, matched as written;
 - Witmoot does not log or keep what you search for. A reverse proxy may write
   addresses, `q` included, to its access log; see that proxy's settings.
 
+## GET /api/v1/shared
+
+Needs the `read` scope. Lists the conversations people wrote in between two
+times, within what the key's owner can read right now, latest first. Overlook's
+Sunday paper asks for one week. `from` and `until` are times with a UTC offset, such as
+`2026-12-20T08:00:00Z`, at most 8 days apart; `until` itself is not included.
+`limit` is 1 to 20, 20 without it. Anything else answers 400.
+
+```json
+{
+  "items": [
+    {"kind": "conversation", "id": 12, "page_id": 12, "from": "sam",
+     "about": "Mum's birthday", "group": "The kitchen table",
+     "people": ["alex", "sam"], "started": true, "at": "2026-12-23T18:04:00Z"}
+  ],
+  "more": false
+}
+```
+
+- `people` wrote in it during that time, up to 12 in alphabetical order, and
+  `at` is the latest post then. `started` says it also began then.
+- Removed posts and archived boards are left out. What posts say is never sent.
+- Reading the list marks nothing as read.
+
 ## Errors
 
 Errors are JSON, `{"error": "...", "message": "..."}`, with
@@ -106,10 +130,10 @@ Errors are JSON, `{"error": "...", "message": "..."}`, with
 
 | Status | `error` | When |
 | --- | --- | --- |
-| 400 | `invalid_request` | `page`, `q` or `limit` is out of range or sent twice, or another parameter is sent to `search` |
+| 400 | `invalid_request` | A parameter is missing, out of range or sent twice, or another one is sent to `search` or `shared` |
 | 401 | `unauthorized` | No key was sent; `WWW-Authenticate: Bearer realm="witmoot"` |
 | 401 | `invalid_token` | The key is malformed, unknown, revoked, or belongs to a suspended account |
 | 403 | `insufficient_scope` | The key does not hold the route's scope |
-| 403 | `approval_needed` | The key was made before keys could search |
+| 403 | `approval_needed` | The key was made when keys could read only unread replies and mentions |
 | 403 | `forbidden` | The forum is in Personal mode, where only owners can read |
 | 404, 405 | | The path or method is not an API route |

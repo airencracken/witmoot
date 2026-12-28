@@ -65,12 +65,8 @@ func (a *App) apiSearch(w http.ResponseWriter, r *http.Request) {
 		writeAPIJSON(w, http.StatusBadRequest, apiError{Error: "invalid_request", Message: "q must be 1 to 100 characters, sent once, with nothing else but a limit from 1 to 20."})
 		return
 	}
-	if terms, _ := r.Context().Value(apiTermsKey{}).(int); terms < apiTerms {
-		writeAPIJSON(w, http.StatusForbidden, apiError{Error: "approval_needed", Message: "This key was made when keys could read only unread replies and mentions. Connect again, or create a new key, to allow searching."})
-		return
-	}
-	user := apiUser(r)
-	if !a.apiCanRead(w, r, user) {
+	user, ok := a.apiApproved(w, r)
+	if !ok {
 		return
 	}
 	topics, more, err := a.store.Topics(r.Context(), 0, query, limit, 0, user)
@@ -84,4 +80,15 @@ func (a *App) apiSearch(w http.ResponseWriter, r *http.Request) {
 			About: t.Title, Group: t.BoardName, At: time.Unix(t.UpdatedAt, 0).UTC()})
 	}
 	writeAPIJSON(w, http.StatusOK, response)
+}
+
+// apiApproved is the key's owner, if they approved more than their unread
+// list and can read the forum now. Otherwise it answers the request.
+func (a *App) apiApproved(w http.ResponseWriter, r *http.Request) (*User, bool) {
+	if terms, _ := r.Context().Value(apiTermsKey{}).(int); terms < apiTerms {
+		writeAPIJSON(w, http.StatusForbidden, apiError{Error: "approval_needed", Message: "This key was made when keys could read only unread replies and mentions. Connect again, or create a new key, to allow this."})
+		return nil, false
+	}
+	user := apiUser(r)
+	return user, a.apiCanRead(w, r, user)
 }

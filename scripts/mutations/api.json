@@ -322,8 +322,8 @@
   {
     "name": "a personal forum answers no search",
     "file": "internal/forum/api_search.go",
-    "before": "if !a.apiCanRead(w, r, user) {\n\t\treturn\n\t}\n\ttopics",
-    "after": "if !a.apiCanRead(w, r, user) && user == nil {\n\t\treturn\n\t}\n\ttopics",
+    "before": "return user, a.apiCanRead(w, r, user)",
+    "after": "return user, user != nil",
     "package": "./internal/forum",
     "run": "^TestAPISearchFollowsCurrentAccess$"
   },
@@ -358,5 +358,77 @@
     "after": "",
     "package": "./internal/forum",
     "run": "^TestAPISearchContract$"
+  },
+  {
+    "name": "the paper's window is at most a week or so",
+    "file": "internal/forum/api_shared.go",
+    "before": " && until.Sub(from) <= sharedSpan",
+    "after": "",
+    "package": "./internal/forum",
+    "run": "^TestSharedWindow$"
+  },
+  {
+    "name": "a window runs forward",
+    "file": "internal/forum/api_shared.go",
+    "before": "until.After(from) &&",
+    "after": "",
+    "package": "./internal/forum",
+    "run": "^TestSharedWindow$"
+  },
+  {
+    "name": "a window takes nothing else",
+    "file": "internal/forum/api_shared.go",
+    "before": "len(values) == 0 && from.Year()",
+    "after": "from.Year()",
+    "package": "./internal/forum",
+    "run": "^TestSharedWindow$"
+  },
+  {
+    "name": "a conversation list leaves out removed posts",
+    "file": "internal/forum/api_shared.go",
+    "before": "p.removed = 0 AND ",
+    "after": "p.removed >= 0 AND ",
+    "package": "./internal/forum",
+    "run": "^TestAPISharedContract$"
+  },
+  {
+    "name": "a conversation list keeps to what the reader can read",
+    "file": "internal/forum/api_shared.go",
+    "before": "visible_topics t ON",
+    "after": "topics t ON",
+    "package": "./internal/forum",
+    "run": "^TestAPISharedFollowsCurrentAccess$"
+  },
+  {
+    "name": "archived boards stay out of the paper",
+    "file": "internal/forum/api_shared.go",
+    "before": " AND b.archived = 0",
+    "after": "",
+    "package": "./internal/forum",
+    "run": "^TestAPISharedFollowsCurrentAccess$"
+  },
+  {
+    "name": "a conversation that began earlier is not new",
+    "file": "internal/forum/api_shared.go",
+    "before": "started >= from.Unix()",
+    "after": "started >= 0",
+    "package": "./internal/forum",
+    "run": "^TestAPISharedContract$"
+  },
+  {
+    "name": "a conversation list starts from the week's posts",
+    "file": "internal/forum/api_shared.go",
+    "before": "INDEXED BY posts_recent CROSS JOIN",
+    "after": "JOIN",
+    "package": "./internal/forum",
+    "run": "^TestAPISharedUsesTheRecentPostsIndex$"
+  },
+  {
+    "name": "an older key gets no more than it was approved for",
+    "file": "internal/forum/api_search.go",
+    "before": "terms < apiTerms {",
+    "after": "terms < 0 {",
+    "package": "./internal/forum",
+    "run": "^TestAPISharedFollowsCurrentAccess$"
   }
 ]

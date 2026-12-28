@@ -36,7 +36,7 @@ const (
 // which scope they need; a route without one cannot be registered.
 var apiScopes = apiscope.MustDeclare(apiscope.Scope{
 	Name: "read", Label: "Read",
-	Description: "See your unread replies and mentions, and search the conversations you can read, for titles, boards, dates and who wrote. Searching looks through what posts say but never shows it. Cannot post or change anything.",
+	Description: "See your unread replies and mentions, and search the conversations you can read, and list the ones people wrote in week by week, for titles, boards, dates and who wrote. Searching looks through what posts say but never shows it. Cannot post or change anything.",
 })
 
 // apiTerms is the current wording of what keys may do. Terms 1 covered only
@@ -217,6 +217,7 @@ func (a *App) apiRoutes() *apiscope.Router {
 	api := &apiscope.Router{Set: apiScopes, Prefix: apiPrefix, Realm: "witmoot", Bearer: apiBearer, Refuse: writeAPIRefusal}
 	api.HandleFunc("GET "+apiPrefix+"unread", "read", a.apiUnread)
 	api.HandleFunc("GET "+apiPrefix+"search", "read", a.apiSearch)
+	api.HandleFunc("GET "+apiPrefix+"shared", "read", a.apiShared)
 	return api
 }
 

@@ -97,7 +97,7 @@ func TestAPIRoutesDeclareTheirScopes(t *testing.T) {
 		patterns = append(patterns, match[1])
 	}
 	apiscopetest.Declared(t, router, patterns)
-	if got := router.Routes(); len(got) != 2 || got[0].Pattern() != "GET /api/v1/unread" || got[0].Scope != "read" || got[1].Pattern() != "GET /api/v1/search" || got[1].Scope != "read" {
+	if got := router.Routes(); len(got) != 3 || got[0].Pattern() != "GET /api/v1/unread" || got[0].Scope != "read" || got[1].Pattern() != "GET /api/v1/search" || got[1].Scope != "read" || got[2].Pattern() != "GET /api/v1/shared" || got[2].Scope != "read" {
 		t.Fatalf("API routes: %+v", got)
 	}
 }
