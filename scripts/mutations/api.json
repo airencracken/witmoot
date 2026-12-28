@@ -331,7 +331,7 @@
     "name": "a search reads as the key owner",
     "file": "internal/forum/api_search.go",
     "before": "limit, 0, user)",
-    "after": "limit, 0, &User{ID: 1, Role: \"owner\"})",
+    "after": "limit, 0, &User{ID: user.ID*0 + 1, Role: \"owner\"})",
     "package": "./internal/forum",
     "run": "^TestAPISearchFollowsCurrentAccess$"
   },
