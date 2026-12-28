@@ -12,6 +12,7 @@ import (
 	"github.com/airencracken/comfylib/analytics"
 	"github.com/airencracken/comfylib/apiscope"
 	"github.com/airencracken/comfylib/autobackup"
+	"github.com/airencracken/comfylib/connect"
 	"github.com/airencracken/comfylib/displaytime"
 	"github.com/airencracken/comfylib/join"
 	"github.com/airencracken/comfylib/navigation"
@@ -77,6 +78,8 @@ type App struct {
 	// joinRequests and joinPages take requests to join; see join_web.go.
 	joinRequests *join.Requests
 	joinPages    *join.Pages
+	// connect lets members connect Overlook; see connect.go.
+	connect *connect.Provider
 	// now is the clock for scheduled work; tests replace it.
 	now func() time.Time
 }
@@ -417,6 +420,9 @@ func New(store *Store, config Config) (*App, error) {
 	if err = a.setupJoin(mux); err != nil {
 		return nil, err
 	}
+	if err = a.setupConnect(mux); err != nil {
+		return nil, err
+	}
 	a.monitor = analytics.NewMonitor(a.store.AnalyticsDB())
 	// The monitor wraps the mux itself so it can read each request's route pattern.
 	a.handler = http.NewCrossOriginProtection().Handler(a.middleware(analytics.Maintenance(a.store.AnalyticsDB(), a.monitor.Middleware(mux))))
@@ -495,7 +501,8 @@ func (a *App) middleware(next http.Handler) http.Handler {
 		r = r.WithContext(context.WithValue(r.Context(), stateKey{}, state))
 		// The request pages check their own CSRF token and body size; a
 		// stranger asking to join has no Witmoot session to derive one from.
-		if isMutating(r.Method) && !isJoinPath(r.URL.Path) {
+		// Connecting Overlook does too, and its server has no session at all.
+		if isMutating(r.Method) && !isJoinPath(r.URL.Path) && !a.connect.Handles(r) {
 			// URL-encoded Unicode can use twelve bytes per character on the wire.
 			limit := int64(256 << 10)
 			contentType, _, _ := mime.ParseMediaType(r.Header.Get("Content-Type"))
@@ -783,7 +790,7 @@ func pagination(r *http.Request, p *Page, page int, more bool) {
 }
 
 func (a *App) home(w http.ResponseWriter, r *http.Request) {
-	if state(r).User == nil && a.redirectPending(w, r) {
+	if state(r).User == nil && a.redirectPending(w, r) || a.resumeConnect(w, r) {
 		return
 	}
 	if !state(r).canRead() {

@@ -15,6 +15,12 @@ groups of lowercase letters and digits, and are sent as a bearer token:
 curl -H "Authorization: Bearer wit_..." https://witmoot.example.org/api/v1/unread
 ```
 
+Overlook does not need a copied key. Press **Connect** in Overlook, check who is
+asking, and enter your Witmoot password on the page that opens. Witmoot then
+gives Overlook's server a read-only key of its own, listed on your account page
+as `Overlook (home.example.org)`. It counts toward the limit below and stops
+working like any other key. In Personal mode only owners can connect.
+
 Each key holds scopes from the shared Comfyware scope mechanism (comfylib
 `apiscope`). Witmoot declares one scope, `read`, and every key holds it.
 Every API route names the scope it needs; anything under `/api/v1/` that

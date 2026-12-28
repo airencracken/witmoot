@@ -370,8 +370,8 @@
   {
     "name": "state-changing methods",
     "file": "internal/forum/web.go",
-    "before": "if isMutating(r.Method) && !isJoinPath(r.URL.Path) {",
-    "after": "if r.Method == http.MethodPost && !isJoinPath(r.URL.Path) {",
+    "before": "if isMutating(r.Method) && !isJoinPath(r.URL.Path) && !a.connect.Handles(r) {",
+    "after": "if r.Method == http.MethodPost && !isJoinPath(r.URL.Path) && !a.connect.Handles(r) {",
     "package": "./internal/forum",
     "run": "^TestEveryStateChangingMethodNeedsTheToken$"
   },

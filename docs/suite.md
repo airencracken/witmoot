@@ -46,6 +46,15 @@ Links between accounts and identities live in the database and in full
 backups, not in personal exports. An unfinished sign-in expires after five
 minutes or when the server restarts.
 
+## Overlook
+
+Members can show their unread replies and mentions in Overlook. In Overlook,
+press **Connect** and approve it on the Witmoot page that opens, using your
+Witmoot password. Overlook gets a read-only key and never sees your password.
+Revoke it under **Your account**, **API keys**. Nothing needs setting here, but
+both apps need HTTPS unless they run on the same machine. See
+[the API](api.md).
+
 ## Drafts from other apps
 
 Songstead and Imvault can prepare a draft for Witmoot. The source app shows

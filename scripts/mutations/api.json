@@ -2,8 +2,8 @@
   {
     "name": "keys must match their digest",
     "file": "internal/forum/api.go",
-    "before": "\tif !token.VerifyPrefixed(presented, hash) {",
-    "after": "\tif false {",
+    "before": "\tif !token.VerifyPrefixed(presented, hash) {\n\t\treturn User{}",
+    "after": "\tif false {\n\t\treturn User{}",
     "package": "./internal/forum",
     "run": "^TestAPIRefusesWhatIsNotAKey$"
   },
@@ -170,8 +170,8 @@
   {
     "name": "creating a key needs the current password",
     "file": "internal/forum/api.go",
-    "before": "\tif bcrypt.CompareHashAndPassword([]byte(hash), []byte(r.PostForm.Get(\"current_password\"))) != nil {",
-    "after": "\tif bcrypt.CompareHashAndPassword([]byte(hash), []byte(r.PostForm.Get(\"current_password\"))) != nil && false {",
+    "before": "\tif bcrypt.CompareHashAndPassword([]byte(hash), []byte(password)) != nil {",
+    "after": "\tif bcrypt.CompareHashAndPassword([]byte(hash), []byte(password)) != nil && false {",
     "package": "./internal/forum",
     "run": "^TestAPIKeysAreManagedFromTheAccount$"
   },
@@ -190,5 +190,93 @@
     "after": "\tpage.KeysStillWork = 0 * keysStillWork\n",
     "package": "./internal/forum",
     "run": "^TestAPIKeysSurviveTheMembersOwnPasswordChange$"
+  },
+  {
+    "name": "ending a key needs its whole secret",
+    "file": "internal/forum/api.go",
+    "before": "\tif !token.VerifyPrefixed(presented, hash) {\n\t\treturn nil",
+    "after": "\tif false {\n\t\treturn nil",
+    "package": "./internal/forum",
+    "run": "^TestConnectEndsOnlyTheWholeKey$"
+  },
+  {
+    "name": "wrong passwords for a key count toward the limit",
+    "file": "internal/forum/api.go",
+    "before": "\t\treturn errKeyPassword\n",
+    "after": "\t\ta.limiter.refund(limit)\n\t\treturn errKeyPassword\n",
+    "package": "./internal/forum",
+    "run": "^TestConnectSharesThePasswordLimit$"
+  },
+  {
+    "name": "connecting needs the password",
+    "file": "internal/forum/connect.go",
+    "before": "\t\t\treturn connectProblem(a.confirmKeyPassword(r.Context(), m.ID, m.Name, password))",
+    "after": "\t\t\treturn nil",
+    "package": "./internal/forum",
+    "run": "^TestConnectContract$"
+  },
+  {
+    "name": "connecting needs the form token",
+    "file": "internal/forum/connect.go",
+    "before": "\t\t\treturn len(r.PostForm[\"csrf\"]) == 1 && token.Equal(r.PostForm.Get(\"csrf\"), state(r).CSRF)",
+    "after": "\t\t\treturn len(r.PostForm[\"csrf\"]) == 1 && token.Equal(r.PostForm.Get(\"csrf\"), state(r).CSRF) || true",
+    "package": "./internal/forum",
+    "run": "^TestConnectContract$"
+  },
+  {
+    "name": "Personal mode blocks connecting",
+    "file": "internal/forum/connect.go",
+    "before": "\tif !state(r).canRead() {",
+    "after": "\tif false {",
+    "package": "./internal/forum",
+    "run": "^TestConnectBlocksWhoCannotUseAKey$"
+  },
+  {
+    "name": "the key limit blocks connecting",
+    "file": "internal/forum/connect.go",
+    "before": "\tif count >= apiKeyLimit {",
+    "after": "\tif count > apiKeyLimit {",
+    "package": "./internal/forum",
+    "run": "^TestConnectBlocksWhoCannotUseAKey$"
+  },
+  {
+    "name": "only connect skips the form token",
+    "file": "internal/forum/web.go",
+    "before": " && !a.connect.Handles(r) {",
+    "after": " && a.connect.Handles(r) {",
+    "package": "./internal/forum",
+    "run": "^TestOnlyConnectSkipsTheFormToken$"
+  },
+  {
+    "name": "home resumes only a signed-in approval",
+    "file": "internal/forum/connect.go",
+    "before": "\tif state(r).User == nil || target == \"/\" {",
+    "after": "\tif target == \"/\" {",
+    "package": "./internal/forum",
+    "run": "^TestSignInReturnsToTheApprovalPage$"
+  },
+  {
+    "name": "an account suspended after approving is told why it gets no key",
+    "file": "internal/forum/connect.go",
+    "before": " || errors.Is(err, errSuspended) {",
+    "after": " {",
+    "package": "./internal/forum",
+    "run": "^TestConnectMakesNoKeyForAClosedAccount$"
+  },
+  {
+    "name": "a password reset ends an approval in progress",
+    "file": "internal/forum/api.go",
+    "before": "\treturn token.Hash(fmt.Sprintf(\"%d:%s\", suspensions, hash)), err",
+    "after": "\treturn token.Hash(fmt.Sprintf(\"%d\", suspensions)), err",
+    "package": "./internal/forum",
+    "run": "^TestConnectContract$"
+  },
+  {
+    "name": "a suspension ends an approval in progress",
+    "file": "internal/forum/api.go",
+    "before": "\treturn token.Hash(fmt.Sprintf(\"%d:%s\", suspensions, hash)), err",
+    "after": "\treturn token.Hash(hash), err",
+    "package": "./internal/forum",
+    "run": "^TestConnectApprovalDoesNotOutliveASuspension$"
   }
 ]

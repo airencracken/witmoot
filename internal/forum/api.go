@@ -42,7 +42,12 @@ var apiScopes = apiscope.MustDeclare(apiscope.Scope{
 var (
 	errAPIKeyName  = userError("Give the key a name of up to 60 characters, such as the device or widget that will use it.")
 	errAPIKeyLimit = userError("You have 20 API keys. Revoke one you no longer use before creating another.")
+	errKeyPace     = userError("Too many attempts. Wait a few minutes before trying again.")
+	errKeyPassword = userError("Enter your current password to create an API key.")
 )
+
+// personalAPI says why a member who is not an owner can read nothing.
+const personalAPI = "This forum is in Personal mode, so only its owners can read it."
 
 var apiBearer = apiscope.Bearer{Shape: apiscope.Prefixed(apiKeyScheme)}
 
@@ -118,6 +123,39 @@ func (s *Store) revokeAPIKey(ctx context.Context, userID, keyID int64) error {
 		return sql.ErrNoRows
 	}
 	return nil
+}
+
+// keyStamp changes whenever a member's keys are revoked together: by a password
+// reset, or by suspending or deleting the account. It outlasts a suspension, so
+// restoring the account does not bring an old approval back.
+func (s *Store) keyStamp(ctx context.Context, userID int64) (string, error) {
+	var hash string
+	var suspensions int64
+	err := s.db.QueryRowContext(ctx, "SELECT password_hash,suspension_revision FROM users WHERE id=?", userID).Scan(&hash, &suspensions)
+	return token.Hash(fmt.Sprintf("%d:%s", suspensions, hash)), err
+}
+
+// endAPIKey deletes the key presented, whoever it belongs to. The whole key
+// must match, not only its prefix; a key that does not exist is already ended.
+func (s *Store) endAPIKey(ctx context.Context, presented string) error {
+	prefix, ok := token.SplitPrefixed(apiKeyScheme, presented)
+	if !ok {
+		return nil
+	}
+	var id int64
+	var hash string
+	err := s.db.QueryRowContext(ctx, "SELECT id,key_hash FROM api_keys WHERE prefix=?", prefix).Scan(&id, &hash)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if !token.VerifyPrefixed(presented, hash) {
+		return nil
+	}
+	_, err = s.db.ExecContext(ctx, "DELETE FROM api_keys WHERE id=?", id)
+	return err
 }
 
 // apiKeyUser looks up a presented key. It reports sql.ErrNoRows for a key
@@ -283,7 +321,7 @@ func (a *App) apiUnread(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !(requestState{User: user, Mode: mode}).canRead() {
-		writeAPIJSON(w, http.StatusForbidden, apiError{Error: "forbidden", Message: "This forum is in Personal mode, so only its owners can read it."})
+		writeAPIJSON(w, http.StatusForbidden, apiError{Error: "forbidden", Message: personalAPI})
 		return
 	}
 	ctx, offset := r.Context(), (page-1)*pageSize
@@ -331,6 +369,25 @@ func (a *App) apiServerError(w http.ResponseWriter, err error) {
 	writeAPIJSON(w, http.StatusInternalServerError, apiError{Error: "server_error", Message: "Something went wrong. Try again later."})
 }
 
+// confirmKeyPassword is the rule for making a key, from the account page or
+// by connecting Overlook. A key outlives the session that made it, so it asks
+// for the password again, with the same pacing as signing in.
+func (a *App) confirmKeyPassword(ctx context.Context, userID int64, username, password string) error {
+	limit := fmt.Sprintf("api-key:%d", userID)
+	if !a.limiter.allow(limit) {
+		return errKeyPace
+	}
+	_, hash, err := a.store.Credentials(ctx, username)
+	if err != nil {
+		return err
+	}
+	if bcrypt.CompareHashAndPassword([]byte(hash), []byte(password)) != nil {
+		return errKeyPassword
+	}
+	a.limiter.refund(limit)
+	return nil
+}
+
 // createAPIKeyHandler shows the new key once, on the page itself, so it never
 // travels in a URL or a redirect. Every response is already no-store.
 func (a *App) createAPIKeyHandler(w http.ResponseWriter, r *http.Request) {
@@ -339,27 +396,24 @@ func (a *App) createAPIKeyHandler(w http.ResponseWriter, r *http.Request) {
 		a.fail(w, r, http.StatusBadRequest, "Send each field once.")
 		return
 	}
-	// A key outlives the session that made it, so creating one asks for the
-	// password again, with the same pacing as signing in.
-	limit := fmt.Sprintf("api-key:%d", user.ID)
-	if !a.limiter.allow(limit) {
-		a.render(w, r, http.StatusTooManyRequests, a.accountPage(r, "Too many attempts. Wait a few minutes before trying again.", "", user.Email))
-		return
+	refuse := func(status int, err error) {
+		a.render(w, r, status, a.accountPage(r, err.Error(), "", user.Email))
 	}
-	_, hash, err := a.store.Credentials(r.Context(), user.Username)
-	if err != nil {
+	err := a.confirmKeyPassword(r.Context(), user.ID, user.Username, r.PostForm.Get("current_password"))
+	switch {
+	case errors.Is(err, errKeyPace):
+		refuse(http.StatusTooManyRequests, err)
+		return
+	case errors.Is(err, errKeyPassword):
+		refuse(http.StatusForbidden, err)
+		return
+	case err != nil:
 		a.serverError(w, r, err)
 		return
 	}
-	if bcrypt.CompareHashAndPassword([]byte(hash), []byte(r.PostForm.Get("current_password"))) != nil {
-		a.render(w, r, http.StatusForbidden, a.accountPage(r, "Enter your current password to create an API key.", "", user.Email))
-		return
-	}
-	a.limiter.refund(limit)
 	key, err := a.store.createAPIKey(r.Context(), user.ID, r.PostForm.Get("name"), a.clock())
 	if errors.Is(err, errAPIKeyName) || errors.Is(err, errAPIKeyLimit) {
-		page := a.accountPage(r, err.Error(), "", user.Email)
-		a.render(w, r, http.StatusUnprocessableEntity, page)
+		refuse(http.StatusUnprocessableEntity, err)
 		return
 	}
 	if err != nil {
