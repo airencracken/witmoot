@@ -2,7 +2,7 @@
 
 Witmoot has a small read-only API for dashboards and widgets, such as an
 Overlook panel showing what is waiting for you. It never returns what posts
-say: only conversation titles, board names, counts and links.
+say: only conversation titles, board names, member names, dates, counts and links.
 
 ## Keys
 
@@ -23,6 +23,10 @@ working like any other key. In Personal mode only owners can connect.
 
 Each key holds scopes from the shared Comfyware scope mechanism (comfylib
 `apiscope`). Witmoot declares one scope, `read`, and every key holds it.
+A key made by 0.33 or earlier was approved for unread replies and mentions
+alone. It goes on reading those and cannot search, and your account page lists
+it as **Read (unread only)**. Connect again from Overlook, or create a new key,
+to allow searching.
 Every API route names the scope it needs; anything under `/api/v1/` that
 is not a declared route answers 404 or 405. Browser sessions never
 authenticate API requests.
@@ -70,6 +74,31 @@ are paged together, 20 to a page; `page` runs from 1 to 10000.
 - Replies on archived boards and your own posts are not counted, as on the
   Unread replies page.
 
+## GET /api/v1/search
+
+Needs the `read` scope. Finds the conversations the key's owner would find on
+the search page: those they can read right now with `q` in the title or in a
+post, latest activity first. `q` is 1 to 100 characters, matched as written;
+`limit` is 1 to 20, 10 without it.
+
+```json
+{
+  "items": [
+    {"kind": "conversation", "id": 12, "page_id": 12, "from": "sam",
+     "about": "Mum's birthday", "group": "The kitchen table",
+     "at": "2026-12-09T18:04:00Z"}
+  ],
+  "more": false
+}
+```
+
+- `from` started the conversation, `about` is its title, `group` its board and
+  `at` its latest reply. It is at `/topics/PAGE_ID`. Other Comfyware apps answer
+  the same route in the same shape, with the text that matched; Witmoot never
+  sends what posts say.
+- Witmoot does not log or keep what you search for. A reverse proxy may write
+  addresses, `q` included, to its access log; see that proxy's settings.
+
 ## Errors
 
 Errors are JSON, `{"error": "...", "message": "..."}`, with
@@ -77,9 +106,10 @@ Errors are JSON, `{"error": "...", "message": "..."}`, with
 
 | Status | `error` | When |
 | --- | --- | --- |
-| 400 | `invalid_request` | `page` is not a whole number from 1 to 10000, or is sent twice |
+| 400 | `invalid_request` | `page`, `q` or `limit` is out of range or sent twice, or another parameter is sent to `search` |
 | 401 | `unauthorized` | No key was sent; `WWW-Authenticate: Bearer realm="witmoot"` |
 | 401 | `invalid_token` | The key is malformed, unknown, revoked, or belongs to a suspended account |
 | 403 | `insufficient_scope` | The key does not hold the route's scope |
+| 403 | `approval_needed` | The key was made before keys could search |
 | 403 | `forbidden` | The forum is in Personal mode, where only owners can read |
 | 404, 405 | | The path or method is not an API route |

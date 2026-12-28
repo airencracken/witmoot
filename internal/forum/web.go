@@ -902,9 +902,12 @@ func (a *App) recent(w http.ResponseWriter, r *http.Request) {
 	a.render(w, r, 200, p)
 }
 
+// searchLength is how many characters a search may have.
+const searchLength = 100
+
 func (a *App) search(w http.ResponseWriter, r *http.Request) {
 	query := strings.TrimSpace(r.URL.Query().Get("q"))
-	if !utf8.ValidString(query) || utf8.RuneCountInString(query) > 100 {
+	if !utf8.ValidString(query) || utf8.RuneCountInString(query) > searchLength {
 		a.fail(w, r, 400, "Keep your search to 100 characters or fewer.")
 		return
 	}

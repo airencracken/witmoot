@@ -97,7 +97,7 @@ func TestAPIRoutesDeclareTheirScopes(t *testing.T) {
 		patterns = append(patterns, match[1])
 	}
 	apiscopetest.Declared(t, router, patterns)
-	if got := router.Routes(); len(got) != 1 || got[0].Pattern() != "GET /api/v1/unread" || got[0].Scope != "read" {
+	if got := router.Routes(); len(got) != 2 || got[0].Pattern() != "GET /api/v1/unread" || got[0].Scope != "read" || got[1].Pattern() != "GET /api/v1/search" || got[1].Scope != "read" {
 		t.Fatalf("API routes: %+v", got)
 	}
 }
@@ -438,20 +438,20 @@ func TestAPIKeyLastUseIsThrottled(t *testing.T) {
 		}
 		return at
 	}
-	if _, _, err := s.apiKeyUser(ctx, key, now); err != nil || read() != now.Unix() {
+	if _, _, _, err := s.apiKeyUser(ctx, key, now); err != nil || read() != now.Unix() {
 		t.Fatalf("first use: %v %d", err, read())
 	}
-	if _, _, err := s.apiKeyUser(ctx, key, now.Add(30*time.Second)); err != nil || read() != now.Unix() {
+	if _, _, _, err := s.apiKeyUser(ctx, key, now.Add(30*time.Second)); err != nil || read() != now.Unix() {
 		t.Fatal("a use within the minute was written")
 	}
-	if _, _, err := s.apiKeyUser(ctx, key, now.Add(apiKeyTouch)); err != nil || read() != now.Add(apiKeyTouch).Unix() {
+	if _, _, _, err := s.apiKeyUser(ctx, key, now.Add(apiKeyTouch)); err != nil || read() != now.Add(apiKeyTouch).Unix() {
 		t.Fatal("a use after the minute was not written")
 	}
 	// A stored scope this release does not know grants nothing.
 	if _, err := s.db.Exec("UPDATE api_keys SET scopes='read write'"); err != nil {
 		t.Fatal(err)
 	}
-	if _, grant, err := s.apiKeyUser(ctx, key, now); err != nil || grant.Has("read") || !grant.Valid() {
+	if _, grant, _, err := s.apiKeyUser(ctx, key, now); err != nil || grant.Has("read") || !grant.Valid() {
 		t.Fatalf("unknown stored scope: %v %v", grant.Names(), err)
 	}
 	if w := apiGet(t, f.app, "/api/v1/unread", key); w.Code != http.StatusForbidden || !strings.Contains(w.Header().Get("WWW-Authenticate"), "insufficient_scope") {
@@ -487,6 +487,9 @@ func TestAPIKeySchema(t *testing.T) {
 	}
 	if _, err := s.db.Exec(insert, f.writer.ID, hash); err == nil {
 		t.Error("two keys shared a prefix")
+	}
+	if _, err := s.db.Exec("UPDATE api_keys SET terms=0"); err == nil {
+		t.Error("terms 0 was accepted")
 	}
 	if !slices.Equal(apiScopes.All().Names(), []string{"read"}) {
 		t.Fatalf("declared scopes: %v", apiScopes.All().Names())

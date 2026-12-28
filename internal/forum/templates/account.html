@@ -70,14 +70,14 @@
 			<p><strong>Copy your new key now.</strong> It is shown only once.</p>
 			<label for="new-api-key">New API key</label>
 			<input id="new-api-key" class="api-key-value" type="text" value="{{.NewAPIKey}}" readonly spellcheck="false" autocomplete="off">
-			<p class="field-help">Send it as <code>Authorization: Bearer</code> to <code>/api/v1/unread</code>.</p>
+			<p class="field-help">Send it as <code>Authorization: Bearer</code> to <code>/api/v1/unread</code> or <code>/api/v1/search</code>.</p>
 		</div>
 		{{end}}
 		{{if .APIKeys}}
 		<ul class="api-keys">
 			{{range .APIKeys}}
 			<li>
-				<div><strong>{{.Name}}</strong><span class="muted">{{range $i, $s := .Scopes}}{{if $i}}, {{end}}{{$s.Label}}{{end}} · created {{$.Stamp .CreatedAt}} · {{if .LastUsedAt}}last used {{$.Stamp .LastUsedAt}}{{else}}never used{{end}}</span></div>
+				<div><strong>{{.Name}}</strong><span class="muted">{{range $i, $s := .Scopes}}{{if $i}}, {{end}}{{$s.Label}}{{end}}{{if .UnreadOnly}} (unread only){{end}} · created {{$.Stamp .CreatedAt}} · {{if .LastUsedAt}}last used {{$.Stamp .LastUsedAt}}{{else}}never used{{end}}</span></div>
 				<form action="/account/keys/{{.ID}}/revoke" method="post" hx-disabled-elt="find button[type='submit']">{{template "csrf" $}}<button type="submit" class="secondary small" aria-label="Revoke {{.Name}}">Revoke</button></form>
 			</li>
 			{{end}}

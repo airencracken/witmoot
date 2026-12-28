@@ -36,8 +36,14 @@ const (
 // which scope they need; a route without one cannot be registered.
 var apiScopes = apiscope.MustDeclare(apiscope.Scope{
 	Name: "read", Label: "Read",
-	Description: "See your unread replies and mentions: conversation titles, boards and counts, never what posts say.",
+	Description: "See your unread replies and mentions, and search the conversations you can read, for titles, boards, dates and who wrote. Searching looks through what posts say but never shows it. Cannot post or change anything.",
 })
+
+// apiTerms is the current wording of what keys may do. Terms 1 covered only
+// unread replies and mentions, so a key made under it reads nothing more until
+// its owner connects again or makes a new one. Raise it whenever a route shows
+// more than the wording before it said.
+const apiTerms = 2
 
 var (
 	errAPIKeyName  = userError("Give the key a name of up to 60 characters, such as the device or widget that will use it.")
@@ -56,6 +62,8 @@ type apiKey struct {
 	ID     int64
 	Name   string
 	Scopes []apiscope.Scope
+	// UnreadOnly marks a key made before keys could search.
+	UnreadOnly bool
 	// LastUsedAt is 0 for a key that has never been used.
 	CreatedAt, LastUsedAt int64
 }
@@ -82,18 +90,18 @@ func (s *Store) createAPIKey(ctx context.Context, userID int64, name string, now
 	}
 	key := token.NewPrefixed(apiKeyScheme)
 	// Every key is read-only today; the stored list is apiscope's canonical form.
-	if _, err := tx.ExecContext(ctx, "INSERT INTO api_keys(user_id,name,prefix,key_hash,scopes,created_at) VALUES(?,?,?,?,?,?)",
-		userID, name, key.Prefix, key.Hash, apiScopes.MustGrant("read").String(), now.Unix()); err != nil {
+	if _, err := tx.ExecContext(ctx, "INSERT INTO api_keys(user_id,name,prefix,key_hash,scopes,created_at,terms) VALUES(?,?,?,?,?,?,?)",
+		userID, name, key.Prefix, key.Hash, apiScopes.MustGrant("read").String(), now.Unix(), apiTerms); err != nil {
 		return "", err
 	}
 	return key.Full, tx.Commit()
 }
 
 func (s *Store) apiKeys(ctx context.Context, userID int64) ([]apiKey, error) {
-	return collect(ctx, s.db, "SELECT id,name,scopes,created_at,coalesce(last_used_at,0) FROM api_keys WHERE user_id=? ORDER BY id DESC", []any{userID},
+	return collect(ctx, s.db, "SELECT id,name,scopes,created_at,coalesce(last_used_at,0),terms<? FROM api_keys WHERE user_id=? ORDER BY id DESC", []any{apiTerms, userID},
 		func(rows *sql.Rows) (k apiKey, err error) {
 			var scopes string
-			if err := rows.Scan(&k.ID, &k.Name, &scopes, &k.CreatedAt, &k.LastUsedAt); err != nil {
+			if err := rows.Scan(&k.ID, &k.Name, &scopes, &k.CreatedAt, &k.LastUsedAt, &k.UnreadOnly); err != nil {
 				return k, err
 			}
 			if grant, err := apiScopes.Parse(scopes); err == nil {
@@ -158,25 +166,27 @@ func (s *Store) endAPIKey(ctx context.Context, presented string) error {
 	return err
 }
 
-// apiKeyUser looks up a presented key. It reports sql.ErrNoRows for a key
+// apiKeyUser looks up a presented key, returning its owner, what it may do
+// and the terms its owner approved. It reports sql.ErrNoRows for a key
 // that does not exist, does not match, or belongs to a suspended or deleted
 // account.
-func (s *Store) apiKeyUser(ctx context.Context, presented string, now time.Time) (User, apiscope.Grant, error) {
+func (s *Store) apiKeyUser(ctx context.Context, presented string, now time.Time) (User, apiscope.Grant, int, error) {
 	prefix, ok := token.SplitPrefixed(apiKeyScheme, presented)
 	if !ok {
-		return User{}, apiscope.Grant{}, sql.ErrNoRows
+		return User{}, apiscope.Grant{}, 0, sql.ErrNoRows
 	}
 	var u User
 	var keyID, lastUsed int64
+	var terms int
 	var hash, scopes string
-	err := s.db.QueryRowContext(ctx, `SELECT k.id,k.key_hash,k.scopes,coalesce(k.last_used_at,0),u.id,u.username,u.role,u.timezone
+	err := s.db.QueryRowContext(ctx, `SELECT k.id,k.key_hash,k.scopes,coalesce(k.last_used_at,0),u.id,u.username,u.role,u.timezone,k.terms
  FROM api_keys k JOIN users u ON u.id=k.user_id WHERE k.prefix=? AND u.suspended=0 AND u.deleted=0 AND u.join_nonce IS NULL`, prefix).
-		Scan(&keyID, &hash, &scopes, &lastUsed, &u.ID, &u.Username, &u.Role, &u.Timezone)
+		Scan(&keyID, &hash, &scopes, &lastUsed, &u.ID, &u.Username, &u.Role, &u.Timezone, &terms)
 	if err != nil {
-		return User{}, apiscope.Grant{}, err
+		return User{}, apiscope.Grant{}, 0, err
 	}
 	if !token.VerifyPrefixed(presented, hash) {
-		return User{}, apiscope.Grant{}, sql.ErrNoRows
+		return User{}, apiscope.Grant{}, 0, sql.ErrNoRows
 	}
 	grant, err := apiScopes.Parse(scopes)
 	if err != nil {
@@ -185,13 +195,16 @@ func (s *Store) apiKeyUser(ctx context.Context, presented string, now time.Time)
 	}
 	if now.Unix()-lastUsed >= int64(apiKeyTouch/time.Second) {
 		if _, err := s.db.ExecContext(ctx, "UPDATE api_keys SET last_used_at=? WHERE id=?", now.Unix(), keyID); err != nil {
-			return User{}, apiscope.Grant{}, err
+			return User{}, apiscope.Grant{}, 0, err
 		}
 	}
-	return u, grant, nil
+	return u, grant, terms, nil
 }
 
 type apiUserKey struct{}
+
+// apiTermsKey holds the terms of the key a request presented.
+type apiTermsKey struct{}
 
 func apiUser(r *http.Request) *User {
 	u, _ := r.Context().Value(apiUserKey{}).(*User)
@@ -203,6 +216,7 @@ func apiUser(r *http.Request) *User {
 func (a *App) apiRoutes() *apiscope.Router {
 	api := &apiscope.Router{Set: apiScopes, Prefix: apiPrefix, Realm: "witmoot", Bearer: apiBearer, Refuse: writeAPIRefusal}
 	api.HandleFunc("GET "+apiPrefix+"unread", "read", a.apiUnread)
+	api.HandleFunc("GET "+apiPrefix+"search", "read", a.apiSearch)
 	return api
 }
 
@@ -212,10 +226,10 @@ func (a *App) apiAuthenticate(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		presented, err := apiBearer.Token(r)
 		if err == nil {
-			user, grant, err := a.store.apiKeyUser(r.Context(), presented, a.clock())
+			user, grant, terms, err := a.store.apiKeyUser(r.Context(), presented, a.clock())
 			switch {
 			case err == nil:
-				ctx := apiscope.WithGrant(r.Context(), grant)
+				ctx := context.WithValue(apiscope.WithGrant(r.Context(), grant), apiTermsKey{}, terms)
 				r = r.WithContext(context.WithValue(ctx, apiUserKey{}, &user))
 			case !errors.Is(err, sql.ErrNoRows):
 				slog.Error("look up API key", "error", err)
@@ -304,6 +318,20 @@ func (s *Store) unreadMentionList(ctx context.Context, reader *User, limit, offs
 	return posts[:min(len(posts), limit)], len(posts) > limit, err
 }
 
+// apiCanRead refuses members of a forum in Personal mode who are not owners.
+func (a *App) apiCanRead(w http.ResponseWriter, r *http.Request, user *User) bool {
+	mode, err := readMode(r.Context(), a.store.db)
+	if err != nil {
+		a.apiServerError(w, err)
+		return false
+	}
+	if !(requestState{User: user, Mode: mode}).canRead() {
+		writeAPIJSON(w, http.StatusForbidden, apiError{Error: "forbidden", Message: personalAPI})
+		return false
+	}
+	return true
+}
+
 func (a *App) apiUnread(w http.ResponseWriter, r *http.Request) {
 	user := apiUser(r)
 	if len(r.URL.Query()["page"]) > 1 {
@@ -315,13 +343,7 @@ func (a *App) apiUnread(w http.ResponseWriter, r *http.Request) {
 		writeAPIJSON(w, http.StatusBadRequest, apiError{Error: "invalid_request", Message: "page must be a whole number from 1 to 10000."})
 		return
 	}
-	mode, err := readMode(r.Context(), a.store.db)
-	if err != nil {
-		a.apiServerError(w, err)
-		return
-	}
-	if !(requestState{User: user, Mode: mode}).canRead() {
-		writeAPIJSON(w, http.StatusForbidden, apiError{Error: "forbidden", Message: personalAPI})
+	if !a.apiCanRead(w, r, user) {
 		return
 	}
 	ctx, offset := r.Context(), (page-1)*pageSize

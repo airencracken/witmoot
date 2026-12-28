@@ -407,7 +407,7 @@ func TestPendingAccountsAreInvisibleAndPowerless(t *testing.T) {
 			p.ID, "planted", key.Prefix, key.Hash, apiScopes.MustGrant("read").String(), time.Now().Unix()); err != nil {
 			t.Fatal(err)
 		}
-		if _, _, err := s.apiKeyUser(ctx, key.Full, time.Now()); !errors.Is(err, sql.ErrNoRows) {
+		if _, _, _, err := s.apiKeyUser(ctx, key.Full, time.Now()); !errors.Is(err, sql.ErrNoRows) {
 			t.Fatalf("a planted API key = %v, want refused", err)
 		}
 		if err := s.CreateAuthToken(ctx, p.ID, TokenPasswordReset, strings.Repeat("c", 64), time.Now().Add(time.Hour)); err == nil {

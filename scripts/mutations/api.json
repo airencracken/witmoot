@@ -294,5 +294,69 @@
     "after": "\"Referrer-Policy\", \"no-referrer\"",
     "package": "./internal/forum",
     "run": "^TestConnectOnAHomeNetwork$"
+  },
+  {
+    "name": "an older key cannot search",
+    "file": "internal/forum/api_search.go",
+    "before": "terms < apiTerms",
+    "after": "terms < 1",
+    "package": "./internal/forum",
+    "run": "^TestAPISearchDoesNotWidenOlderKeys$"
+  },
+  {
+    "name": "older keys are kept to their terms by the upgrade",
+    "file": "internal/forum/migrations/036_api_key_terms.sql",
+    "before": "DEFAULT 1 CHECK",
+    "after": "DEFAULT 2 CHECK",
+    "package": "./internal/forum",
+    "run": "^TestAPISearchDoesNotWidenOlderKeys$"
+  },
+  {
+    "name": "the key list marks older keys",
+    "file": "internal/forum/api.go",
+    "before": "terms<? FROM api_keys",
+    "after": "terms<?-1 FROM api_keys",
+    "package": "./internal/forum",
+    "run": "^TestAPISearchDoesNotWidenOlderKeys$"
+  },
+  {
+    "name": "a personal forum answers no search",
+    "file": "internal/forum/api_search.go",
+    "before": "if !a.apiCanRead(w, r, user) {\n\t\treturn\n\t}\n\ttopics",
+    "after": "if !a.apiCanRead(w, r, user) && user == nil {\n\t\treturn\n\t}\n\ttopics",
+    "package": "./internal/forum",
+    "run": "^TestAPISearchFollowsCurrentAccess$"
+  },
+  {
+    "name": "a search reads as the key owner",
+    "file": "internal/forum/api_search.go",
+    "before": "limit, 0, user)",
+    "after": "limit, 0, &User{ID: 1, Role: \"owner\"})",
+    "package": "./internal/forum",
+    "run": "^TestAPISearchFollowsCurrentAccess$"
+  },
+  {
+    "name": "the search route takes q once",
+    "file": "internal/forum/api_search.go",
+    "before": "len(values[\"q\"]) != 1",
+    "after": "len(values[\"q\"]) < 1",
+    "package": "./internal/forum",
+    "run": "^TestAPISearchContract$"
+  },
+  {
+    "name": "the search route takes nothing but q and a limit",
+    "file": "internal/forum/api_search.go",
+    "before": "limit, len(values) == 0",
+    "after": "limit, true",
+    "package": "./internal/forum",
+    "run": "^TestAPISearchContract$"
+  },
+  {
+    "name": "the search route needs something to look for",
+    "file": "internal/forum/api_search.go",
+    "before": "query == \"\" || ",
+    "after": "",
+    "package": "./internal/forum",
+    "run": "^TestAPISearchContract$"
   }
 ]

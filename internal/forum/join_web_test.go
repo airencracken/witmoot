@@ -732,7 +732,7 @@ func TestJoinMigrationUpgradesAndInstallsFresh(t *testing.T) {
 	}
 	defer closeLogged("store", s)
 	var version, pending int
-	if err := s.db.QueryRow("SELECT user_version, (SELECT count(*) FROM users WHERE join_nonce IS NOT NULL) FROM pragma_user_version").Scan(&version, &pending); err != nil || version != 35 || pending != 0 {
+	if err := s.db.QueryRow("SELECT user_version, (SELECT count(*) FROM users WHERE join_nonce IS NOT NULL) FROM pragma_user_version").Scan(&version, &pending); err != nil || version != len(migrationFiles) || pending != 0 {
 		t.Fatalf("upgraded to %d with %d pending, %v", version, pending, err)
 	}
 	access, err := s.Access(ctx)
