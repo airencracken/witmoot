@@ -37,7 +37,8 @@ func (a *App) setupConnect(mux *http.ServeMux) error {
 		},
 		Mint: a.connectMint, Stamp: a.store.keyStamp, End: a.store.endAPIKey,
 		SignIn: "/login", Cookie: "witmoot",
-		Secure: func(*http.Request) bool { return a.config.SecureCookies },
+		Secure:    func(*http.Request) bool { return a.config.SecureCookies },
+		PlainHTTP: a.config.PlainHTTP,
 		Page: connect.Page{
 			Stylesheets: []string{"/static/style.css", "/static/comfyware/accounts.css", "/static/comfyware/components.css", "/static/comfyware/palettes.css"},
 			Palette: func(r *http.Request) ui.Palette {

@@ -366,3 +366,30 @@ func TestAccountSaysOverlookNeedsNoKey(t *testing.T) {
 		t.Error("the keys section does not mention connecting from Overlook")
 	}
 }
+
+func TestConnectOnAHomeNetwork(t *testing.T) {
+	t.Parallel()
+	for mode, allowed := range map[connect.PlainHTTP]bool{connect.ThisMachine: false, connect.HomeNetwork: true} {
+		f := privateBoardFixture(t)
+		client := withPassword(t, f)
+		config := f.app.config
+		config.PlainHTTP = mode
+		app, err := New(f.app.store, config)
+		if err != nil {
+			t.Fatal(err)
+		}
+		server := httptest.NewServer(app)
+		t.Cleanup(server.Close)
+		jar, err := cookiejar.New(nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		address, err := url.Parse(server.URL)
+		if err != nil {
+			t.Fatal(err)
+		}
+		name := app.cookieName("session")
+		jar.SetCookies(address, []*http.Cookie{{Name: name, Value: client.cookies[name].Value, Path: "/"}})
+		connecttest.CheckHome(t, connecttest.App{ID: "witmoot", SignIn: "/login", URL: server.URL, Member: &http.Client{Jar: jar}}, allowed)
+	}
+}

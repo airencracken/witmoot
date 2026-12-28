@@ -278,5 +278,21 @@
     "after": "\treturn token.Hash(hash), err",
     "package": "./internal/forum",
     "run": "^TestConnectApprovalDoesNotOutliveASuspension$"
+  },
+  {
+    "name": "connections follow the home HTTP setting",
+    "file": "internal/forum/connect.go",
+    "before": "a.config.PlainHTTP",
+    "after": "connect.HomeNetwork",
+    "package": "./internal/forum",
+    "run": "^TestConnectOnAHomeNetwork$"
+  },
+  {
+    "name": "forms hide their origin over plain HTTP",
+    "file": "internal/forum/web.go",
+    "before": "\"Referrer-Policy\", \"same-origin\"",
+    "after": "\"Referrer-Policy\", \"no-referrer\"",
+    "package": "./internal/forum",
+    "run": "^TestConnectOnAHomeNetwork$"
   }
 ]

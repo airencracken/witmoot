@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"github.com/airencracken/comfylib/clientip"
+	"github.com/airencracken/comfylib/connect"
 	"github.com/airencracken/comfylib/keyfile"
 	"github.com/airencracken/comfylib/privdrop"
 	"github.com/airencracken/comfylib/smtp"
@@ -90,6 +91,10 @@ func runServer() error {
 	}
 	config := forum.Config{Version: buildVersion(), Name: env("WITMOOT_NAME", "Witmoot"), SourceURL: env("WITMOOT_SOURCE_URL", "https://github.com/airencracken/witmoot"), BaseURL: os.Getenv("WITMOOT_BASE_URL"), SecureCookies: secure == "true", ImvaultURL: os.Getenv("WITMOOT_IMVAULT_URL")}
 	config.TrustedProxies, err = clientip.ParseTrusted(os.Getenv("WITMOOT_TRUSTED_PROXIES"), "WITMOOT_TRUSTED_PROXIES")
+	if err != nil {
+		return err
+	}
+	config.PlainHTTP, err = connect.ParsePlainHTTP("witmoot", os.Getenv("WITMOOT_HOME_HTTP"))
 	if err != nil {
 		return err
 	}

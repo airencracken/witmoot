@@ -84,6 +84,7 @@ func TestStartupRejectsInvalidDeploymentConfiguration(t *testing.T) {
 		with        map[string]string
 	}{
 		{"WITMOOT_TRUSTED_PROXIES", "not-an-address", nil},
+		{"WITMOOT_HOME_HTTP", "yes", nil},
 		{"WITMOOT_BASE_URL", "not-an-address", nil},
 		// An unknown mode used to be refused here too; it must never reach
 		// the sender as plain text.
@@ -98,7 +99,7 @@ func TestStartupRejectsInvalidDeploymentConfiguration(t *testing.T) {
 		t.Run(tc.name+"="+tc.value, func(t *testing.T) {
 			t.Setenv("WITMOOT_DATA_DIR", t.TempDir())
 			t.Setenv("WITMOOT_SECURE_COOKIES", "false")
-			for _, key := range []string{"WITMOOT_IMVAULT_URL", "WITMOOT_TRUSTED_PROXIES", "WITMOOT_BASE_URL", "WITMOOT_NAME", "WITMOOT_SMTP_HOST", "WITMOOT_SMTP_FROM", "WITMOOT_SMTP_TLS", "WITMOOT_SMTP_PORT"} {
+			for _, key := range []string{"WITMOOT_IMVAULT_URL", "WITMOOT_TRUSTED_PROXIES", "WITMOOT_HOME_HTTP", "WITMOOT_BASE_URL", "WITMOOT_NAME", "WITMOOT_SMTP_HOST", "WITMOOT_SMTP_FROM", "WITMOOT_SMTP_TLS", "WITMOOT_SMTP_PORT"} {
 				t.Setenv(key, "")
 			}
 			t.Setenv("WITMOOT_ADDR", "invalid-listen-address")

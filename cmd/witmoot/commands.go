@@ -48,6 +48,7 @@ Server configuration uses environment variables:
   WITMOOT_BASE_URL        Public origin, for example https://board.example.org.
   WITMOOT_SECURE_COOKIES  HTTPS base URLs enable automatically.
   WITMOOT_TRUSTED_PROXIES Comma-separated proxy IPs/CIDRs; empty trusts none.
+  WITMOOT_HOME_HTTP       true lets Overlook connect without encryption at home; or list names.
   WITMOOT_IMVAULT_URL     Optional HTTPS origin of your Imvault image host.
   WITMOOT_SMTP_HOST       Optional SMTP relay; empty leaves mail disabled.
   WITMOOT_SMTP_PORT       Relay port (default: 587).

@@ -26,6 +26,7 @@ services:
       WITMOOT_SECURE_COOKIES: "${WITMOOT_SECURE_COOKIES:-false}"
       # Set to the actual proxy peer/network; container loopback is not the host.
       WITMOOT_TRUSTED_PROXIES: "${WITMOOT_TRUSTED_PROXIES:-}"
+      WITMOOT_HOME_HTTP: "${WITMOOT_HOME_HTTP:-false}"
       WITMOOT_IMVAULT_URL: "${WITMOOT_IMVAULT_URL:-}"
     logging:
       driver: json-file

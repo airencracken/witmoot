@@ -58,6 +58,9 @@ type Config struct {
 	ImvaultURL     string
 	ImageKey       []byte
 	TrustedProxies []netip.Prefix
+	// PlainHTTP is WITMOOT_HOME_HTTP: whether Overlook may connect without
+	// HTTPS on the home network.
+	PlainHTTP connect.PlainHTTP
 	// Mail describes an optional SMTP relay. An empty Host leaves mail
 	// disabled, and password reset links are handed over by an owner instead.
 	Mail smtp.Config
@@ -472,7 +475,9 @@ func (a *App) middleware(next http.Handler) http.Handler {
 		setDeadlines(w, r)
 		w.Header().Set("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'")
 		w.Header().Set("X-Content-Type-Options", "nosniff")
-		w.Header().Set("Referrer-Policy", "no-referrer")
+		// Forms need their origin: no-referrer hides it, and over plain HTTP the
+		// cross-origin check then has nothing to go by. Other sites still learn nothing.
+		w.Header().Set("Referrer-Policy", "same-origin")
 		w.Header().Set("X-Frame-Options", "DENY")
 		w.Header().Set("Cache-Control", "no-store")
 		w.Header().Set("X-Robots-Tag", "noindex, nofollow")

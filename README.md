@@ -252,6 +252,7 @@ There are no private messages. Owner-only conversations are shared by all owners
 | `WITMOOT_ADDR` | `127.0.0.1:8082` | HTTP listen address |
 | `WITMOOT_SECURE_COOKIES` | on for HTTPS | Set `true` to require secure cookies elsewhere |
 | `WITMOOT_TRUSTED_PROXIES` | unset | Comma-separated proxy IPs or CIDRs allowed to report client addresses |
+| `WITMOOT_HOME_HTTP` | `false` | `true` allows Overlook over plain HTTP at private IP addresses, and a list such as `nas.local,100.64.0.0/10` at those too. Nothing is encrypted; leave it `false` unless you trust every device on your network |
 | `WITMOOT_IMVAULT_URL` | unset | Imvault server, such as `https://photos.example.org` |
 | `WITMOOT_SMTP_HOST` | unset | SMTP relay; empty leaves mail off |
 | `WITMOOT_SMTP_PORT` | `587` | Relay port |

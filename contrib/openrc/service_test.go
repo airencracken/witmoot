@@ -38,6 +38,7 @@ WITMOOT_BASE_URL=https://board.example.org
 WITMOOT_SECURE_COOKIES=true
 WITMOOT_TRUSTED_PROXIES=127.0.0.1/32,::1/128
 WITMOOT_IMVAULT_URL=https://photos.example.org
+WITMOOT_HOME_HTTP=true
 . ./witmoot || exit 1
 checkpath() { return 0; }
 start_pre || exit 1
@@ -50,7 +51,7 @@ env
 		"WITMOOT_DATA_DIR=/srv/our board", "WITMOOT_ADDR=127.0.0.1:9999",
 		"WITMOOT_NAME=Our little corner", "WITMOOT_BASE_URL=https://board.example.org",
 		"WITMOOT_SECURE_COOKIES=true", "WITMOOT_TRUSTED_PROXIES=127.0.0.1/32,::1/128",
-		"WITMOOT_IMVAULT_URL=https://photos.example.org",
+		"WITMOOT_IMVAULT_URL=https://photos.example.org", "WITMOOT_HOME_HTTP=true",
 	} {
 		if !strings.Contains("\n"+string(out), "\n"+setting+"\n") {
 			t.Errorf("daemon did not receive %s: %s", setting, out)
