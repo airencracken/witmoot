@@ -51,12 +51,11 @@ test-mutations: ## Verify community and comfylib integration regressions reject 
 test-mutation-anchors: ## Check in about a second that every mutation still finds its code and names one existing test
 	GOWORK=off python3 scripts/comfy.py mutate --check $(MUTATION_TABLES) scripts/mutations/sandbox.json scripts/mutations/design.json
 
-# CI spreads MUTATION_TABLES over parallel jobs; see scripts/mutation-shard.sh.
+# CI spreads the entries over parallel jobs.
+MUTATION_SHARD ?= 0/1
 .PHONY: test-mutation-shard
-test-mutation-shard: ## Run shard MUTATION_SHARD=I/N of the tables test-mutations runs
-	@tables=$$(sh scripts/mutation-shard.sh "$(MUTATION_SHARD)" $(MUTATION_TABLES)) || exit 1; \
-		echo "mutation shard $(MUTATION_SHARD):" $$tables; \
-		GOWORK=off python3 scripts/comfy.py mutate $$tables
+test-mutation-shard: ## Run shard MUTATION_SHARD=I/N of the entries test-mutations runs
+	GOWORK=off python3 scripts/comfy.py mutate --shard "$(MUTATION_SHARD)" $(MUTATION_TABLES)
 
 # The checks are independent, so check runs them CHECK_JOBS at a time and
 # prints each one's output whole when it finishes. CHECK_JOBS=1 runs them in turn.
@@ -70,8 +69,12 @@ check: ## Run JavaScript tests, vet, race tests, formatting, and release config 
 check-vet:
 	go vet ./...
 
-check-race:
-	go test -race -count=1 ./...
+# RACE_SHARD=I/N runs every Nth race test, starting at test I; CI spreads
+# shards 0 to N-1 over parallel jobs.
+RACE_SHARD ?= 0/1
+.PHONY: test-race
+check-race test-race: ## Run every Go test under the race detector
+	GOWORK=off python3 scripts/comfy.py race --shard "$(RACE_SHARD)"
 
 check-fmt:
 	@test -z "$$(gofmt -l cmd internal contrib scripts)" || { echo 'Run gofmt on Go sources'; exit 1; }

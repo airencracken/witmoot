@@ -106,6 +106,8 @@ jobs:
       # sandbox and mutations jobs; containers wait for them.
       - name: Repository checks
         if: needs.passed.outputs.before != 'true'
+        env:
+          RACE_SHARD: 0/3
         run: make check || exit 1
       - name: Preflight immutable release source and shared workflows
         run: make release-preflight || exit 1
@@ -168,13 +170,45 @@ jobs:
           make test-sandbox-mutations || exit 1
           make test-proxies || exit 1
 
+  # Part 0 of the race tests runs with the repository checks in build.
+  race:
+    runs-on: ubuntu-24.04
+    needs: passed
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2]
+        parts: [3]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ inputs.release_tag || github.ref }}
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7
+        with:
+          go-version: "1.27.5"
+      - name: Install test tools
+        if: needs.passed.outputs.before != 'true'
+        run: |
+          sudo apt-get update || exit 1
+          sudo systemctl mask --runtime caddy.service nginx.service apache2.service || exit 1
+          sudo apt-get install -y bubblewrap zstd logrotate caddy nginx apache2 || exit 1
+      - name: Allow test namespaces on the disposable runner
+        if: needs.passed.outputs.before != 'true'
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || exit 1
+      - name: Download pinned modules
+        if: needs.passed.outputs.before != 'true'
+        run: go mod download || exit 1
+      - name: Race tests, part ${{ matrix.part }} of ${{ matrix.parts }}
+        if: needs.passed.outputs.before != 'true'
+        run: make test-race RACE_SHARD="${{ matrix.part }}/${{ matrix.parts }}" || exit 1
+
   mutations:
     strategy:
       fail-fast: false
       matrix:
         # Shards 0 to N-1 together run every table make test-mutations runs.
-        shard: [0, 1, 2]
-        shards: [3]
+        shard: [0, 1, 2, 3]
+        shards: [4]
     env:
       GOFLAGS: "-timeout=30m"
     runs-on: ubuntu-24.04
@@ -247,7 +281,7 @@ jobs:
   # Containers can publish images, so they wait for every check; publish
   # waits for containers.
   containers:
-    needs: [build, packages, sandbox, mutations]
+    needs: [build, race, packages, sandbox, mutations]
     uses: ./.github/workflows/containers.yml
     permissions:
       contents: read

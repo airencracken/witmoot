@@ -2,7 +2,6 @@ package scripts_test
 
 import (
 	"os"
-	"os/exec"
 	"regexp"
 	"slices"
 	"strconv"
@@ -10,62 +9,8 @@ import (
 	"testing"
 )
 
-func mutationShard(t *testing.T, args ...string) (string, int) {
-	t.Helper()
-	cmd := exec.Command("sh", append([]string{"mutation-shard.sh"}, args...)...)
-	out, err := cmd.Output()
-	if exit, ok := err.(*exec.ExitError); ok {
-		return string(out), exit.ExitCode()
-	}
-	if err != nil {
-		t.Fatal(err)
-	}
-	return string(out), 0
-}
-
-// Shards 0/N to N-1/N together list every table exactly once, in order
-// within each shard.
-func TestMutationShardsPartitionTheTables(t *testing.T) {
-	tables := []string{"a.json", "b.json", "c.json", "d.json", "e.json", "f.json", "g.json"}
-	for count := 1; count <= len(tables); count++ {
-		var listed []string
-		for index := range count {
-			out, status := mutationShard(t, append([]string{strconv.Itoa(index) + "/" + strconv.Itoa(count)}, tables...)...)
-			if status != 0 {
-				t.Fatalf("shard %d/%d exited %d", index, count, status)
-			}
-			part := strings.Fields(out)
-			if !slices.IsSorted(part) {
-				t.Errorf("shard %d/%d is out of order: %q", index, count, part)
-			}
-			listed = append(listed, part...)
-		}
-		slices.Sort(listed)
-		if !slices.Equal(listed, tables) {
-			t.Errorf("%d shards list %q, want %q", count, listed, tables)
-		}
-	}
-}
-
-// A malformed shard, or one with nothing in it, fails instead of quietly
-// running no mutations.
-func TestMutationShardRefusesAdversarialShards(t *testing.T) {
-	for _, shard := range []string{"1/1", "2/1", "-1/2", "1", "/", "/2", "1/", "a/b", "0/0", "00/2", "0/02",
-		"0/2/3", " 0/2", "0/2 ", "0x1/2", "١/2", "1/100", "$(id)/2", "*/2", ""} {
-		if out, status := mutationShard(t, shard, "a.json", "b.json"); status != 2 || out != "" {
-			t.Errorf("shard %q: status %d, output %q; want status 2 and no tables", shard, status, out)
-		}
-	}
-	if out, status := mutationShard(t, "2/3", "a.json", "b.json"); status != 1 || out != "" {
-		t.Errorf("an empty shard: status %d, output %q; want status 1", status, out)
-	}
-	if out, status := mutationShard(t, "0/1"); status != 1 || out != "" {
-		t.Errorf("no tables: status %d, output %q; want status 1", status, out)
-	}
-}
-
 // The release workflow runs shards 0 to N-1 of one N, so together its
-// mutation jobs run every table test-mutations runs.
+// mutation jobs run every entry test-mutations runs.
 func TestReleaseRunsEveryMutationShard(t *testing.T) {
 	workflow, err := os.ReadFile("../.github/workflows/release.yml")
 	if err != nil {
@@ -88,5 +33,39 @@ func TestReleaseRunsEveryMutationShard(t *testing.T) {
 	}
 	if !strings.Contains(string(workflow), `make test-mutation-shard MUTATION_SHARD="${{ matrix.shard }}/${{ matrix.shards }}" || exit 1`) {
 		t.Fatal("the mutation jobs do not run make test-mutation-shard with their shard")
+	}
+}
+
+// Part 0 of the race tests runs with make check; the race jobs run the rest.
+func TestReleaseRunsEveryRacePart(t *testing.T) {
+	raw, err := os.ReadFile("../.github/workflows/release.yml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	workflow := string(raw)
+	matrix := regexp.MustCompile(`(?m)^\s+part: \[([0-9, ]+)\]\n\s+parts: \[([0-9]+)\]$`).FindStringSubmatch(workflow)
+	first := regexp.MustCompile(`(?m)^\s+RACE_SHARD: 0/([0-9]+)$`).FindStringSubmatch(workflow)
+	if matrix == nil || first == nil || first[1] != matrix[2] {
+		t.Fatalf("the race parts do not agree: %q and %q", first, matrix)
+	}
+	count, err := strconv.Atoi(matrix[2])
+	if err != nil {
+		t.Fatal(err)
+	}
+	var want []string
+	for part := 1; part < count; part++ {
+		want = append(want, strconv.Itoa(part))
+	}
+	if matrix[1] != strings.Join(want, ", ") {
+		t.Fatalf("the race jobs run parts %s of %d, want %q", matrix[1], count, want)
+	}
+	if !strings.Contains(workflow, `make test-race RACE_SHARD="${{ matrix.part }}/${{ matrix.parts }}" || exit 1`) {
+		t.Fatal("the race jobs do not run their part")
+	}
+	// A new machine has no modules, and the race tool comes from one of them.
+	_, job, _ := strings.Cut(workflow, "\n  race:\n")
+	steps, _, _ := strings.Cut(job, "make test-race")
+	if !strings.Contains(steps, "run: go mod download || exit 1") {
+		t.Fatal("the race jobs do not download the modules first")
 	}
 }
