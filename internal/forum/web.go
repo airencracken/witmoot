@@ -126,6 +126,8 @@ type Page struct {
 	TimezoneError   string
 	Overview        admin.View
 	Backups         autobackup.Status
+	// HomeBackup is set on the front page for owners only.
+	HomeBackup autobackup.Status
 	// Requests to join: the request pages' content, the owners' badge,
 	// queue and limits form, and the two request options on Settings.
 	JoinContent, JoinBadge, JoinQueue, JoinLimits template.HTML
@@ -255,7 +257,7 @@ func New(store *Store, config Config) (*App, error) {
 			var page strings.Builder
 			err := tmpl.ExecuteTemplate(&page, pageTemplate(p.View), p)
 			return template.HTML(page.String()), err // already escaped by html/template
-		}, "timezonePreference": displaytime.RenderPreference, "adminSummary": admin.Render, "linkNumber": func(i int) int { return i + 1 },
+		}, "timezonePreference": displaytime.RenderPreference, "adminSummary": admin.Render, "backupNotice": admin.BackupNotice, "backupDetails": admin.BackupDetails, "linkNumber": func(i int) int { return i + 1 },
 		"add":            func(a, b int) int { return a + b },
 		"access":         accessLabel,
 		"iso":            func(unix int64) string { return time.Unix(unix, 0).UTC().Format(time.RFC3339) },
@@ -609,6 +611,9 @@ func (a *App) render(w http.ResponseWriter, r *http.Request, status int, p Page)
 func (a *App) renderPage(w http.ResponseWriter, r *http.Request, status int, p Page) error {
 	if state(r).User != nil && state(r).User.Role == "owner" && (p.View == "settings" || p.View == "metrics") {
 		p.Overview = admin.WithOperations(p.Overview, a.config.Version, a.config.Backups.Status(), "WITMOOT_")
+	}
+	if p.View == "home" && state(r).User != nil && state(r).User.Role == "owner" {
+		p.HomeBackup = a.config.Backups.Status()
 	}
 	p.Version = a.config.Version
 	p.ReadingList = readingList(navigation.Local(r.URL.RequestURI()))

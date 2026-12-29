@@ -3,7 +3,8 @@
 Since 0.17.0, the running service makes a verified, compressed backup every 24
 hours. You do not need a cron job or timer. The first attempt starts one minute
 after startup. Later attempts count from the last successful backup, even
-across restarts. A failed attempt retries after 15 minutes.
+across restarts. A failed attempt retries after 15 minutes, except as
+described under [warnings](#warnings).
 
 Backups go to `backups/` inside the data directory. Each snapshot directory
 holds `manifest.json` and `snapshot.tar.zst` when `zstd` is on the service's
@@ -41,6 +42,14 @@ attempt in the **Server** section at the bottom of **Settings**. With backups
 turned off it says "Automatic backups are off." Errors also go to the service
 log. Backups are never served over the web. They do not include service
 configuration or outside credentials; keep those separately.
+
+## Warnings
+
+If backups stop, owners see a warning on the front page, with the reason
+and the setting to change on **Settings**. A single failure
+that passes on the next try does not cause one. A full disk or a size limit
+does so at once, and is tried again at the next scheduled backup or a minute
+after a restart. Setting the interval to `0` turns off backups and the warning.
 
 ## Recovery
 

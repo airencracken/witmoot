@@ -70,5 +70,29 @@
     "after": "if err != nil {",
     "package": "./internal/forum",
     "run": "^TestRecentStopsAtItsPageLimit$"
+  },
+  {
+    "name": "members never see that backups stopped",
+    "file": "internal/forum/web.go",
+    "before": "p.View == \"home\" && state(r).User != nil && state(r).User.Role == \"owner\"",
+    "after": "p.View == \"home\"",
+    "package": "./internal/forum",
+    "run": "^TestOwnersAreWarnedWhenBackupsStop$"
+  },
+  {
+    "name": "the front page warns the owner",
+    "file": "internal/forum/templates/home.html",
+    "before": "{{backupNotice .HomeBackup \"/settings#backup-heading\"}}",
+    "after": "",
+    "package": "./internal/forum",
+    "run": "^TestOwnersAreWarnedWhenBackupsStop$"
+  },
+  {
+    "name": "settings explain stopped backups",
+    "file": "internal/forum/templates/settings.html",
+    "before": "{{backupDetails .Backups}}",
+    "after": "",
+    "package": "./internal/forum",
+    "run": "^TestOwnersAreWarnedWhenBackupsStop$"
   }
 ]
