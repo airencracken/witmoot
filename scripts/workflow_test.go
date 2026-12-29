@@ -10,6 +10,8 @@ import (
 
 // Workflow steps run without an implicit -e, so each command must check its
 // own status. A command that does not would let a failed step pass.
+// The lookup for an earlier pass is the exception: when it fails, the answer is
+// no and every test runs.
 func TestWorkflowCommandsCheckTheirStatus(t *testing.T) {
 	workflow, err := os.ReadFile("../.github/workflows/release.yml")
 	if err != nil {
@@ -21,7 +23,7 @@ func TestWorkflowCommandsCheckTheirStatus(t *testing.T) {
 	}
 	lines := strings.Split(text, "\n")
 	checked := regexp.MustCompile(`(\|\| exit 1|\|\| \{.*exit 1; \}|exit 1 ;;|exit 1;? ?\}?)$`)
-	structural := regexp.MustCompile(`^(if |then|else|fi|case |esac|;;|\S+\)$|refs/tags/v\*\)|\*\)|\*-\*\)|'$|docker run .*\\$|-e .*\\$|debian:.*'$|sh scripts/release/test-deb\.sh .*)`)
+	structural := regexp.MustCompile(`^(if |then|else|fi|case |esac|;;|\S+\)$|refs/tags/v\*\)|\*\)|\*-\*\)|'$|docker run .*\\$|-e .*\\$|debian:.*'$|sh scripts/release/test-deb\.sh .*|before=false$|before=\$\(gh api .*\) \|\| before=false$|\[ "\$before" = true \] \|\| before=false$)`)
 	for i := 0; i < len(lines); i++ {
 		line := lines[i]
 		indent := len(line) - len(strings.TrimLeft(line, " "))
