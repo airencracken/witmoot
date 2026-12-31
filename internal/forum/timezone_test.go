@@ -188,7 +188,7 @@ func TestTimezoneMigrationBackfillsExistingAccounts(t *testing.T) {
 		t.Fatal(err)
 	}
 	closeTest(t, old)
-	s, err := OpenStore(path)
+	s, err := OpenInstance(t.Context(), path, quietUpgrade())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -207,7 +207,7 @@ func TestTimezoneMigrationBackfillsExistingAccounts(t *testing.T) {
 	if err != nil || u.Timezone != "Asia/Tokyo" {
 		t.Fatal("repeated migration erased preference", err)
 	}
-	backups, err := filepath.Glob(filepath.Join(filepath.Dir(path), "witmoot-before-v15-*", "witmoot.db"))
+	backups, err := filepath.Glob(filepath.Join(filepath.Dir(path), "backups", "witmoot-before-9.9.9-from-schema-15-*"))
 	if err != nil || len(backups) != 1 {
 		t.Fatal("missing pre-timezone snapshot", backups, err)
 	}

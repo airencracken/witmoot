@@ -255,9 +255,9 @@ backup, stop Witmoot and copy the **entire** data directory, including
 permissions. Back up Imvault separately.
 
 To upgrade, take that backup, install the new binary and restart. Startup runs
-schema migrations. First it saves a private database snapshot in a
-`witmoot-before-vN-*` directory beside the database, and refuses to upgrade if
-that fails. The snapshot leaves out `imvault.key`, so keep the full backup too.
+schema migrations. First it makes a
+[verified backup](automatic-backups.md#before-an-upgrade) of an older database
+and `imvault.key`, and leaves the database alone if that fails.
 
 Account commands refuse an outdated schema. To migrate before starting the
 server, stop it and run `witmoot migrate`. Stop older versions before running

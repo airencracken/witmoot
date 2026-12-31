@@ -173,15 +173,15 @@
     "before": "if version != len(migrationFiles) {",
     "after": "if version < 0 {",
     "package": "./internal/forum",
-    "run": "^TestCLIRefusesMigrationAndSnapshotKeepsOriginalSchema$"
+    "run": "^TestAccountCommandsRefuseMigration$"
   },
   {
     "name": "pre-migration backups are required",
     "file": "internal/forum/migration_backup.go",
-    "before": "if version == 0 || version >= len(migrationFiles) {",
-    "after": "if version >= 0 {",
+    "before": "return u.Run(ctx, func(context.Context) error { return s.migrate() })",
+    "after": "return s.migrate()",
     "package": "./internal/forum",
-    "run": "^TestCLIRefusesMigrationAndSnapshotKeepsOriginalSchema$"
+    "run": "^TestUpgradeBackupHoldsTheOlderDatabase$"
   },
   {
     "name": "ownership cache is credential scoped",
@@ -366,5 +366,53 @@
     "after": "func vaultProblem(err error) string {\n\tif problem, ok := imvault.ScopeProblem(err); ok && false {",
     "package": "./internal/forum",
     "run": "^TestImvaultScopeRefusalLoadingLibrary$"
+  },
+  {
+    "name": "a current database is backed up at every start",
+    "file": "internal/forum/migration_backup.go",
+    "before": "version >= len(migrationFiles) {",
+    "after": "version > len(migrationFiles) {",
+    "package": "./internal/forum",
+    "run": "^TestInstancesWithNothingToLoseMakeNoUpgradeBackup$"
+  },
+  {
+    "name": "a board never set up is backed up before an upgrade",
+    "file": "internal/forum/migration_backup.go",
+    "before": "err != nil || users == 0 {",
+    "after": "err != nil {",
+    "package": "./internal/forum",
+    "run": "^TestInstancesWithNothingToLoseMakeNoUpgradeBackup$"
+  },
+  {
+    "name": "the upgrade backup leaves out the connection key",
+    "file": "internal/forum/migration_backup.go",
+    "before": "return autobackup.CopyPrivate(ctx, key, filepath.Join(destination, \"imvault.key\"), 32)",
+    "after": "return nil",
+    "package": "./internal/forum",
+    "run": "^TestUpgradeBackupHoldsTheOlderDatabase$"
+  },
+  {
+    "name": "a damaged connection key stops an upgrade",
+    "file": "internal/forum/migration_backup.go",
+    "before": "which is not a regular 32-byte file\")\n\t\treturn nil",
+    "after": "which is not a regular 32-byte file\")\n\t\treturn os.ErrInvalid",
+    "package": "./internal/forum",
+    "run": "^TestDamagedImageKeyDoesNotStopAnUpgrade$"
+  },
+  {
+    "name": "the server upgrades without a backup",
+    "file": "cmd/witmoot/main.go",
+    "before": "openInstance(ctx, dbPath, false)",
+    "after": "openInstance(ctx, dbPath, true)",
+    "package": "./cmd/witmoot",
+    "run": "^TestEveryUpgradeBacksUpAnOlderDatabase$"
+  },
+  {
+    "name": "migrate ignores without-backup",
+    "file": "cmd/witmoot/migrate.go",
+    "before": "openInstance(ctx, path, *withoutBackup)",
+    "after": "openInstance(ctx, path, *withoutBackup && false)",
+    "package": "./cmd/witmoot",
+    "run": "^TestMigrateWithoutBackup$"
   }
 ]

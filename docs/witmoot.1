@@ -14,6 +14,10 @@ witmoot set\-password \-\-username alice
 .fi
 .PP
 The password command prompts for a new local account password without echoing it.
+.SH "UPGRADES"
+When a new version has to change the database, it first makes a verified backup in the backups directory inside the data directory, under a name that starts with witmoot\-before\-. If that backup cannot be made, Witmoot changes nothing, stops and says why.
+To upgrade without a backup, stop the service and run witmoot migrate \-\-without\-backup once.
+Without the option, the command makes the backup, upgrades and exits.
 .SH "RESTORE REHEARSAL"
 Run witmoot rehearse\-restore \-\-input SNAPSHOT_DB.
 Keep imvault.key beside the snapshot if it contains Imvault connections.

@@ -32,6 +32,7 @@ Commands:
   list-users     List accounts with their roles and email addresses.
   admin          Manage accounts interactively (needs a terminal).
   migrate        Back up and migrate the database with the server stopped.
+                 --without-backup skips the backup, for a full disk.
   rehearse-restore Check a backup and migrate a disposable copy.
   proxy-config   Print a Caddy, nginx, or Apache HTTPS site configuration.
   version        Print the build version (also --version).

@@ -68,11 +68,15 @@ func runServer() error {
 		return err
 	}
 	dbPath := filepath.Join(dataDir, "witmoot.db")
+	// Taken before the database opens: its backup and upgrade can take minutes,
+	// and as process 1 in a container a signal nobody handles is ignored.
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
 	migration, err := instance.Acquire(dbPath, true)
 	if err != nil {
 		return err
 	}
-	store, err := forum.OpenStore(dbPath)
+	store, err := openInstance(ctx, dbPath, false)
 	if closeErr := migration.Close(); err == nil {
 		err = closeErr
 	}
@@ -122,8 +126,6 @@ func runServer() error {
 		return err
 	}
 	server := newHTTPServer(env("WITMOOT_ADDR", defaultAddr), wizard.Wrap(app))
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer stop()
 	backupCtx, cancelBackups := context.WithCancel(ctx)
 	backupsDone := make(chan struct{})
 	go func() {

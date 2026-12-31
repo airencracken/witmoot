@@ -17,22 +17,10 @@ import (
 // AutomaticSnapshot preserves the database and the existing Imvault connection
 // key, when present. A consistent SQLite snapshot includes committed WAL data.
 func (s *Store) AutomaticSnapshot(ctx context.Context, dataDir, destination string, limit int64) error {
-	if err := autobackup.CheckDatabase(ctx, s.db, limit-32); err != nil {
-		return err
-	}
-	if err := os.Mkdir(destination, 0o700); err != nil {
+	if err := s.snapshotDatabase(ctx, destination, limit); err != nil {
 		return err
 	}
 	path := filepath.Join(destination, "witmoot.db")
-	if _, err := s.db.ExecContext(ctx, "VACUUM INTO ?", path); err != nil {
-		return err
-	}
-	if err := os.Chmod(path, 0o600); err != nil {
-		return err
-	}
-	if err := validateBackup(ctx, path); err != nil {
-		return err
-	}
 	key := filepath.Join(dataDir, "imvault.key")
 	info, err := os.Lstat(key)
 	if errors.Is(err, os.ErrNotExist) {
@@ -53,6 +41,25 @@ func (s *Store) AutomaticSnapshot(ctx context.Context, dataDir, destination stri
 		return err
 	}
 	return validateSnapshotConnections(ctx, path, keyBytes)
+}
+
+// snapshotDatabase makes a private directory with a checked copy of the
+// database, leaving room for the 32-byte key within limit.
+func (s *Store) snapshotDatabase(ctx context.Context, destination string, limit int64) error {
+	if err := autobackup.CheckDatabase(ctx, s.db, limit-32); err != nil {
+		return err
+	}
+	if err := os.Mkdir(destination, 0o700); err != nil {
+		return err
+	}
+	path := filepath.Join(destination, "witmoot.db")
+	if _, err := s.db.ExecContext(ctx, "VACUUM INTO ?", path); err != nil {
+		return err
+	}
+	if err := os.Chmod(path, 0o600); err != nil {
+		return err
+	}
+	return validateBackup(ctx, path)
 }
 
 func validateSnapshotConnections(ctx context.Context, path string, key []byte) (err error) {

@@ -65,7 +65,8 @@ the new release notes, set `WITMOOT_IMAGE` to the new version, then run
 `docker compose pull` and `docker compose up -d`. Check `docker compose ps`
 and `docker compose logs witmoot` before you use it again.
 
-Migrations run forward only. To go back, you need the old image and the
+Witmoot also [backs up its database](automatic-backups.md#before-an-upgrade)
+before it changes it. Migrations run forward only. To go back, you need the old image and the
 backup taken before the upgrade. Restore into a **new** named volume so the
 current one stays intact:
 

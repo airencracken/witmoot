@@ -51,8 +51,9 @@ public HTTPS `WITMOOT_BASE_URL` before you open the site to others; see
 [deployment](deployment.md). Logs go to `journalctl -u witmoot`.
 
 An upgrade restarts a running service and leaves a stopped one stopped.
-Startup can migrate the database, so back up first. Going back to an older
-binary may mean restoring that backup. Debian treats the environment file as a
+Startup [backs up an older database](automatic-backups.md#before-an-upgrade)
+before it migrates it. Going back to an older binary may mean restoring that
+backup. It is on the same disk, so keep a copy on another machine too. Debian treats the environment file as a
 conffile and keeps your edits.
 
 Removing the package stops and disables the service; purging also removes its

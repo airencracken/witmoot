@@ -193,7 +193,7 @@ func TestForgetActivityMigrationDropsIdentifyingRows(t *testing.T) {
 	if err := db.Close(); err != nil {
 		t.Fatal(err)
 	}
-	s, err := OpenStore(path)
+	s, err := OpenInstance(t.Context(), path, quietUpgrade())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -209,7 +209,7 @@ func TestForgetActivityMigrationDropsIdentifyingRows(t *testing.T) {
 	if err := s.db.QueryRow("PRAGMA user_version").Scan(&version); err != nil || version != len(migrationFiles) {
 		t.Fatalf("schema=%d err=%v", version, err)
 	}
-	backups, err := filepath.Glob(filepath.Join(filepath.Dir(path), fmt.Sprintf("witmoot-before-v%d-*", last), "witmoot.db"))
+	backups, err := filepath.Glob(filepath.Join(filepath.Dir(path), "backups", fmt.Sprintf("witmoot-before-9.9.9-from-schema-%d-*", last)))
 	if err != nil || len(backups) != 1 {
 		t.Fatalf("missing pre-migration backup: %v %v", backups, err)
 	}

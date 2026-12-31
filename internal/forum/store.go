@@ -84,7 +84,11 @@ type Post struct {
 
 type Stats struct{ Topics, Posts, Members int }
 
-func OpenStore(path string) (*Store, error) { return openStore(path, true) }
+// OpenStore creates or upgrades a database. It makes no backup first, so it is
+// for new, disposable and test instances. OpenInstance is for the others.
+func OpenStore(path string) (*Store, error) {
+	return openStore(path, func(s *Store, _ string) error { return s.migrate() })
+}
 
 // OpenCurrentStore refuses schema changes in account and inspection commands.
 func OpenCurrentStore(path string) (*Store, error) {
@@ -92,7 +96,7 @@ func OpenCurrentStore(path string) (*Store, error) {
 	if err != nil {
 		return nil, err
 	}
-	store, err := openStore(path, false)
+	store, err := openStore(path, nil)
 	if err != nil {
 		return nil, errors.Join(err, guard.Close())
 	}
@@ -100,7 +104,9 @@ func OpenCurrentStore(path string) (*Store, error) {
 	return store, nil
 }
 
-func openStore(path string, allowMigration bool) (*Store, error) {
+// openStore opens the database at path. Without upgrade it refuses one that
+// needs any change.
+func openStore(path string, upgrade func(s *Store, path string) error) (*Store, error) {
 	abs, err := filepath.Abs(path)
 	if err != nil {
 		return nil, err
@@ -121,7 +127,7 @@ func openStore(path string, allowMigration bool) (*Store, error) {
 	}
 	db.SetMaxOpenConns(1)
 	s := &Store{db: db}
-	if !allowMigration {
+	if upgrade == nil {
 		var version int
 		err := db.QueryRow("PRAGMA user_version").Scan(&version)
 		if err != nil {
@@ -132,10 +138,7 @@ func openStore(path string, allowMigration bool) (*Store, error) {
 		}
 		return s, nil
 	}
-	if err := s.backupBeforeMigration(abs); err != nil {
-		return nil, errors.Join(err, db.Close())
-	}
-	if err := s.migrate(); err != nil {
+	if err := upgrade(s, abs); err != nil {
 		return nil, errors.Join(err, db.Close())
 	}
 	if err := analytics.Initialize(context.Background(), db, time.Now()); err != nil {
